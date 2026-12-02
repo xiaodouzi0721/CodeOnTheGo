@@ -19,6 +19,7 @@ package com.itsaky.androidide.builder.model
 import com.android.builder.model.v2.ide.AndroidArtifact
 import com.android.builder.model.v2.ide.BytecodeTransformation
 import com.android.builder.model.v2.ide.CodeShrinker
+import com.android.builder.model.v2.ide.PrivacySandboxSdkInfo
 import java.io.File
 import java.io.Serializable
 
@@ -38,6 +39,7 @@ class DefaultAndroidArtifact :
 	override var maxSdkVersion: Int? = null
 	override var minSdkVersion: DefaultApiVersion = DefaultApiVersion()
 	override var signingConfigName: String? = null
+	override val privacySandboxSdkInfo: PrivacySandboxSdkInfo? = null
 	override var sourceGenTaskName: String = ""
 	override var testInfo: DefaultTestInfo? = null
 	override var assembleTaskName: String = ""
