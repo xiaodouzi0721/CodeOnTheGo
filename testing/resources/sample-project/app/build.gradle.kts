@@ -1,4 +1,6 @@
 
+@file:Suppress("DEPRECATION_ERROR")
+
 plugins {
     id("com.android.application")
     
