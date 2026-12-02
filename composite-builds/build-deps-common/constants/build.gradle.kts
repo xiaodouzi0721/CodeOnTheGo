@@ -1,3 +1,5 @@
+
+@file:Suppress("DEPRECATION_ERROR")
 plugins {
     //noinspection JavaPluginLanguageLevel
     id("java-library")
