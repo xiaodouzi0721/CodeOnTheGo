@@ -37,6 +37,8 @@ gradlePlugin {
 
 publishing {
 	repositories {
+		maven { url = uri("https://maven.aliyun.com/repository/google") }
+		maven { url = uri("https://maven.aliyun.com/repository/public") }
 		maven {
 			name = "pluginMavenRepo"
 			url = uri(layout.buildDirectory.dir("plugin-maven-repo"))
