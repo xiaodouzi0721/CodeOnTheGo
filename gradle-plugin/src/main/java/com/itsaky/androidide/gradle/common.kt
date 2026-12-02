@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 /*
  *  This file is part of AndroidIDE.
  *
@@ -16,6 +17,7 @@
  */
 
 package com.itsaky.androidide.gradle
+
 
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.ApplicationVariant
