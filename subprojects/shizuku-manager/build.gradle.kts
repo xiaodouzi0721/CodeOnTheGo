@@ -1,4 +1,4 @@
-@file:Suppress("UnstableApiUsage")
+@file:Suppress("UnstableApiUsage", "DEPRECATION_ERROR")
 
 import com.itsaky.androidide.build.config.BuildConfig
 
