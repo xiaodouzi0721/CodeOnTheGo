@@ -15,6 +15,8 @@
  *   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+@file:Suppress("DEPRECATION_ERROR")
+
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import com.itsaky.androidide.build.config.BuildConfig
 
