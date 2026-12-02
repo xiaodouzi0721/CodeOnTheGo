@@ -17,7 +17,7 @@
 
 package com.itsaky.androidide.plugins
 
-import com.android.build.gradle.BaseExtension
+import com.android.build.api.dsl.CommonExtension
 import com.itsaky.androidide.build.config.isFDroidBuild
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
@@ -49,11 +49,11 @@ class AndroidIDEPlugin : Plugin<Project> {
       }
 
       if (isFDroidBuild && project.path == ":app") {
-        val baseExtension = extensions.getByType(BaseExtension::class.java)
+        val appExt = extensions.findByType(com.android.build.api.dsl.ApplicationExtension::class.java)
         logger.warn("Building for F-Droid with configuration:")
-        logger.warn("applicationId = ${baseExtension.defaultConfig.applicationId}")
-        logger.warn("versionName = ${baseExtension.defaultConfig.versionName}")
-        logger.warn("versionCode = ${baseExtension.defaultConfig.versionCode}")
+        logger.warn("applicationId = ${appExt?.defaultConfig?.applicationId}")
+        logger.warn("versionName = ${appExt?.defaultConfig?.versionName}")
+        logger.warn("versionCode = ${appExt?.defaultConfig?.versionCode}")
         logger.warn("--- x --- x ---")
       }
 
