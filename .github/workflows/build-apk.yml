@@ -33,9 +33,10 @@ jobs:
         run: |
           chmod +x gradlew
           for i in 1 2 3; do
-            ./gradlew :app:assembleV8Debug --no-daemon --stacktrace && break
+            ./gradlew :app:assembleV8Debug --no-daemon --stacktrace && exit 0
             echo "attempt $i failed, retry in 30s"; sleep 30
           done
+          exit 1
 
       - name: Upload APK
         if: always()
