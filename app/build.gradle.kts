@@ -1144,7 +1144,7 @@ val noCompressDebug = noCompress - "jar" - "so"
 val noCompressRelease = noCompress - "so"
 
 afterEvaluate {
-	tasks.named("assembleV8Release").configure {
+	tasks.matching { it.name == "assembleV8Release" }.configureEach {
 		finalizedBy("recompressApk")
 
 		doLast {
@@ -1160,7 +1160,7 @@ afterEvaluate {
 		}
 	}
 
-	tasks.named("assembleV7Release").configure {
+	tasks.matching { it.name == "assembleV7Release" }.configureEach {
 		finalizedBy("recompressApk")
 
 		doLast {
@@ -1176,7 +1176,7 @@ afterEvaluate {
 		}
 	}
 
-	tasks.named("assembleV8Debug").configure {
+	tasks.matching { it.name == "assembleV8Debug" }.configureEach {
 		if (isCiCd) {
 			finalizedBy("recompressApk")
 		}
@@ -1196,7 +1196,7 @@ afterEvaluate {
 		}
 	}
 
-	tasks.named("assembleV7Debug").configure {
+	tasks.matching { it.name == "assembleV7Debug" }.configureEach {
 		if (isCiCd) {
 			finalizedBy("recompressApk")
 		}
