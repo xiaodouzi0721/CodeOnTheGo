@@ -60,6 +60,8 @@ project.tasks.getByName<Jar>("jar") {
 project.tasks.getByName<ShadowJar>("shadowJar") {
 	finalizedBy("copyJar")
 	entryCompression = ZipEntryCompression.STORED
+	// AGP9/Shadow: avoid duplicate META-INF entries on Gradle 9
+	duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.EXCLUDE
 
 	// httpclient's public-suffix cookie-domain data, pulled in transitively via sdklib; unused,
 	// no code touches Apache HttpClient directly. Guards against ADFA-4202 regressing into this
