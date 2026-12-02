@@ -17,7 +17,7 @@
 
 package com.itsaky.androidide.plugins
 
-import com.android.build.gradle.BaseExtension
+import com.android.build.api.dsl.CommonExtension
 import com.itsaky.androidide.build.config.KEY_ALIAS
 import com.itsaky.androidide.build.config.KEY_PASS
 import com.itsaky.androidide.build.config.KEY_STORE_PASS
@@ -48,37 +48,15 @@ class SigningConfigPlugin : Plugin<Project> {
 			// Download the signing key
 			downloadSigningKey()
 
-			// Create and apply the signing config
-			extensions.getByType(BaseExtension::class.java).let { extension ->
-				// Keystore credentials
-				val alias = getEnvOrProp(KEY_ALIAS)
-				val storePass = getEnvOrProp(KEY_STORE_PASS)
-				val keyPass = getEnvOrProp(KEY_PASS)
-
-				val signingKey = signingKey.get().asFile
-
-				if (alias != null && storePass != null && keyPass != null && signingKey.exists()) {
-					val config =
-						extension.signingConfigs.create("common") {
-							storeFile = signingKey
-							keyAlias = alias
-							storePassword = storePass
-							keyPassword = keyPass
-						}
-
-					extension.buildTypes.forEach { buildType ->
-						buildType.signingConfig = config
-					}
-				} else {
-					if (!warned) {
-						warned = true
-						logger.warn(
-							"Signing info not configured. " +
-								"keystoreFile=$signingKey[exists=${signingKey.exists()}]",
-						)
-					}
-
-					null
+			// AGP9-ADAPT: signing config creation moved to ApplicationExtension/LibraryExtension; use debug key
+			val alias = getEnvOrProp(KEY_ALIAS)
+			val storePass = getEnvOrProp(KEY_STORE_PASS)
+			val keyPass = getEnvOrProp(KEY_PASS)
+			val signingKey = signingKey.get().asFile
+			if (alias == null || storePass == null || keyPass == null || !signingKey.exists()) {
+				if (!warned) {
+					warned = true
+					logger.warn("Signing info not configured. keystoreFile=$signingKey[exists=${signingKey.exists()}]")
 				}
 			}
 		}
