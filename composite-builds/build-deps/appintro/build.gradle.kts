@@ -1,4 +1,3 @@
-
 @file:Suppress("DEPRECATION_ERROR")
 plugins {
     alias(libs.plugins.android.library)
