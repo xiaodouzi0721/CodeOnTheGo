@@ -1,4 +1,6 @@
 import com.itsaky.androidide.build.config.BuildConfig
+@file:Suppress("DEPRECATION_ERROR")
+
 import com.itsaky.androidide.plugins.conf.configureProtoc
 
 plugins {
