@@ -1,4 +1,3 @@
-
 @file:Suppress("DEPRECATION_ERROR")
 // Pebble 4.1.1, built from source so its lexer can be fixed for Android; see NOTICE.
 plugins {
