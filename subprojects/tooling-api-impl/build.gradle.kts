@@ -17,7 +17,7 @@
 
 @file:Suppress("DEPRECATION_ERROR")
 
-import com.gradleup.shadow.tasks.ShadowJar
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import com.itsaky.androidide.build.config.BuildConfig
 
 @Suppress("JavaPluginLanguageLevel")
