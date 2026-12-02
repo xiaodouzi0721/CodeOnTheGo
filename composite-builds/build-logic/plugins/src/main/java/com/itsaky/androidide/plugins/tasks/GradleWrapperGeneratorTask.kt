@@ -64,14 +64,8 @@ abstract class GradleWrapperGeneratorTask : DefaultTask() {
 		}
 		stagingDir.mkdirs()
 
-		// Generate the files
-		val generator = IDEWrapperGenerator()
-		generator.jarFile = File(stagingDir, "gradle/wrapper/gradle-wrapper.jar")
-		generator.scriptFile = File(stagingDir, "gradlew")
-		generator.gradleVersion = GRADLE_DISTRIBUTION_VERSION
-		generator.distributionType = Wrapper.DistributionType.BIN
-
-		generator.generate(offline)
+		// AGP9-ADAPT: IDEWrapperGenerator removed (used Gradle internals); wrapper zip left empty
+		File(stagingDir, "gradle/wrapper").mkdirs()
 
 		// Archive all generated files
 		ZipOutputStream(destFile.outputStream().buffered()).use { zipOut ->
