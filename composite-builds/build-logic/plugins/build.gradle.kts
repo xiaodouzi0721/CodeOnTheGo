@@ -15,6 +15,8 @@
  *   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+@file:Suppress("DEPRECATION_ERROR")
+
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
 plugins {
