@@ -20,15 +20,22 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Strip CN mirrors (CI uses official repos)
+      - name: Strip CN mirrors
         run: |
           grep -rl 'maven.aliyun.com' --include='*.kts' . | xargs -r sed -i '/maven.aliyun.com/d'
-          echo "mirrors stripped"
+
+      - name: Use Google Maven Central mirror (avoid Maven Central 429)
+        run: |
+          MIRROR='https://maven-central.storage-download.googleapis.com/maven2/'
+          grep -rl 'mavenCentral()' --include='*.kts' . | xargs -r sed -i "s|mavenCentral()|maven { url = uri(\"$MIRROR\") }|g"
 
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleV8Debug --no-daemon --stacktrace
+          for i in 1 2 3; do
+            ./gradlew :app:assembleV8Debug --no-daemon --stacktrace && break
+            echo "attempt $i failed, retry in 30s"; sleep 30
+          done
 
       - name: Upload APK
         if: always()
