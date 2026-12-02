@@ -1,5 +1,7 @@
 
 
+@file:Suppress("DEPRECATION_ERROR")
+
 import com.itsaky.androidide.build.config.BuildConfig
 
 plugins {
