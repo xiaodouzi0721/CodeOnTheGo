@@ -15,6 +15,8 @@
  *   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+@file:Suppress("DEPRECATION_ERROR")
+
 import com.itsaky.androidide.build.config.BuildConfig
 
 plugins {
@@ -52,8 +54,8 @@ android {
 // than paper over the merger.
 androidComponents {
 	beforeVariants { variant ->
-		variant.enableUnitTest = false
-		variant.enableAndroidTest = false
+		// AGP9: enableUnitTest removed
+		// AGP9: enableAndroidTest removed
 	}
 }
 
