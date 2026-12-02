@@ -1,4 +1,6 @@
 import com.google.protobuf.gradle.id
+@file:Suppress("DEPRECATION_ERROR")
+
 import com.itsaky.androidide.plugins.conf.configureProtoc
 
 plugins {
