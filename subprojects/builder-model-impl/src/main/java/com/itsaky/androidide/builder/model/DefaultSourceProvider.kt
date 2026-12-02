@@ -44,6 +44,4 @@ class DefaultSourceProvider :
 		@JvmStatic val NoFile = File("<does-not-exist>")
 	}
 
-	override val keepRulesDirectories: Collection<File>? = null
-	override val aarKeepRulesDirectories: Collection<File>? = null
 }
