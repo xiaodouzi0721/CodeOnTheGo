@@ -1,3 +1,5 @@
+
+@file:Suppress("DEPRECATION_ERROR")
 plugins {
     id("com.android.application") version "8.8.2"
     id("org.jetbrains.kotlin.android") version "2.1.21"
