@@ -20,6 +20,11 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Strip CN mirrors (CI uses official repos)
+        run: |
+          grep -rl 'maven.aliyun.com' --include='*.kts' . | xargs -r sed -i '/maven.aliyun.com/d'
+          echo "mirrors stripped"
+
       - name: Build debug APK
         run: |
           chmod +x gradlew
