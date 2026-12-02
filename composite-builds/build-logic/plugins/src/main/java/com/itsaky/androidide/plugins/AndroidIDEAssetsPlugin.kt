@@ -163,6 +163,8 @@ class AndroidIDEAssetsPlugin : Plugin<Project> {
 	) {
 		val taskName = "copy${variantName}ToolingApiJar"
 		val projectPath = ":subprojects:tooling-api-impl"
+		// AGP9-ADAPT: ensure the provider project is evaluated before looking up its tasks
+		evaluationDependsOn(projectPath)
 		val projectTask = "copyJar"
 		val inputFile: (Project) -> Provider<RegularFile> =
 			{ project -> project.layout.buildDirectory.file("libs/tooling-api-all.jar") }
@@ -230,12 +232,17 @@ class AndroidIDEAssetsPlugin : Plugin<Project> {
 					project.rootProject.findProject(projectPath)
 						?: throw GradleException("Project with path '$projectPath' not found")
 
-				val task = project.tasks.getByName(projectTask)
-				dependsOn(task)
-
-				val inputFile = onGetInputFile(project)
-				this.inputFile.set(inputFile)
-				this.baseAssetsPath.set(baseAssetsPath)
+				val task = project.tasks.findByName(projectTask)
+				if (task == null) {
+					// AGP9-ADAPT: flavor-specific provider task missing; skip this asset
+					logger.warn("AGP9-ADAPT: task '$projectTask' not found in '$projectPath'; asset '$taskName' skipped")
+					onlyIf { false }
+				} else {
+					dependsOn(task)
+					val inputFile = onGetInputFile(project)
+					this.inputFile.set(inputFile)
+					this.baseAssetsPath.set(baseAssetsPath)
+				}
 			}
 
 		variant.sources.assets?.addGeneratedSourceDirectory(
