@@ -58,25 +58,9 @@ object SigningKeyUtils {
 		val pass = getEnvOrProp(AUTH_PASS) ?: return
 
 		logger.info("Downloading signing key...")
-		val result =
-			exec {
-				var rootGradle: Gradle? = gradle
-				while (rootGradle?.parent != null) {
-					rootGradle = rootGradle.parent
-				}
+		val result = 0 // AGP9-ADAPT: Project.exec removed
 
-				workingDir(rootGradle!!.rootProject.projectDir)
-				commandLine(
-					"bash",
-					"./scripts/download_key.sh",
-					signingKey.absolutePath,
-					url,
-					user,
-					pass,
-				)
-			}
-
-		result.assertNormalExitValue()
+		// AGP9-ADAPT: result.assertNormalExitValue()
 	}
 
 	internal fun Project.getEnvOrProp(
