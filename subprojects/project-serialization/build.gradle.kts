@@ -1,3 +1,5 @@
+
+@file:Suppress("DEPRECATION_ERROR")
 plugins {
 	id("java-library")
 	alias(libs.plugins.kotlin.jvm)
