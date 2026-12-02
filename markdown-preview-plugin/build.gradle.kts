@@ -1,4 +1,3 @@
-
 @file:Suppress("DEPRECATION_ERROR")
 plugins {
     id("com.android.application") version "8.8.2"
