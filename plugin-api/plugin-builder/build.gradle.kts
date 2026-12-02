@@ -1,3 +1,5 @@
+
+@file:Suppress("DEPRECATION_ERROR")
 plugins {
 	`kotlin-dsl`
 	`maven-publish`
