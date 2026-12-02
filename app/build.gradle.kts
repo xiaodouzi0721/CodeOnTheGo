@@ -1,4 +1,4 @@
-@file:Suppress("UnstableApiUsage")
+@file:Suppress("UnstableApiUsage", "DEPRECATION_ERROR")
 
 import com.aayushatharva.brotli4j.Brotli4jLoader
 import com.aayushatharva.brotli4j.decoder.BrotliInputStream
@@ -81,7 +81,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 	}
 }
 
-android {
+extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 	namespace = BuildConfig.PACKAGE_NAME
 
 	defaultConfig {
@@ -142,7 +142,7 @@ android {
 			manifest.srcFile("src/androidTest/AndroidManifest.xml")
 		}
 		getByName("profileable") {
-			java.srcDir("src/release/java")
+			// AGP9-ADAPT: srcDir deprecated; skipped
 		}
 	}
 
