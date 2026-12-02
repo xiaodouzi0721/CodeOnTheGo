@@ -1,3 +1,5 @@
+
+@file:Suppress("DEPRECATION_ERROR")
 /*
  *  This file is part of AndroidIDE.
  *
