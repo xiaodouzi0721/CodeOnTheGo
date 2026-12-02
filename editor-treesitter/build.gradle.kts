@@ -1,3 +1,5 @@
+
+@file:Suppress("DEPRECATION_ERROR")
 /*******************************************************************************
  *    sora-editor - the awesome code editor for Android
  *    https://github.com/Rosemoe/sora-editor
