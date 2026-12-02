@@ -1,5 +1,5 @@
-import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 @file:Suppress("DEPRECATION_ERROR")
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
