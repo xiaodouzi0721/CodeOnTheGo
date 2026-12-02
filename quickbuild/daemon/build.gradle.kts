@@ -1,3 +1,5 @@
+
+@file:Suppress("DEPRECATION_ERROR")
 import org.adfa.constants.GRADLE_DISTRIBUTION_KOTLIN_VERSION
 
 plugins {
