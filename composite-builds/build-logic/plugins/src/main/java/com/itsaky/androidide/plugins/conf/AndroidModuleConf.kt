@@ -79,8 +79,12 @@ private const val PROFILEABLE_BUILD_TYPE = "profileable"
  * value, please update the corresponding value in `AssetsInstaller.kt` in `:app` module.
  */
 fun hasBundledAssets(variant: Variant): Boolean =
-	// DSH: always bundle the toolchain into the APK so the app is self-contained.
-	true
+	// DSH: keep debug builds slim (80MB); the toolchain is installed once from Download.
+	when (variant.buildType) {
+		INSTRUMENTATION_BUILD_TYPE -> true
+		PROFILEABLE_BUILD_TYPE -> false
+		else -> !variant.debuggable
+	}
 
 fun Project.configureAndroidModule(coreLibDesugDep: Provider<MinimalExternalModuleDependency>) {
 	var isAppModule = plugins.hasPlugin("com.android.application")
