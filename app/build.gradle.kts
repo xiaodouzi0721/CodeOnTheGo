@@ -84,6 +84,15 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 	namespace = BuildConfig.PACKAGE_NAME
 
+	// DSH: bundle the downloaded toolchain (assets/android-sdk-*, bootstrap-*, gradle dist,
+	// documentation db) into the APK so a single self-contained APK is installable.
+	sourceSets {
+		getByName("main") {
+			assets.srcDirs(rootProject.file("assets"))
+		}
+	}
+
+
 	defaultConfig {
 		applicationId = BuildConfig.PACKAGE_NAME + ".dshstudio"
 		vectorDrawables.useSupportLibrary = true
