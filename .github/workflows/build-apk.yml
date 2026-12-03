@@ -33,10 +33,20 @@ jobs:
         run: |
           chmod +x gradlew
           for i in 1 2 3; do
-            ./gradlew :app:assembleV8Debug --no-daemon --stacktrace && exit 0
-            echo "attempt $i failed, retry in 30s"; sleep 30
+            ./gradlew :app:assembleV8Debug --no-daemon --stacktrace --console=plain > build.log 2>&1 && exit 0
+            echo "attempt $i failed"; sleep 30
           done
+          echo '=== LAST 250 LINES ==='
+          tail -250 build.log
           exit 1
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 3
 
       - name: Upload APK
         if: always()
