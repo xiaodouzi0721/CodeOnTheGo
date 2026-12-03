@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,9 +29,17 @@ jobs:
           MIRROR='https://maven-central.storage-download.googleapis.com/maven2/'
           grep -rl 'mavenCentral()' --include='*.kts' . | xargs -r sed -i "s|mavenCentral()|maven { url = uri(\"$MIRROR\") }|g"
 
-      - name: Build debug APK
+      - name: Download assets
         run: |
           chmod +x gradlew
+          ./gradlew :app:assetsDownloadDebug --no-daemon -PassetsSkip=assets/documentation.db --console=plain > assets-download.log 2>&1 || (tail -50 assets-download.log; exit 1)
+
+      - name: Generate assets zip
+        run: |
+          ./gradlew :app:assembleV8Assets --no-daemon --console=plain > assets-zip.log 2>&1 || (tail -80 assets-zip.log; exit 1)
+
+      - name: Build debug APK
+        run: |
           for i in 1 2 3; do
             ./gradlew :app:assembleV8Debug --no-daemon --stacktrace --console=plain > build.log 2>&1 && exit 0
             echo "attempt $i failed"; sleep 30
@@ -45,8 +53,20 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            assets-download.log
+            assets-zip.log
           retention-days: 3
+
+      - name: Upload assets zip
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assets-arm64
+          path: |
+            app/build/outputs/assets/assets-arm64-v8a.zip
+          retention-days: 7
 
       - name: Upload APK
         if: always()
