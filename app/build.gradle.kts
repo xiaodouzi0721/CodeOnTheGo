@@ -346,6 +346,8 @@ dependencies {
 	kapt(libs.google.auto.service)
 	kapt(projects.annotationProcessors)
 	kapt(libs.room.compiler)
+	// Kotlin 2.4 metadata needs a matching kotlin-metadata-jvm on the kapt processor path
+	kapt(libs.kotlinx.metadata)
 
 	implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
 
