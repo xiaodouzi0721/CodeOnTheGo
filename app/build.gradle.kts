@@ -84,15 +84,8 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 	namespace = BuildConfig.PACKAGE_NAME
 
-	// AGP9: extractNativeLibs moved from manifest to packaging DSL
-	packaging {
-		jniLibs {
-			useLegacyPackaging = true
-		}
-	}
-
 	defaultConfig {
-		applicationId = BuildConfig.PACKAGE_NAME
+		applicationId = BuildConfig.PACKAGE_NAME + ".dshstudio"
 		vectorDrawables.useSupportLibrary = true
 		testInstrumentationRunnerArguments["class"] = "com.itsaky.androidide.OrderedTestSuite"
 	}
