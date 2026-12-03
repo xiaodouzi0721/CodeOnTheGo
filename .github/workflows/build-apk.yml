@@ -91,9 +91,19 @@ jobs:
             app/build/outputs/apk/**/*.apk
           retention-days: 7
 
-      - name: Publish to GitHub Release (public direct link)
+      - name: Delete old release
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create dsh-latest             --title "DSH Studio (latest build)"             --notes "Self-contained DSH Studio build."             app/build/outputs/apk/v8/debug/app-v8-debug.apk 2>/dev/null ||           gh release upload dsh-latest app/build/outputs/apk/v8/debug/app-v8-debug.apk --clobber
+        run: gh release delete dsh-latest --yes --cleanup-tag
+
+      - name: Publish to GitHub Release (public direct link)
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dsh-latest
+          name: "DSH Studio (latest build)"
+          body: "Self-contained DSH Studio build."
+          files: app/build/outputs/apk/v8/debug/app-v8-debug.apk
+          make_latest: true
