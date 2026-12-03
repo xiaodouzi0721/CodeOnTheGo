@@ -127,62 +127,8 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 	}
 
 	private fun createSocialItems(): List<IconTitleDescriptionItem> =
-		mutableListOf<IconTitleDescriptionItem>().apply {
-			add(
-				createSimpleIconTextItem(
-					this@AboutActivity,
-					ACTION_WEBSITE,
-					R.drawable.ic_website,
-					R.string.about_option_website,
-					BuildInfo.PROJECT_SITE,
-				),
-			)
-			add(
-				createSimpleIconTextItem(
-					this@AboutActivity,
-					ACTION_EMAIL,
-					R.drawable.ic_email,
-					R.string.about_option_email,
-					getString(R.string.adfa_email),
-				),
-			)
-			add(
-				createSimpleIconTextItem(
-					this@AboutActivity,
-					ACTION_GH_FORUM,
-					R.drawable.ic_github,
-					R.string.discussions_on_telegram,
-					getString(R.string.github_discussions_url),
-				),
-			)
-			add(
-				createSimpleIconTextItem(
-					this@AboutActivity,
-					ACTION_TG_CHANNEL,
-					R.drawable.ic_telegram,
-					R.string.official_tg_channel,
-					getString(R.string.telegram_channel_url),
-				),
-			)
-			add(
-				createSimpleIconTextItem(
-					this@AboutActivity,
-					ACTION_YOUTUBE,
-					R.drawable.ic_youtube,
-					R.string.about_option_youtube,
-					getString(R.string.youtube_channel_url),
-				),
-			)
-			add(
-				createSimpleIconTextItem(
-					this@AboutActivity,
-					ACTION_BILIBILI,
-					R.drawable.ic_bilibili,
-					R.string.about_option_bilibili,
-					getString(R.string.bilibili_video_url),
-				),
-			)
-		}
+		// DSH: original developer contact links are intentionally removed.
+		emptyList()
 
 	private fun createSimpleIconTextItem(
 		context: Context,
