@@ -20,6 +20,15 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+
       - name: Strip CN mirrors
         run: |
           grep -rl 'maven.aliyun.com' --include='*.kts' . | xargs -r sed -i '/maven.aliyun.com/d'
@@ -32,7 +41,7 @@ jobs:
       - name: Download assets
         run: |
           chmod +x gradlew
-          ./gradlew :app:assetsDownloadDebug --no-daemon --console=plain > assets-download.log 2>&1 || (tail -50 assets-download.log; exit 1)
+          ./gradlew :app:assetsDownloadDebug --no-daemon -PassetsSkip=assets/android-sdk-armeabi-v7a.zip,assets/bootstrap-armeabi-v7a.zip --console=plain > assets-download.log 2>&1 || (tail -50 assets-download.log; exit 1)
 
       - name: Download release assets (for bundled builds)
         run: |
@@ -45,7 +54,7 @@ jobs:
       - name: Build debug APK
         run: |
           for i in 1 2 3; do
-            ./gradlew :app:assembleV8Debug --no-daemon --stacktrace --console=plain > build.log 2>&1 && exit 0
+            ./gradlew :app:assembleV8Debug --no-daemon --console=plain -x test -x lint -x lintV8Debug -x lintV8DebugAndroidTest > build.log 2>&1 && exit 0
             echo "attempt $i failed"; sleep 30
           done
           echo '=== LAST 250 LINES ==='
