@@ -264,7 +264,7 @@ object GradleBuildTuner {
 
 			when (val gc = jvm.gcType) {
 				GcType.Default -> {
-					Unit
+					// no-op
 				}
 
 				GcType.Serial -> {
