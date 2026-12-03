@@ -560,7 +560,7 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 					}
 
 					else -> {
-						Unit
+						// no-op
 					}
 				}
 			}
