@@ -74,6 +74,8 @@ object PermissionsHelper {
 				R.string.permission_title_storage,
 				R.string.permission_desc_storage,
 				isStoragePermissionGranted(context),
+				// DSH: all-files access is optional; plain storage permission is enough to start
+				isOptional = true,
 			),
 		)
 
