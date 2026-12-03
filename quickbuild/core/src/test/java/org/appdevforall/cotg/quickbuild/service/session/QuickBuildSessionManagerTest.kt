@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.service.session
 
 import android.content.ComponentCallbacks2

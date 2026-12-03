@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 @file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 
 package org.appdevforall.cotg.quickbuild.domain.watch

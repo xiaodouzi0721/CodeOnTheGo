@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.testfixtures
 
 import java.io.File

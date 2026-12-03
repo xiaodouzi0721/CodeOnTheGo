@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.data
 
 import com.itsaky.androidide.utils.ProjectStorageKey

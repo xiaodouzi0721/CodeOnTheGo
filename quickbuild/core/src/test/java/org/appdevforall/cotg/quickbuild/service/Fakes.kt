@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.service
 
 import kotlinx.coroutines.CompletableDeferred

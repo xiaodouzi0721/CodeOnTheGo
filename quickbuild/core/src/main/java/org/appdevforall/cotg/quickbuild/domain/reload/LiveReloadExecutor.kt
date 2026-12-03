@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.domain.reload
 
 import org.appdevforall.cotg.quickbuild.domain.ChangedFiles

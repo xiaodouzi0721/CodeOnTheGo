@@ -1,382 +1,132 @@
-package org.appdevforall.cotg.quickbuild.domain.annotations
+@file:Suppress("DEPRECATION_ERROR")
+package org.appdevforall.cotg.quickbuild.domain.classify
 
 /**
- * Extracts [AnnotationFacts] from Kotlin/Java source text without a compiler front-end.
+ * Which build path a coalesced changed-set takes - the cheapest one that is still correct.
  *
- * Text rather than a parser because classification runs on every save, before any compile, with no
- * resolved PSI. It aims at never missing a change that could alter processor output and pays for
- * that with over-inclusiveness: string literals are kept verbatim (an `@Query("SELECT ...")` edit
- * IS processor input), only an unambiguous function/initializer body leaves the declaration
- * fingerprint, and a structural surprise returns null, which the analyzer reads as "rebaseline".
- *
- * @see AnnotationImpactAnalyzer for how the facts turn into a routing decision.
+ * Anything the live reload path cannot absorb with certainty routes to [FullGradleBuild], so
+ * the proxy app never runs stale code.
  */
-object SourceAnnotationScanner {
-	/** Placeholder standing in for string/char-literal content while scanning structure. */
-	private const val MASKED = '\u0001'
+sealed interface BuildRoute {
+	/**
+	 * The session baseline is stale; only a real Gradle build can absorb this change.
+	 *
+	 * @property reason what invalidated the baseline; the session manager reports it to the user
+	 *   and decides whether the fallback rebuilds the proxy app.
+	 */
+	data class FullGradleBuild(
+		val reason: InvalidationReason,
+	) : BuildRoute
+
+	/** Resources changed, no code: aapt2 relink, reuse cached dex. */
+	data object ResourcesOnly : BuildRoute
 
 	/**
-	 * Extracts one file's facts from its source text.
+	 * assets/ only: no compile, no relink - deploy the changed asset bytes.
 	 *
-	 * @param text the whole file, Kotlin or Java; the language is inferred from what the text
-	 *   contains rather than from any extension.
-	 * @return the facts, or null when the text could not be scanned confidently (unbalanced braces,
-	 *   unterminated comment or raw string), which callers read as "assume processor input
-	 *   changed".
+	 * Changed assets are included in every route's deploy payload; this route only means the
+	 * payload carries nothing else.
 	 */
-	fun scan(text: String): AnnotationFacts? {
-		val prepared = prepare(text) ?: return null
-		val bodyMask = markFunctionBodies(prepared) ?: return null
+	data object AssetsOnly : BuildRoute
 
-		val fingerprint =
-			prepared.codeLines
-				.filterIndexed { index, _ -> !bodyMask[index] }
-				.map { it.normalizeWhitespace() }
-				.filter { it.isNotEmpty() }
+	/** Code changed, no resources: incremental compile, then d8 over the whole class tree. */
+	data object CodeOnly : BuildRoute
 
-		val annotations = extractAnnotations(prepared)
-		val imports =
-			prepared.codeLines.mapNotNull { line ->
-				IMPORT.find(line.trim())?.groupValues?.get(1)
-			}
-		val packageName =
-			prepared.codeLines.firstNotNullOfOrNull { line ->
-				PACKAGE.find(line.trim())?.groupValues?.get(1)
-			} ?: ""
+	/** Mixed save: relink AND compile - never serve stale resources beside new code. */
+	data object CodeAndResources : BuildRoute
 
-		val declared = mutableSetOf<String>()
-		for (line in prepared.codeLines) {
-			TYPE_DECLARATION.findAll(line).forEach { declared += it.groupValues[2] }
+	/** Empty known changed-set: nothing to rebuild (a forced tap may still redeploy). */
+	data object NoOp : BuildRoute
+
+	/**
+	 * Background warm-up right after provisioning: compile + dex the whole module once so the
+	 * daemon pays the compiler warm-up before the user's first save instead of on it.
+	 *
+	 * Deploys nothing - the proxy app already runs exactly these sources. Never produced by
+	 * the classifier; only [org.appdevforall.cotg.quickbuild.domain.reload.LiveReloadOrchestrator.onWarmCompileRequested] constructs it.
+	 */
+	data object WarmCompile : BuildRoute
+}
+
+/**
+ * Whether this route recompiles user code, so a deploy from it can have replaced classes a
+ * live service or provider still holds ([org.appdevforall.cotg.quickbuild.domain.session.QuickBuildNotice.STALE_COMPONENT_HELPERS]).
+ *
+ * A forced [BuildRoute.NoOp] recompiles the whole module, so it counts. Says nothing about
+ * whether anything DEPLOYED - a [BuildRoute.WarmCompile] recompiles everything and deploys
+ * nothing, so a caller reasoning about the running app has to exclude it separately.
+ */
+val BuildRoute.recompilesCode: Boolean
+	get() =
+		when (this) {
+			BuildRoute.CodeOnly,
+			BuildRoute.CodeAndResources,
+			BuildRoute.NoOp,
+			BuildRoute.WarmCompile,
+			-> true
+
+			BuildRoute.ResourcesOnly,
+			BuildRoute.AssetsOnly,
+			is BuildRoute.FullGradleBuild,
+			-> false
 		}
 
-		val referenced = mutableSetOf<String>()
-		fingerprint.forEach { line -> CAPITALIZED.findAll(line).forEach { referenced += it.value } }
-		annotations.forEach { use ->
-			CAPITALIZED.findAll(use.arguments).forEach { referenced += it.value }
-		}
+/** Why a quick-build session baseline can no longer absorb edits on the live reload path. */
+enum class InvalidationReason {
+	/** `AndroidManifest.xml` changed: components, permissions and the proxy transform all move. */
+	MANIFEST_CHANGED,
 
-		return AnnotationFacts(
-			packageName = packageName,
-			imports = imports,
-			annotations = annotations,
-			declaredTypeNames = declared,
-			declarationFingerprint = fingerprint,
-			referencedTypeNames = referenced,
-		)
-	}
+	/** A Gradle build script, properties file or version catalog changed: the classpath may move. */
+	GRADLE_CONFIG_CHANGED,
 
 	/**
-	 * Comment-stripped source plus a structure mask.
-	 *
-	 * @property codeLines source lines with comments removed and string literals intact.
-	 * @property maskLines the same lines with every string/char-literal character replaced
-	 *   by [MASKED], so brace counting and `@` detection never fire inside a literal.
+	 * A watched file changed whose packaging semantics the live reload path does not implement
+	 * (e.g. a java-resource under src/), or cannot deliver on this device - an asset below API
+	 * 30, where the runtime has no `ResourcesLoader` to serve the deployed payload from.
 	 */
-	private class Prepared(
-		val codeLines: List<String>,
-		val maskLines: List<String>,
-	)
+	UNSUPPORTED_FILE_CHANGED,
 
 	/**
-	 * Strips comments and builds the literal mask.
-	 *
-	 * @param text one source file's whole contents, Kotlin or Java.
-	 * @return the code/mask line pair, or null when a block comment or a literal never closes -
-	 *   a half-typed file the caller must not draw conclusions from.
+	 * A code/resource/asset file changed in another Gradle module. The live reload path
+	 * compiles only the app module against a frozen dependency classpath - other modules'
+	 * output is baked into the baseline - so a library-module edit needs a full build.
 	 */
-	private fun prepare(text: String): Prepared? {
-		val code = StringBuilder()
-		val mask = StringBuilder()
-		var i = 0
-		var state = State.CODE
-		var quote = ' '
-		val n = text.length
-		while (i < n) {
-			val c = text[i]
-			val next = if (i + 1 < n) text[i + 1] else '\u0000'
-			when (state) {
-				State.CODE -> {
-					when {
-						c == '/' && next == '/' -> {
-							while (i < n && text[i] != '\n') i++
-							continue
-						}
+	NON_APP_MODULE_SOURCE_CHANGED,
 
-						c == '/' && next == '*' -> {
-							state = State.BLOCK_COMMENT
-							i += 2
-							continue
-						}
-
-						c == '"' && next == '"' && i + 2 < n && text[i + 2] == '"' -> {
-							state = State.RAW_STRING
-							code.append("\"\"\"")
-							mask.append("\"\"\"")
-							i += 3
-							continue
-						}
-
-						c == '"' || c == '\'' -> {
-							state = State.STRING
-							quote = c
-							code.append(c)
-							mask.append(c)
-							i++
-							continue
-						}
-
-						else -> {
-							code.append(c)
-							mask.append(c)
-							i++
-						}
-					}
-				}
-
-				State.BLOCK_COMMENT -> {
-					// Newlines survive so line numbering (and thus the fingerprint's line
-					// structure) is not disturbed by a multi-line comment.
-					if (c == '\n') {
-						code.append('\n')
-						mask.append('\n')
-					}
-					if (c == '*' && next == '/') {
-						state = State.CODE
-						i += 2
-						continue
-					}
-					i++
-				}
-
-				State.STRING -> {
-					code.append(c)
-					mask.append(if (c == '\n') '\n' else MASKED)
-					when {
-						// A line break inside a single-quoted literal means the literal was
-						// never closed: bail rather than guess where it ended.
-						c == '\n' -> {
-							return null
-						}
-
-						c == '\\' && i + 1 < n -> {
-							code.append(text[i + 1])
-							mask.append(MASKED)
-							i += 2
-							continue
-						}
-
-						c == quote -> {
-							state = State.CODE
-						}
-					}
-					i++
-				}
-
-				State.RAW_STRING -> {
-					if (c == '"' && next == '"' && i + 2 < n && text[i + 2] == '"') {
-						state = State.CODE
-						code.append("\"\"\"")
-						mask.append("\"\"\"")
-						i += 3
-						continue
-					}
-					code.append(c)
-					mask.append(if (c == '\n') '\n' else MASKED)
-					i++
-				}
-			}
-		}
-		if (state != State.CODE) return null
-		val codeLines = code.toString().lines()
-		val maskLines = mask.toString().lines()
-		// Every index into the mask is a line index, so the two line counts must agree. A
-		// backslash-escaped line break inside a single-quoted literal appends the newline to
-		// `code` but MASKED to `mask`, and scanning past that indexes the mask out of bounds -
-		// which, on this call path, is an uncaught throw in a handler-less scope. Illegal in both
-		// languages, so bail like any other structural surprise rather than guess.
-		if (codeLines.size != maskLines.size) return null
-		return Prepared(codeLines, maskLines)
-	}
-
-	private enum class State { CODE, BLOCK_COMMENT, STRING, RAW_STRING }
+	/** A full Gradle build ran outside the session and moved the baseline. */
+	EXTERNAL_FULL_BUILD,
 
 	/**
-	 * Flags each line that sits inside a function or initializer body.
-	 *
-	 * Conservative: a line counts as body only when its opening line matched
-	 * [FUNCTION_SIGNATURE] and contributed exactly one net brace. Class bodies, `when` blocks,
-	 * property-initializer lambdas and multi-line signatures all stay in the fingerprint.
-	 *
-	 * @param prepared the file to walk; brace counting runs over its mask lines, and the
-	 *   signature match over the code lines at the same indexes.
-	 * @return one flag per line, or null when brace nesting does not balance - the caller must
-	 *   not trust the file.
+	 * A changed source could have moved annotation-processor (KSP/kapt) output - a Room
+	 * entity, a `@Query`, a Hilt module. Only a real Gradle build re-runs the processor. See
+	 * `domain/annotations/AnnotationImpact.kt` for which edits provably miss processor input
+	 * and so stay on the live reload path.
 	 */
-	private fun markFunctionBodies(prepared: Prepared): BooleanArray? {
-		val result = BooleanArray(prepared.maskLines.size)
-		var depth = 0
-		var bodyDepth = -1
-		for ((index, masked) in prepared.maskLines.withIndex()) {
-			val inBody = bodyDepth >= 0
-			result[index] = inBody
-			val opens = masked.count { it == '{' }
-			val closes = masked.count { it == '}' }
-			val opensFunction =
-				!inBody && opens - closes == 1 && FUNCTION_SIGNATURE.containsMatchIn(prepared.codeLines[index])
-			var seenOpen = 0
-			for (c in masked) {
-				when (c) {
-					'{' -> {
-						depth++
-						seenOpen++
-						if (opensFunction && seenOpen == opens) bodyDepth = depth
-					}
-
-					'}' -> {
-						if (bodyDepth == depth) bodyDepth = -1
-						depth--
-						if (depth < 0) return null
-					}
-				}
-			}
-		}
-		return if (depth == 0) result else null
-	}
+	ANNOTATION_PROCESSOR_INPUT_CHANGED,
 
 	/**
-	 * Collects every `@Name(...)` in the file, in source order.
-	 *
-	 * A Kotlin use-site target is split into [AnnotationUse.useSiteTarget] so imports still
-	 * resolve the bare name while `@get:Json` and `@field:Json` stay distinct. Argument text
-	 * keeps literals verbatim and collapses whitespace: reformatting is a no-op, a value edit
-	 * is not.
-	 *
-	 * @param prepared the file to walk; `@` and parens are found on the mask lines while the
-	 *   recorded name and argument text are cut from the code lines at the same offsets.
-	 * @return the uses in source order, truncated at the first unbalanced argument list rather
-	 *   than dropped, so a half-typed annotation does not hide the ones above it.
+	 * The installed baseline predates the component-restart contract (setup.json schema < 2),
+	 * so its runtime would hot-swap a restart-requiring deploy and leave a live
+	 * service/provider stale. Rebaselining regenerates setup.json and reinstalls.
 	 */
-	private fun extractAnnotations(prepared: Prepared): List<AnnotationUse> {
-		val mask = prepared.maskLines.joinToString("\n")
-		val code = prepared.codeLines.joinToString("\n")
-		val result = mutableListOf<AnnotationUse>()
-		var i = 0
-		while (i < mask.length) {
-			if (mask[i] != '@') {
-				i++
-				continue
-			}
-			// `@` inside an identifier is not an annotation (Kotlin `a@b` labels, emails
-			// inside masked strings can't reach here).
-			if (i > 0 && (mask[i - 1].isLetterOrDigit() || mask[i - 1] == '_' || mask[i - 1] == '@')) {
-				i++
-				continue
-			}
-			var j = i + 1
-			// Optional Kotlin use-site target, e.g. `@field:Json`.
-			var target = ""
-			val targetEnd = readIdentifierPath(mask, j)
-			if (targetEnd > j && targetEnd < mask.length && mask[targetEnd] == ':') {
-				target = code.substring(j, targetEnd)
-				j = targetEnd + 1
-			}
-			val nameEnd = readIdentifierPath(mask, j)
-			if (nameEnd == j) {
-				i++
-				continue
-			}
-			val name = code.substring(j, nameEnd)
-			var k = nameEnd
-			while (k < mask.length && (mask[k] == ' ' || mask[k] == '\t')) k++
-			var arguments = ""
-			if (k < mask.length && mask[k] == '(') {
-				val close = matchParen(mask, k) ?: return result
-				arguments = code.substring(k, close + 1).normalizeWhitespace()
-				k = close + 1
-			}
-			result += AnnotationUse(name = name, arguments = arguments, useSiteTarget = target)
-			i = k
-		}
-		return result
-	}
+	OUTDATED_BASELINE,
 
 	/**
-	 * End index (exclusive) of a dotted identifier starting at [start].
-	 *
-	 * @param text masked source, so characters inside a literal cannot pass as an identifier.
-	 * @param start index the identifier must begin at; no leading whitespace is skipped.
-	 * @return one past the identifier's last character, or [start] when none begins there; a
-	 *   trailing dot is left to the next token.
+	 * The same infrastructure failure twice running, for something no edit can clear (a relink
+	 * that cannot resolve the baseline's library resource snapshot), so only a fresh baseline can
+	 * absorb the pending set. Reported at most once per baseline, so a rebuild that fails leaves
+	 * plain build failures. Never raised for a compile error - see
+	 * `LiveReloadOrchestrator.recordFailureLocked`.
 	 */
-	private fun readIdentifierPath(
-		text: String,
-		start: Int,
-	): Int {
-		var i = start
-		if (i >= text.length || !(text[i].isLetter() || text[i] == '_')) return start
-		while (i < text.length && (text[i].isLetterOrDigit() || text[i] == '_' || text[i] == '.')) i++
-		// A trailing dot belongs to the next token, not the name.
-		while (i > start && text[i - 1] == '.') i--
-		return i
-	}
+	RELOAD_PIPELINE_FAILED,
 
 	/**
-	 * Index of the `)` closing the `(` at [open].
+	 * A proxy app rebuild produced a good APK but the OS install prompt was never confirmed.
 	 *
-	 * @param text masked source, so parentheses inside a string literal are not counted.
-	 * @param open index of the opening `(`; depth is counted from that character onward.
-	 * @return the matching `)` index, or null when the parentheses never balance before the
-	 *   end of the file.
+	 * The prompt may never even appear: Android defers the PENDING_USER_ACTION broadcast until
+	 * CoGo is foregrounded, and the dialog-owning subscriber is EventBus lifecycle-bound, so the
+	 * deferred delivery can land before it re-registers. The next Quick Build tap or return to
+	 * the foreground re-runs the rebuild and re-prompts.
 	 */
-	private fun matchParen(
-		text: String,
-		open: Int,
-	): Int? {
-		var depth = 0
-		var i = open
-		while (i < text.length) {
-			when (text[i]) {
-				'(' -> {
-					depth++
-				}
-
-				')' -> {
-					depth--
-					if (depth == 0) return i
-				}
-			}
-			i++
-		}
-		return null
-	}
-
-	private fun String.normalizeWhitespace(): String = trim().replace(WHITESPACE, " ")
-
-	private val WHITESPACE = Regex("\\s+")
-	private val IMPORT = Regex("^import\\s+(?:static\\s+)?([\\w.]+(?:\\.\\*)?)")
-	private val PACKAGE = Regex("^package\\s+([\\w.]+)")
-
-	// `enum\s+class` must precede `enum`, or Kotlin's `enum class Color` captures the literal
-	// word "class" as the declared name. `typealias` and top-level `const val` count as
-	// declarations too: both can be anchors an annotated declaration reads (a `typealias`
-	// column type, a `const val` database version).
-	private val TYPE_DECLARATION =
-		Regex("\\b(enum\\s+class|class|interface|object|enum|record|@interface|typealias|const\\s+val)\\s+([A-Za-z_][A-Za-z0-9_]*)")
-	private val CAPITALIZED = Regex("\\b[A-Z][A-Za-z0-9_]*\\b")
-
-	/**
-	 * Lines that unambiguously open a function/initializer body. Kotlin: `fun`, `init`,
-	 * a property accessor, a secondary `constructor`. Java: a method signature - a name +
-	 * parameter list + `{` with no statement/type keyword in front of it (which would make
-	 * it an `if`/`for`/`class`/... block instead).
-	 */
-	private val FUNCTION_SIGNATURE =
-		Regex(
-			"(\\bfun\\s)" +
-				"|(\\binit\\s*\\{)" +
-				"|(\\b(get|set)\\s*\\()" +
-				"|(\\bconstructor\\s*\\()" +
-				"|(^\\s*(?!.*\\b(class|interface|enum|record|new|if|for|while|when|switch|catch|do|else|try|synchronized)\\b)" +
-				"[\\w<>\\[\\],.\\s@]*\\b\\w+\\s*\\([^;]*\\)\\s*(throws[\\w.,\\s]+)?\\{\\s*$)",
-		)
+	INSTALL_NOT_CONFIRMED,
 }

@@ -1,183 +1,261 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.service.deploy
 
 import com.google.common.truth.Truth.assertThat
-import com.google.gson.JsonParser
 import kotlinx.coroutines.test.runTest
-import org.appdevforall.cotg.quickbuild.data.CompileOutput
-import org.appdevforall.cotg.quickbuild.data.DaemonReply
-import org.appdevforall.cotg.quickbuild.data.QuickBuildProjectLayout
-import org.appdevforall.cotg.quickbuild.domain.ChangedFiles
-import org.appdevforall.cotg.quickbuild.domain.classify.BuildRoute
+import org.appdevforall.cotg.quickbuild.data.AssetPackager
 import org.appdevforall.cotg.quickbuild.domain.reload.BuildOutcome
-import org.appdevforall.cotg.quickbuild.domain.reload.BuildRequest
-import org.appdevforall.cotg.quickbuild.domain.reload.ComponentInfo
 import org.appdevforall.cotg.quickbuild.domain.reload.ComponentKind
-import org.appdevforall.cotg.quickbuild.domain.reload.DeployPolicy
+import org.appdevforall.cotg.quickbuild.domain.reload.DeployDecision
 import org.appdevforall.cotg.quickbuild.domain.reload.GenerationTracker
-import org.appdevforall.cotg.quickbuild.service.FakeDaemon
 import org.appdevforall.cotg.quickbuild.service.FakeDeploy
 import org.appdevforall.cotg.quickbuild.service.MemoryGenerationStore
 import org.appdevforall.cotg.quickbuild.service.provision.ProxyAppLauncher
-import org.appdevforall.cotg.quickbuild.service.session.LiveReloadExecutorImpl
-import org.junit.jupiter.api.BeforeEach
+import org.appdevforall.cotg.quickbuild.service.telemetry.E2eTimelineRecorder
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * Restart-path failure corners of [PayloadDeployer], driven through the real
- * [LiveReloadExecutorImpl] like [LiveReloadExecutorImplTest]'s restart cases: the
- * relaunch preconditions (no launcher wired / no package known), the failure verdicts
- * a restart deploy can come back with, and restart metadata carrying changed assets.
+ * Retention side of [PayloadDeployer] (concurrency.md rules 3-4): a confirmed hot-swap
+ * deploy leaves its bytes in the [RetainedPayloadStore] for the reconnect re-send, an
+ * unconfirmed one leaves the store exactly as it was, and a confirmed restart deploy clears
+ * it - its payload must never be replayed as a hot swap.
  */
-class PayloadDeployerEdgeTest {
-	@TempDir lateinit var projectRoot: File
+class PayloadDeployerRetentionTest {
+	@TempDir lateinit var workDir: File
 
-	private val daemon = FakeDaemon()
 	private val deploy = FakeDeploy()
-	private val store = MemoryGenerationStore()
+	private val store by lazy { RetainedPayloadStore.forWorkDir(workDir) }
 
-	private lateinit var tracker: GenerationTracker
-	private lateinit var sourceFile: File
-	private lateinit var assetFile: File
-
-	@BeforeEach
-	fun setUp() {
-		val mainDir = File(projectRoot, "app/src/main")
-		sourceFile =
-			File(mainDir, "java/com/example/SyncService.kt").apply {
-				parentFile!!.mkdirs()
-				writeText("class SyncService")
-			}
-		assetFile =
-			File(mainDir, "assets/data/levels.json").apply {
-				parentFile!!.mkdirs()
-				writeText("{}")
-			}
-		File(mainDir, "AndroidManifest.xml").writeText("<manifest/>")
-		tracker = GenerationTracker(store, initial = 0L)
-		// Every build recompiles the service: the policy then requires a restart deploy.
-		daemon.compileReply =
-			DaemonReply.Ok(CompileOutput(File("/fake/classes"), listOf("com/example/SyncService.class")))
-	}
-
-	private fun servicePolicy() =
-		DeployPolicy(
-			listOf(ComponentInfo(ComponentKind.SERVICE, "com.example.SyncService")),
+	private fun deployer() =
+		PayloadDeployer(
+			deploy = deploy,
+			generations = GenerationTracker(MemoryGenerationStore(), initial = 0L),
+			entryActivity = "com.example.app.MainActivity",
+			proxyAppPackage = "com.example.app",
+			launcherActivity = "com.example.app.Proxy0Activity",
+			launcher = ProxyAppLauncher { _, _ -> true },
+			restartDisconnectTimeoutMillis = 5_000,
+			restartReconnectTimeoutMillis = 15_000,
+			clock = { 1_000 },
+			reportTimeline = {},
+			retention = store,
 		)
 
-	private fun executor(
-		proxyAppPackage: String? = "com.example.quickbuild",
-		launcher: ProxyAppLauncher? = ProxyAppLauncher { _, _ -> true },
-	) = LiveReloadExecutorImpl(
-		daemon = daemon,
-		deploy = deploy,
-		layout = QuickBuildProjectLayout(projectRoot),
-		entryActivity = "com.example.MainActivity",
-		generations = tracker,
-		workDir = File(projectRoot, ".androidide/quickbuild"),
-		deployPolicy = servicePolicy(),
-		proxyAppPackage = proxyAppPackage,
-		launcherActivity = null,
-		launcher = launcher,
-		clock = { 1000L },
-	)
+	private fun recorder() = E2eTimelineRecorder(trigger = 0) { null }
 
-	private fun codeRequest(vararg files: File = arrayOf(sourceFile)) =
-		BuildRequest(
-			buildId = 1,
-			changes = ChangedFiles.Known(files.toSet()),
-			route = BuildRoute.CodeOnly,
-		)
+	private fun artifact(
+		name: String,
+		content: String,
+	): File = File(workDir, name).apply { writeText(content) }
 
 	@Test
-	fun `a restart deploy without a launcher wired fails telling the user to reopen the app`() =
+	fun `a confirmed hot-swap deploy retains its payload at the deployed generation`() =
 		runTest {
-			val outcome = executor(launcher = null).execute(codeRequest())
+			val dex = artifact("built.dex", "dex-bytes")
+			val assetsZip = artifact("assets-payload.zip", "assets-bytes")
 
-			val failure = outcome as BuildOutcome.DeployFailure
-			assertThat(failure.message).contains("could not be relaunched")
-			assertThat(failure.message).contains("open it manually")
-		}
-
-	@Test
-	fun `a restart deploy without a known package fails the same way`() =
-		runTest {
-			val launched = mutableListOf<String>()
 			val outcome =
-				executor(
-					proxyAppPackage = null,
-					launcher =
-						ProxyAppLauncher { packageName, _ ->
-							launched += packageName
-							true
-						},
-				).execute(codeRequest())
-
-			assertThat(outcome).isInstanceOf(BuildOutcome.DeployFailure::class.java)
-			assertThat((outcome as BuildOutcome.DeployFailure).message).contains("could not be relaunched")
-			// With no package there is nothing to launch - the launcher must not be poked blind.
-			assertThat(launched).isEmpty()
-		}
-
-	@Test
-	fun `a restart deploy whose verdict times out reports the unconfirmed generation`() =
-		runTest {
-			deploy.result = DeployResult.TimedOut(15_000)
-
-			val outcome = executor().execute(codeRequest())
-
-			val failure = outcome as BuildOutcome.DeployFailure
-			assertThat(failure.message).contains("did not confirm generation 1")
-			assertThat(failure.message).contains("15000 ms")
-		}
-
-	@Test
-	fun `a restart deploy whose payload crashes carries the stack summary`() =
-		runTest {
-			deploy.result = DeployResult.Crashed("NPE in SyncService.onCreate")
-
-			val outcome = executor().execute(codeRequest())
-
-			val failure = outcome as BuildOutcome.DeployFailure
-			assertThat(failure.message).contains("crashed in the proxy app")
-			assertThat(failure.message).contains("NPE in SyncService.onCreate")
-		}
-
-	@Test
-	fun `a hot-swap deploy that loses its proxy app mid-verdict is a deploy failure`() =
-		runTest {
-			// No policy: a plain hot-swap deploy. The app dying mid-deploy is fatal here
-			// (unlike a restart deploy, where the exit is the expected protocol).
-			daemon.compileReply = DaemonReply.Ok(CompileOutput(File("/fake/classes"), emptyList()))
-			deploy.result = DeployResult.Disconnected
-			val hotSwapExecutor =
-				LiveReloadExecutorImpl(
-					daemon = daemon,
-					deploy = deploy,
-					layout = QuickBuildProjectLayout(projectRoot),
-					entryActivity = "com.example.MainActivity",
-					generations = tracker,
-					workDir = File(projectRoot, ".androidide/quickbuild"),
-					clock = { 1000L },
+				deployer().deploy(
+					DeployDecision.Recreate,
+					dex,
+					null,
+					AssetPackager.PackagedAssets(assetsZip, listOf("data/levels.json")),
+					loopStartedAt = 0,
+					recorder = recorder(),
 				)
 
-			val outcome = hotSwapExecutor.execute(codeRequest())
-
-			assertThat(outcome)
-				.isEqualTo(BuildOutcome.DeployFailure("Proxy app disconnected during deploy"))
+			assertThat(outcome).isInstanceOf(BuildOutcome.Success::class.java)
+			val retained = store.load()!!
+			assertThat(retained.generation).isEqualTo((outcome as BuildOutcome.Success).generation)
+			assertThat(retained.dexFile!!.readText()).isEqualTo("dex-bytes")
+			assertThat(retained.arscFile).isNull()
+			assertThat(retained.assetsZip!!.readText()).isEqualTo("assets-bytes")
+			assertThat(retained.metadataJson).contains("com.example.app.MainActivity")
 		}
 
 	@Test
-	fun `a restart deploy carrying assets still flags the restart, and carries nothing else`() =
+	fun `the next confirmed deploy replaces the retained set`() =
 		runTest {
-			executor().execute(codeRequest(sourceFile, assetFile))
+			val deployer = deployer()
+			deployer.deploy(
+				DeployDecision.Recreate,
+				artifact("built.dex", "gen-1-dex"),
+				null,
+				null,
+				loopStartedAt = 0,
+				recorder = recorder(),
+			)
+			deployer.deploy(
+				DeployDecision.Recreate,
+				artifact("built.dex", "gen-2-dex"),
+				artifact("built.arsc", "gen-2-arsc"),
+				null,
+				loopStartedAt = 0,
+				recorder = recorder(),
+			)
 
-			val metadata = JsonParser.parseString(deploy.calls.single().metadataJson).asJsonObject
-			assertThat(metadata.get("restart").asString).isEqualTo("true")
-			// The assets ride in the zip beside the metadata, never inside it: the runtime
-			// reads exactly these two keys, so any third one is bytes crossing a binder for
-			// nobody.
-			assertThat(metadata.keySet()).containsExactly("entryActivity", "restart")
+			val retained = store.load()!!
+			assertThat(retained.generation).isEqualTo(2L)
+			assertThat(retained.dexFile!!.readText()).isEqualTo("gen-2-dex")
+			assertThat(retained.arscFile!!.readText()).isEqualTo("gen-2-arsc")
+		}
+
+	@Test
+	fun `a failed deploy retains nothing`() =
+		runTest {
+			deploy.result = DeployResult.Failed("binder broke")
+
+			deployer().deploy(
+				DeployDecision.Recreate,
+				artifact("built.dex", "dex-bytes"),
+				null,
+				null,
+				loopStartedAt = 0,
+				recorder = recorder(),
+			)
+
+			// The proxy app never confirmed these bytes; re-sending them on a reconnect
+			// would claim a generation the app never ran.
+			assertThat(store.load()).isNull()
+		}
+
+	@Test
+	fun `a confirmed restart deploy clears the retained payload instead of retaining it`() =
+		runTest {
+			val deployer = deployer()
+			deployer.deploy(
+				DeployDecision.Recreate,
+				artifact("built.dex", "gen-1-dex"),
+				null,
+				null,
+				loopStartedAt = 0,
+				recorder = recorder(),
+			)
+			assertThat(store.load()).isNotNull()
+
+			val outcome =
+				deployer.deploy(
+					DeployDecision.Restart(ComponentKind.SERVICE, "com.example.app.SyncService"),
+					artifact("built.dex", "gen-2-dex"),
+					null,
+					null,
+					loopStartedAt = 0,
+					recorder = recorder(),
+				)
+
+			assertThat(outcome).isInstanceOf(BuildOutcome.Success::class.java)
+			// A reconnect catch-up replays retained bytes as a hot swap, which would land on
+			// the live service this deploy restarted for and redefine its classes under it -
+			// the cross-loader CCE the restart existed to prevent. Nothing may stay retained;
+			// a below-deployed reconnect falls back to the forced catch-up rebuild.
+			assertThat(store.load()).isNull()
+		}
+
+	@Test
+	fun `the retention copy runs outside the timed save-to-live span`() =
+		runTest {
+			// The live-at clock read (t3) happens before retain(): the copy is post-deploy
+			// bookkeeping, and a clock read after it would bill the copy - which scales with
+			// app size, not edit size - to every successful deploy's save-to-live latency.
+			var clockReadAfterRetention = false
+			val deployer =
+				PayloadDeployer(
+					deploy = deploy,
+					generations = GenerationTracker(MemoryGenerationStore(), initial = 0L),
+					entryActivity = "com.example.app.MainActivity",
+					proxyAppPackage = "com.example.app",
+					launcherActivity = "com.example.app.Proxy0Activity",
+					launcher = ProxyAppLauncher { _, _ -> true },
+					restartDisconnectTimeoutMillis = 5_000,
+					restartReconnectTimeoutMillis = 15_000,
+					clock = {
+						if (store.load() != null) clockReadAfterRetention = true
+						1_000
+					},
+					reportTimeline = {},
+					retention = store,
+				)
+
+			deployer.deploy(
+				DeployDecision.Recreate,
+				artifact("built.dex", "dex-bytes"),
+				null,
+				null,
+				loopStartedAt = 0,
+				recorder = recorder(),
+			)
+
+			assertThat(store.load()).isNotNull()
+			assertThat(clockReadAfterRetention).isFalse()
+		}
+
+	@Test
+	fun `the restart path's retention clear also runs outside the timed span`() =
+		runTest {
+			// Same ordering rule as the hot-swap path: the clear is bookkeeping, so t3 is
+			// read while the previous deploy's bytes are still retained.
+			var tracking = false
+			var clockReadAfterClear = false
+			val deployer =
+				PayloadDeployer(
+					deploy = deploy,
+					generations = GenerationTracker(MemoryGenerationStore(), initial = 0L),
+					entryActivity = "com.example.app.MainActivity",
+					proxyAppPackage = "com.example.app",
+					launcherActivity = "com.example.app.Proxy0Activity",
+					launcher = ProxyAppLauncher { _, _ -> true },
+					restartDisconnectTimeoutMillis = 5_000,
+					restartReconnectTimeoutMillis = 15_000,
+					clock = {
+						if (tracking && store.load() == null) clockReadAfterClear = true
+						1_000
+					},
+					reportTimeline = {},
+					retention = store,
+				)
+			deployer.deploy(
+				DeployDecision.Recreate,
+				artifact("built.dex", "gen-1-dex"),
+				null,
+				null,
+				loopStartedAt = 0,
+				recorder = recorder(),
+			)
+			assertThat(store.load()).isNotNull()
+			tracking = true
+
+			deployer.deploy(
+				DeployDecision.Restart(ComponentKind.SERVICE, "com.example.app.SyncService"),
+				artifact("built.dex", "gen-2-dex"),
+				null,
+				null,
+				loopStartedAt = 0,
+				recorder = recorder(),
+			)
+
+			assertThat(store.load()).isNull()
+			assertThat(clockReadAfterClear).isFalse()
+		}
+
+	@Test
+	fun `a restart deploy whose relaunch never comes back retains nothing`() =
+		runTest {
+			deploy.result = DeployResult.Reloaded(40)
+			deploy.reconnectGeneration = { null }
+
+			val outcome =
+				deployer().deploy(
+					DeployDecision.Restart(ComponentKind.SERVICE, "com.example.app.SyncService"),
+					artifact("built.dex", "dex-bytes"),
+					null,
+					null,
+					loopStartedAt = 0,
+					recorder = recorder(),
+				)
+
+			assertThat(outcome).isInstanceOf(BuildOutcome.DeployFailure::class.java)
+			assertThat(store.load()).isNull()
 		}
 }

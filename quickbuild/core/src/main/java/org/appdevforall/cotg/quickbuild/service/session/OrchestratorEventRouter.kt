@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.service.session
 
 import org.appdevforall.cotg.quickbuild.domain.classify.BuildRoute
