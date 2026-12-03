@@ -208,10 +208,9 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 		}
 
 		jniLibs {
-			// Debug default: uncompressed libs, loaded straight from the APK. Bundled-assets
-			// variants (release/instrumentation) override this to true in AndroidModuleConf.kt
-			// so their libs ship deflate-compressed and extract at install time (ADFA-2306).
-			useLegacyPackaging = false
+			// AGP9: useLegacyPackaging=false leaves compressed .so with manifest
+			// extractNativeLibs=false, which the installer rejects (res=-2). Extract instead.
+			useLegacyPackaging = true
 		}
 	}
 
