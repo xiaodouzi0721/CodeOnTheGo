@@ -67,6 +67,21 @@
 
       </com.google.android.material.card.MaterialCardView>
 
+
+      <TextView
+        android:id="@+id/thanks"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:text="@string/about_thanks"
+        android:textSize="12sp"
+        android:textColor="@android:color/darker_gray"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/social_card" />
+
       <com.itsaky.androidide.ui.BottomInsetHeightDistributor
         android:id="@+id/height_distributor"
         android:layout_width="0dp"
@@ -74,7 +89,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/social_card" />
+        app:layout_constraintTop_toBottomOf="@id/thanks" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -98,6 +113,7 @@
 
   <include
       android:id="@+id/fab_feedback"
+        android:visibility="gone"
       layout="@layout/feedback_fab"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"

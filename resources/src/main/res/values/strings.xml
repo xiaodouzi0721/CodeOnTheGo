@@ -6,10 +6,6 @@
 	<string name="terminal_more">More…</string>
 	<string name="text_to_search">Text to find</string>
 	<string name="app_name" translatable="false">DSH Studio</string>
-	<string name="about_option_email">Email</string>
-	<string name="about_option_website">Website</string>
-	<string name="about_option_youtube">YouTube</string>
-	<string name="about_option_bilibili">Bilibili</string>
 	<string name="about_footer_alternate" translatable="false">DSH Studio v\u2022 %s</string>
 	<string name="about_footer">DSH Studio %1$s for %2$s</string>
 	<string name="about_subtitle">No computer? No Internet? No problem. Code apps anywhere.</string>
@@ -1892,5 +1888,6 @@
 	<string name="package_name_change_title">App update notice</string>
 	<string name="package_name_change_message">DSH Studio’s package name will soon change. With this change, Android will treat the new version as a separate app, so this version won’t be updated. After the change, all your projects will still be in the CodeOnTheGoProjects folder.</string>
 	<string name="package_name_change_learn_more_url" translatable="false">https://appdevforall.org/cogos-package-name-will-change-in-december/</string>
+	<string name="about_thanks" translatable="false">Thanks to the open-source projects this app is built on: DSH-Android by jackwener, and CodeOnTheGo / AndroidIDE by App Dev for All.</string>
 </resources>
 
