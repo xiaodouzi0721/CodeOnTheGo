@@ -34,11 +34,7 @@ interface Widget<T> {
  * Widget for the given [parameter].
  */
 sealed class ParameterWidget<T>(val parameter: Parameter<T>) : Widget<T> {
-  init {
-    if (this is View) {
-      this.setBackgroundColor(Color.WHITE)
-    }
-  }
+  // AGP9/Kotlin2.4: impossible `this is View` check removed (ParameterWidget is not a View)
   override fun release() {
     parameter.release()
   }
