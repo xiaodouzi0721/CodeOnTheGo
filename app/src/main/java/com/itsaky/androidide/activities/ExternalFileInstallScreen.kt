@@ -200,7 +200,7 @@ fun ExternalFileInstallDialogs(
 			}
 
 			DialogUiState.None -> {
-				Unit
+				// no-op
 			}
 		}
 	}
