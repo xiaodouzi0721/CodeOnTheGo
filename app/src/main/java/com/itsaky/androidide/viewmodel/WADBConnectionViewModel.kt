@@ -207,7 +207,7 @@ class WADBConnectionViewModel : ViewModel() {
 			}
 
 			else -> {
-				Unit
+				// no-op
 			}
 		}
 
