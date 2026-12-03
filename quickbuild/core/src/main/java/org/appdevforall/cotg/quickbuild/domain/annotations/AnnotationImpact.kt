@@ -1,272 +1,160 @@
 @file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.domain.annotations
 
+import org.slf4j.LoggerFactory
+import java.io.File
+
 /**
- * Which annotations count as processor input for this project, derived from the processors the
- * proxy app build reported (setup.json `annotationProcessors`).
+ * Decides whether a code change can have moved annotation-processor output, and so whether
+ * the quick path must give way to a full Gradle rebaseline.
  *
- * Two modes, because being permissive here ships stale generated code: with every processor
- * recognized, only annotations from those processors' own packages are input; with any processor
- * unrecognized, every annotation is input except the language-level ones ([LANGUAGE_INERT]).
+ * Without it, a project with any processor configured would have to rebaseline on every edit,
+ * because a stale generated class is indistinguishable from a fresh one at run time; with it,
+ * only edits that touch processor input pay that cost.
  */
-class AnnotationProcessorProfile private constructor(
-	/** Dependency coordinates as reported by the proxy app build; empty means no processors. */
-	val processorCoordinates: List<String>,
-	/** Vocabulary of the recognized processors only, deduplicated by [ProcessorSpec.id]. */
-	private val specs: List<ProcessorSpec>,
-	/**
-	 * True when at least one coordinate matched no known processor, which switches the profile
-	 * into the conservative mode where every non-inert annotation counts as input.
-	 */
-	private val hasUnrecognized: Boolean,
-) {
-	/** False when the project configures no annotation processor at all. */
-	val hasProcessors: Boolean get() = processorCoordinates.isNotEmpty()
-
-	private val packages: Set<String> = specs.flatMapTo(mutableSetOf()) { it.annotationPackages }
-	private val simpleNames: Set<String> = specs.flatMapTo(mutableSetOf()) { it.annotationSimpleNames }
+interface AnnotationImpact {
+	/** True when the project configures at least one annotation processor. */
+	val active: Boolean
 
 	/**
-	 * True when [use], as written in [facts], can feed a configured processor.
+	 * Checks a build's changed code files against the processor input.
 	 *
-	 * @param use one annotation occurrence, name exactly as the source wrote it.
-	 * @param facts the same file's facts, needed for the imports that resolve a simple name.
-	 * @return true when the annotation could be processor input, deliberately over-inclusive on an
-	 *   unresolvable name because a wrong `false` here would ship stale generated code.
+	 * @param changedCodeFiles the `.kt`/`.java` paths this build would compile, deletions
+	 *   included; other file kinds are the classifier's business, not this one's.
+	 * @return a human-readable reason to rebaseline - the FIRST file that forces one, not all
+	 *   of them - or null when every changed file is provably outside processor input.
 	 */
-	fun isProcessorInput(
-		use: AnnotationUse,
-		facts: AnnotationFacts,
-	): Boolean {
-		if (!hasProcessors) return false
-		val resolved = resolve(use, facts)
-		if (resolved != null) {
-			if (isLanguageInert(resolved)) return false
-			if (hasUnrecognized) return true
-			return packages.any { resolved.startsWith("$it.") }
-		}
-		// Unresolvable (star import, same-package annotation, missing import): the simple name
-		// is all we have. Known processor vocabulary wins; otherwise only unrecognized mode
-		// treats it as input, minus the stdlib names that are in scope without an import.
-		if (use.simpleName in LANGUAGE_INERT_NAMES) return false
-		return use.simpleName in simpleNames || hasUnrecognized
+	fun escalation(changedCodeFiles: List<File>): String?
+
+	/** No processors configured: nothing to protect, nothing ever escalates. */
+	object Inactive : AnnotationImpact {
+		override val active: Boolean = false
+
+		override fun escalation(changedCodeFiles: List<File>): String? = null
 	}
+}
 
-	/**
-	 * FQN of [use] if imports (or the use site itself) pin it down.
-	 *
-	 * @param use one annotation occurrence; already fully qualified at the use site when its
-	 *   name carries a dot.
-	 * @param facts the same file's facts, read only for its import list.
-	 * @return the resolved FQN, or null when nothing pins the simple name down (star import,
-	 *   same-package annotation, missing import) and the caller must fall back to that name.
-	 */
-	private fun resolve(
-		use: AnnotationUse,
-		facts: AnnotationFacts,
-	): String? {
-		if (use.name.contains('.')) return use.name
-		val simple = use.simpleName
-		facts.imports.firstOrNull { it.substringAfterLast('.') == simple }?.let { return it }
+/**
+ * An [AnnotationImpact] whose delegate can be swapped, so a rebaseline can move the reference
+ * point without rebuilding the orchestrator.
+ *
+ * The Gradle build that just ran is the new baseline; comparing later edits against the
+ * pre-rebaseline snapshot would keep charging for changes it already absorbed.
+ *
+ * @property delegate the analyzer in force now; every call reads it, so a swap takes effect on
+ *   the next classification with no re-wiring.
+ */
+class SwitchableAnnotationImpact(
+	var delegate: AnnotationImpact,
+) : AnnotationImpact {
+	override val active: Boolean get() = delegate.active
+
+	override fun escalation(changedCodeFiles: List<File>): String? = delegate.escalation(changedCodeFiles)
+}
+
+/**
+ * The real [AnnotationImpact]: compares each changed file against the proxy app build's
+ * [AnnotationBaseline], rebaselining when a processor-relevant file changes its annotations or
+ * declaration surface, is added or deleted, declares an [AnnotationBaseline.anchorNames] type,
+ * changes declarations while declaring no name the scanner recognizes, or cannot be scanned.
+ * Edits confined to function or initializer bodies stay on the live reload path: every
+ * processor the profile knows generates from declarations and annotation arguments, not
+ * statement bodies.
+ *
+ * @param profile which annotations this project's processors consume; an unrecognized processor
+ *   widens that to nearly everything.
+ * @param baseline the proxy app build's snapshot, and so the fixed reference point until the
+ *   next rebaseline replaces this analyzer.
+ * @param readText reader for a changed file's CURRENT text; null means deleted or unreadable,
+ *   which is a rebaseline whenever the file fed a processor.
+ */
+class AnnotationImpactAnalyzer(
+	private val profile: AnnotationProcessorProfile,
+	private val baseline: AnnotationBaseline,
+	private val readText: (File) -> String? = AnnotationBaseline::readOrNull,
+) : AnnotationImpact {
+	private val log = LoggerFactory.getLogger("QB-AnnotationImpact")
+
+	override val active: Boolean get() = profile.hasProcessors
+
+	override fun escalation(changedCodeFiles: List<File>): String? {
+		if (!active) return null
+		for (file in changedCodeFiles) {
+			val reason = escalationFor(file)
+			if (reason != null) {
+				log.info("Quick build: annotation-processor input changed in {} ({})", file.name, reason)
+				return "${file.name}: $reason"
+			}
+		}
 		return null
 	}
 
-	private fun isLanguageInert(fqn: String): Boolean = LANGUAGE_INERT.any { fqn.startsWith("$it.") }
+	/**
+	 * Why [file] forces a rebaseline, or null when it provably misses processor input.
+	 *
+	 * @param file one changed code file, compared against its baseline facts; it need not still
+	 *   exist, since a deletion is itself an escalation once the file fed a processor.
+	 * @return a short human-readable cause for the user-facing message, or null to keep the
+	 *   file on the live reload path.
+	 */
+	private fun escalationFor(file: File): String? {
+		val old = baseline.factsFor(file)
+		val existedAtBaseline = baseline.known(file)
+		val current = readText(file)
+		val new = current?.let(SourceAnnotationScanner::scan)
 
-	/** One processor's annotation vocabulary. */
-	data class ProcessorSpec(
-		/** Stable key for the processor; two coordinates mapping to it contribute one spec. */
-		val id: String,
-		/** Packages whose annotations this processor consumes; matched as an FQN prefix. */
-		val annotationPackages: Set<String>,
-		/**
-		 * Names this processor consumes, used when an import cannot resolve the use site and so
-		 * not exhaustive by design - it is a fallback on top of the package match.
-		 */
-		val annotationSimpleNames: Set<String>,
-	)
-
-	companion object {
-		/** No processors configured: nothing is processor input, nothing ever escalates. */
-		val NONE = AnnotationProcessorProfile(emptyList(), emptyList(), hasUnrecognized = false)
-
-		/**
-		 * Builds the profile for a project's configured processors.
-		 *
-		 * @param coordinates processor dependency coordinates as the proxy app build reports
-		 *   them, `group:artifact:version`. Only the group is matched, and exactly: a substring
-		 *   match read `com.example:roomy-processor` as Room, and would read a local processor
-		 *   module in a project called `ClassroomApp` the same way, silencing the escalation
-		 *   that keeps its generated code fresh.
-		 * @return [NONE] for an empty or blank-only list; otherwise a profile that turns
-		 *   conservative as soon as a single coordinate goes unrecognized.
-		 */
-		fun of(coordinates: List<String>): AnnotationProcessorProfile {
-			val cleaned = coordinates.map { it.trim() }.filter { it.isNotEmpty() }
-			if (cleaned.isEmpty()) return NONE
-			val specs = mutableListOf<ProcessorSpec>()
-			var unrecognized = false
-			for (coordinate in cleaned) {
-				val spec = KNOWN[coordinate.substringBefore(':').lowercase()]
-				if (spec == null) unrecognized = true else specs += spec
+		if (existedAtBaseline && old == null) {
+			return "baseline copy could not be scanned"
+		}
+		if (current == null) {
+			// Deleted (or unreadable). Only matters if it fed a processor directly or as an
+			// anchor; a deleted plain file cannot change generated output.
+			if (old == null) return null
+			if (old.hasProcessorInput()) return "annotated file was deleted"
+			val anchors = old.declaredTypeNames.intersect(baseline.anchorNames)
+			return if (anchors.isEmpty()) {
+				null
+			} else {
+				"deleted ${anchors.sorted().joinToString()}, read by an annotated declaration"
 			}
-			return AnnotationProcessorProfile(cleaned, specs.distinctBy { it.id }, unrecognized)
+		}
+		if (new == null) {
+			return "file could not be scanned"
 		}
 
-		private val ROOM =
-			ProcessorSpec(
-				id = "room",
-				annotationPackages = setOf("androidx.room"),
-				annotationSimpleNames =
-					setOf(
-						"Database",
-						"Entity",
-						"Dao",
-						"Query",
-						"Insert",
-						"Update",
-						"Delete",
-						"Upsert",
-						"PrimaryKey",
-						"ColumnInfo",
-						"Embedded",
-						"Relation",
-						"Ignore",
-						"Index",
-						"ForeignKey",
-						"TypeConverter",
-						"TypeConverters",
-						"Transaction",
-						"RawQuery",
-						"RewriteQueriesToDropUnusedColumns",
-						"DatabaseView",
-						"Fts3",
-						"Fts4",
-						"AutoMigration",
-						"DeleteColumn",
-						"DeleteTable",
-						"RenameColumn",
-						"RenameTable",
-						"MapInfo",
-						"SkipQueryVerification",
-						"Junction",
-					),
-			)
+		val oldIsInput = old?.hasProcessorInput() == true
+		val newIsInput = new.hasProcessorInput()
+		if (oldIsInput || newIsInput) {
+			if (old == null) return "new file declares processor-relevant annotations"
+			if (!oldIsInput || !newIsInput) return "processor-relevant annotations added or removed"
+			if (old.processorAnnotations() != new.processorAnnotations()) {
+				return "processor-relevant annotations changed"
+			}
+			if (old.declarationFingerprint != new.declarationFingerprint) {
+				return "declarations of an annotated file changed"
+			}
+			return null
+		}
 
-		private val DAGGER_HILT =
-			ProcessorSpec(
-				id = "dagger-hilt",
-				annotationPackages =
-					setOf("dagger", "javax.inject", "jakarta.inject", "androidx.hilt", "dagger.hilt"),
-				annotationSimpleNames =
-					setOf(
-						"Inject",
-						"Module",
-						"Provides",
-						"Binds",
-						"Component",
-						"Subcomponent",
-						"AndroidEntryPoint",
-						"HiltAndroidApp",
-						"HiltViewModel",
-						"HiltWorker",
-						"InstallIn",
-						"EntryPoint",
-						"Qualifier",
-						"Scope",
-						"Singleton",
-						"Named",
-						"IntoSet",
-						"IntoMap",
-						"BindsInstance",
-						"Assisted",
-						"AssistedInject",
-						"AssistedFactory",
-						"MapKey",
-						"Reusable",
-						"DefineComponent",
-					),
-			)
-
-		private val MOSHI =
-			ProcessorSpec(
-				id = "moshi",
-				annotationPackages = setOf("com.squareup.moshi"),
-				annotationSimpleNames = setOf("JsonClass", "Json", "JsonQualifier"),
-			)
-
-		private val GLIDE =
-			ProcessorSpec(
-				id = "glide",
-				annotationPackages = setOf("com.bumptech.glide.annotation"),
-				annotationSimpleNames = setOf("GlideModule", "GlideExtension", "GlideOption", "GlideType"),
-			)
-
-		private val AUTO_VALUE =
-			ProcessorSpec(
-				id = "auto-value",
-				annotationPackages = setOf("com.google.auto.value", "com.google.auto.service"),
-				annotationSimpleNames = setOf("AutoValue", "AutoService", "Memoized", "CopyAnnotations"),
-			)
-
-		/**
-		 * Maven group (lower case) -> vocabulary. A coordinate whose group is not here flips the
-		 * profile into the conservative unrecognized mode, which costs a full build rather than
-		 * risking stale generated code - so a group this list misses fails in the safe direction.
-		 */
-		private val KNOWN: Map<String, ProcessorSpec> =
-			mapOf(
-				"androidx.room" to ROOM,
-				"com.google.dagger" to DAGGER_HILT,
-				"androidx.hilt" to DAGGER_HILT,
-				"com.squareup.moshi" to MOSHI,
-				"com.github.bumptech.glide" to GLIDE,
-				"com.google.auto.value" to AUTO_VALUE,
-				"com.google.auto.service" to AUTO_VALUE,
-			)
-
-		/**
-		 * Packages whose annotations are language/compiler-level and cannot be a
-		 * processor's input, so they never force a rebaseline even in unrecognized mode.
-		 * Kept deliberately narrow: `androidx.annotation` and `androidx.compose` are NOT
-		 * here, because third-party processors (Showkase, Compose Destinations and kin)
-		 * really do read Compose annotations.
-		 */
-		private val LANGUAGE_INERT =
-			setOf("kotlin", "java.lang", "org.jetbrains.annotations")
-
-		/**
-		 * The [LANGUAGE_INERT] annotations that are in scope with no import, so a use site
-		 * cannot be resolved to a package. Treating a same-package user annotation with one
-		 * of these names as inert is the one accepted (and vanishingly rare) blind spot.
-		 */
-		private val LANGUAGE_INERT_NAMES =
-			setOf(
-				"Deprecated",
-				"Suppress",
-				"SuppressWarnings",
-				"Override",
-				"SafeVarargs",
-				"FunctionalInterface",
-				"Throws",
-				"OptIn",
-				"RequiresOptIn",
-				"PublishedApi",
-				"JvmStatic",
-				"JvmField",
-				"JvmName",
-				"JvmOverloads",
-				"JvmSynthetic",
-				"JvmInline",
-				"Synchronized",
-				"Volatile",
-				"Transient",
-				"Strictfp",
-				"DslMarker",
-				"Target",
-				"Retention",
-				"MustBeDocumented",
-				"Repeatable",
-			)
+		// A plain file only matters when it actually moved AND declares a type an annotated
+		// declaration reads (an entity base class, an `@Embedded` value type, a converter).
+		// A watcher event on an untouched file must not cost a rebaseline.
+		if (old != null && old.declarationFingerprint == new.declarationFingerprint) return null
+		val declaredAnchors =
+			(new.declaredTypeNames + old?.declaredTypeNames.orEmpty()).intersect(baseline.anchorNames)
+		if (declaredAnchors.isNotEmpty()) {
+			return "declares ${declaredAnchors.sorted().joinToString()}, read by an annotated declaration"
+		}
+		// Backstop: a declaration-level change in a file whose declared names the scanner could
+		// not recognize (top-level `fun`/`val`, or a shape the regex misses) cannot be proven
+		// outside processor input, so it escalates rather than risk stale generated code.
+		if (new.declaredTypeNames.isEmpty() && old?.declaredTypeNames.orEmpty().isEmpty()) {
+			return "declaration change in a file with no recognized declarations"
+		}
+		return null
 	}
+
+	private fun AnnotationFacts.hasProcessorInput(): Boolean = annotations.any { profile.isProcessorInput(it, this) }
+
+	private fun AnnotationFacts.processorAnnotations(): List<AnnotationUse> = annotations.filter { profile.isProcessorInput(it, this) }
 }

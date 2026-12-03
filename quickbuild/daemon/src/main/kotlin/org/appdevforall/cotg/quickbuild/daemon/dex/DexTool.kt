@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.daemon.dex
 
 import org.appdevforall.cotg.quickbuild.protocol.DexStats

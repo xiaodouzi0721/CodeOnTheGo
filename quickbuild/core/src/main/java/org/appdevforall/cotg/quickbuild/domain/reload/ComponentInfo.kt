@@ -2,99 +2,103 @@
 package org.appdevforall.cotg.quickbuild.domain.reload
 
 /**
- * What a successful code-bearing quick build should do to the proxy app.
+ * Kind of a manifest component the proxy app build recorded (setup.json `components`).
  *
- * A loader swap plus activity recreate cannot update a live Service, ContentProvider or
- * custom Application instance, so an app that declares one must restart the proxy-app process
- * on every code-bearing deploy. Restarting is safe: the relaunched proxy app boots the newest
- * persisted generation and binder catch-up reconciles the rest.
+ * The restart rule referred to throughout this file is [DeployPolicy]'s: a manifest that
+ * declares even one restart-sensitive component makes EVERY deploy a process restart. The
+ * policy does not look at what the compile touched, so there is no per-build set of
+ * affected classes to compute; "outside the restart rule" below means the kind never makes
+ * a deploy restart-sensitive on its own.
  */
-sealed interface DeployDecision {
-	/** Hot swap the loader and recreate the activity - the usual path. */
-	data object Recreate : DeployDecision
+enum class ComponentKind {
+	/** An `<activity>`; outside the restart rule, since recreate already refreshes it. */
+	ACTIVITY,
 
-	/**
-	 * The app holds [componentClass] (a [kind]) across reloads, so this deploy must restart.
-	 *
-	 * @property kind what the held component is, so the status surface can name it to the user.
-	 * @property componentClass the USER class FQN of a restart-sensitive component the app
-	 *   declares; the first one wins, so it names a cause rather than the complete set of them.
-	 */
-	data class Restart(
-		val kind: ComponentKind,
-		val componentClass: String,
-	) : DeployDecision
+	/** A `<service>`; a live instance cannot be swapped, so it forces a process restart. */
+	SERVICE,
 
-	/**
-	 * The installed baseline cannot take this deploy safely (it predates the component
-	 * metadata, so its runtime would ignore a restart request and hot-swap = stale).
-	 * The session must fall back to a full proxy app rebuild, which regenerates the baseline.
-	 *
-	 * @property detail human-readable cause, carried into the fallback's user-facing message.
-	 */
-	data class RebuildProxyApp(
-		val detail: String,
-	) : DeployDecision
+	/** A `<receiver>`; outside the restart rule, being instantiated fresh per delivery. */
+	RECEIVER,
+
+	/** A `<provider>`; like a service, a live instance forces a process restart. */
+	PROVIDER,
+
+	/** The custom `Application` class; forces a process restart, and has no proxy class. */
+	APPLICATION,
 }
 
 /**
- * Decides restart vs recreate after a successful compile (see component-proxying-design.md,
- * "Restart vs recreate").
+ * The kinds whose live instance a loader swap cannot update, so an app that DECLARES one
+ * restarts the process on every code-bearing deploy ([DeployPolicy]).
  *
- * The rule is whether the app declares any component whose live instance a loader swap cannot
- * update - a [ComponentKind.SERVICE], [ComponentKind.PROVIDER] or custom
- * [ComponentKind.APPLICATION] ([RESTART_SENSITIVE_KINDS]). If it declares one, every
- * code-bearing deploy restarts the process; if it declares none, every deploy hot swaps.
- * Receivers and activities never count: manifest receivers are instantiated fresh per delivery
- * through the factory, and activities are covered by recreate. Nor do the components CoGo
- * itself injects ([COGO_INJECTED_COMPONENTS]) - they ship in the base APK dex, so no payload
- * ever redefines them; without that exemption every app would restart on every save, since
- * logsender is injected into every debuggable build.
- *
- * The rule deliberately does not look at what the compile touched. Every generation ships the
- * WHOLE user class set - `DexTool.dex` dexes the compiler's output tree, never a delta - so a
- * hot swap re-defines every user class through a fresh loader whatever the edit was. A held
- * Service, ContentProvider or custom `Application` keeps the previous copy, and the first cast
- * across the two throws `ClassCastException: Foo cannot be cast to Foo`. Keying on the
- * recompiled set is what let an activity-only edit crash the app, reproduced on device
- * (spike2-repro-restart-jvmti-2026-08-20.md).
+ * One home for the set, because two rules key off it: the restart decision, and the
+ * [org.appdevforall.cotg.quickbuild.domain.session.QuickBuildNotice.STALE_COMPONENT_HELPERS] warning that fires when one of these
+ * exists and the deploy hot-swapped anyway. Both read it through [isRestartSensitive], which
+ * also applies the [COGO_INJECTED_COMPONENTS] exemption.
  */
-class DeployPolicy(
-	/**
-	 * The baseline's manifest components as the proxy app build recorded them; only their
-	 * [ComponentInfo.kind] and [ComponentInfo.className] are read.
-	 */
-	components: List<ComponentInfo>,
-	/**
-	 * False when the baseline's setup.json predates schema v2: the component list is
-	 * unknowable and that runtime ignores restart requests, so every code-bearing deploy
-	 * returns [DeployDecision.RebuildProxyApp], which regenerates a v2 baseline.
-	 */
-	private val componentInfoAvailable: Boolean = true,
-) {
-	/** The declared components a loader swap cannot update; the first one names the cause. */
-	private val heldComponent = components.firstOrNull { it.isRestartSensitive() }
+val RESTART_SENSITIVE_KINDS: Set<ComponentKind> =
+	setOf(ComponentKind.SERVICE, ComponentKind.PROVIDER, ComponentKind.APPLICATION)
 
-	/**
-	 * Decides what one successful compile's output requires of the running proxy app.
-	 *
-	 * @param changedClassFiles the .class paths this compile emitted, or null when the
-	 *   recompiled set is unknown. Read only to spot a compile that emitted nothing at all on a
-	 *   baseline with no usable component list; the restart rule itself ignores it, because the
-	 *   payload is the whole class set either way (see the class doc).
-	 * @return restart when the app declares a restart-sensitive component, a proxy app rebuild
-	 *   when the baseline is too old to honour one, else recreate.
-	 */
-	fun decide(changedClassFiles: Collection<String>?): DeployDecision {
-		if (componentInfoAvailable) {
-			val held = heldComponent ?: return DeployDecision.Recreate
-			return DeployDecision.Restart(held.kind, held.className)
-		}
-		// A compile that emitted nothing deploys nothing that can stale a component, so it is
-		// not worth a full proxy app rebuild on an old baseline.
-		if (changedClassFiles != null && changedClassFiles.isEmpty()) return DeployDecision.Recreate
-		return DeployDecision.RebuildProxyApp(
-			"the installed baseline predates component metadata (setup.json schema v2)",
-		)
-	}
-}
+/**
+ * The restart-sensitive components CoGo injects into every debuggable app it builds - the
+ * logsender AAR's service and the provider that installs it - which the restart rule exempts.
+ *
+ * Safe because these two classes ship in the BASE APK dex and are absent from every
+ * per-generation payload dex, which is exactly the daemon's compile output plus the generated
+ * proxy classes. Payload loaders are parent-first with the APK loader as parent, so every
+ * generation's loader resolves the same `Class` object for these classes - their identity
+ * never changes across a hot swap, and the `ClassCastException` the restart rule exists to
+ * prevent cannot arise from them. (The service keeps its real manifest name - services are
+ * never renamed - and the provider's proxy is an empty stateless subclass.)
+ *
+ * Keyed on the EXACT class name, never a package prefix or a "library-provided" test: the
+ * safety comes from these specific classes being absent from the payload, and any library class
+ * that DID land in the payload would still be redefined per generation. Same shape, and same
+ * reason, as `ComponentProxiabilityResolver.UNPROXIABLE_BY_NAME` in the Gradle plugin.
+ */
+val COGO_INJECTED_COMPONENTS: Set<String> =
+	setOf(
+		"com.itsaky.androidide.logsender.LogSenderService",
+		"com.itsaky.androidide.logsender.utils.LogSenderInstaller",
+	)
+
+/**
+ * Whether a code deploy must restart the process because of this component: its kind is one a
+ * loader swap cannot update ([RESTART_SENSITIVE_KINDS]) and it is not one CoGo injected
+ * ([COGO_INJECTED_COMPONENTS]).
+ *
+ * The one home for the rule, because both consumers must agree: exempting it in [DeployPolicy]
+ * alone would turn every hot swap on an ordinary app into a spurious stale-helpers warning
+ * about CoGo's own logsender.
+ */
+fun ComponentInfo.isRestartSensitive(): Boolean = kind in RESTART_SENSITIVE_KINDS && className !in COGO_INJECTED_COMPONENTS
+
+/**
+ * One manifest component recorded by the proxy app build (setup.json `components`, schema v2).
+ *
+ * Carries only what the deploy policy and restart UX need; intent filters, permissions and
+ * the like transfer verbatim in the manifest and are not duplicated here.
+ *
+ * @property kind which manifest tag declared it, which is what decides restart vs recreate.
+ * @property className the USER class FQN declared in the source manifest.
+ * @property proxyClass the generated proxy FQN carried in the transformed manifest; null for
+ *   the Application, service and receiver entries, which keep the user's real name
+ *   (services/receivers are addressed by it via explicit intents, and the appComponentFactory
+ *   instantiates the manifest name through the payload loader), and null for an activity the
+ *   build could not proxy, which also keeps its real name.
+ * @property launcher true whenever the activity carries the MAIN/LAUNCHER intent filter,
+ *   proxied or not. When it was proxied, [proxyClass] is the explicit relaunch target after a
+ *   restart-deploy; for a launcher the build skipped, [proxyClass] is null and there is no
+ *   proxy to relaunch into, so read it with `?.proxyClass` rather than asserting.
+ * @property supertypes the user-side (project-compiled) superclass chain recorded from
+ *   class headers at proxy app build time. Carried but currently unread: [DeployPolicy]
+ *   keeps no supertype index. Kept for a planned deploy mode that redefines classes in
+ *   place and will need the hierarchy.
+ */
+data class ComponentInfo(
+	val kind: ComponentKind,
+	val className: String,
+	val proxyClass: String? = null,
+	val launcher: Boolean = false,
+	val supertypes: List<String> = emptyList(),
+)

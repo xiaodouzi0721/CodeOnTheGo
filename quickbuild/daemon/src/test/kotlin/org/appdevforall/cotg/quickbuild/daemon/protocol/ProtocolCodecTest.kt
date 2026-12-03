@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR")
 package org.appdevforall.cotg.quickbuild.daemon.protocol
 
 import com.google.common.truth.Truth.assertThat
