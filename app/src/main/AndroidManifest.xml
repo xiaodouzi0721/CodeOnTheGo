@@ -5,7 +5,7 @@
     tools:ignore="Instantiatable">
 
     <permission
-        android:name="com.itsaky.androidide.permission.BIND_LOG_SERVICE"
+        android:name="${applicationId}.permission.BIND_LOG_SERVICE"
         android:description="@string/permdesc_bind_logger_service"
         android:label="@string/permlab_bind_logger_service"
         android:protectionLevel="normal"
@@ -13,6 +13,10 @@
 
     <permission android:name="${applicationId}.debug.RECEIVE_WADB_PAIR_RESULT"
         android:protectionLevel="signature"/>
+
+    <permission android:name="com.itsaky.androidide.shizuku.permission-group.SHIZUKU_API" tools:node="remove" />
+    <permission android:name="com.itsaky.androidide.shizuku.permission.SHIZUKU_MANAGER" tools:node="remove" />
+    <permission android:name="com.itsaky.androidide.shizuku.permission.SHIZUKU_API_V23" tools:node="remove" />
 
     <uses-feature
         android:name="android.software.leanback"
@@ -22,7 +26,7 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
-    <uses-permission android:name="com.itsaky.androidide.permission.BIND_LOG_SERVICE" />
+    <uses-permission android:name="${applicationId}.permission.BIND_LOG_SERVICE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
@@ -401,7 +405,7 @@
         <service
             android:name=".services.log.LogReceiverService"
             android:exported="true"
-            android:permission="com.itsaky.androidide.permission.BIND_LOG_SERVICE">
+            android:permission="${applicationId}.permission.BIND_LOG_SERVICE">
             <intent-filter>
                 <action android:name="com.itsaky.androidide.LOG_SERVICE_ACTION" />
             </intent-filter>
