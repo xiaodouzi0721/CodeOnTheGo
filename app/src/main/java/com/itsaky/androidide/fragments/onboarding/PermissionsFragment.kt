@@ -468,7 +468,8 @@ class PermissionsFragment :
 	}
 
 	private fun disableFinishButton() {
-		finishButton?.isEnabled = false
+		// DSH: permissions are advisory here; never lock the user out of finishing setup.
+		finishButton?.isEnabled = true
 		finishButton?.clearAnimation()
 	}
 }
