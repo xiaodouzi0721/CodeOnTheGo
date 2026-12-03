@@ -406,7 +406,7 @@ class FileTreeFragment :
 
 		when (val result = fileDragStarter.startDrag(sourceView, file)) {
 			FileDragResult.Started -> {
-				Unit
+				// no-op
 			}
 
 			is FileDragResult.Failed -> {
