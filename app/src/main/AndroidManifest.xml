@@ -71,6 +71,17 @@
         android:usesCleartextTraffic="true"
         tools:ignore="DiscouragedApi,MediaCapabilities,UnusedAttribute"
         tools:replace="android:supportsRtl,android:theme">
+
+    <!-- Shizuku's manager provider ships with the original package authority hard-coded; override it. -->
+    <provider
+        android:name="moe.shizuku.manager.ShizukuManagerProvider"
+        android:authorities="${applicationId}.shizuku"
+        android:directBootAware="true"
+        android:enabled="true"
+        android:exported="true"
+        android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+        tools:replace="android:authorities" />
+
         <activity
             android:name=".activities.CrashHandlerActivity"
             android:exported="true"
