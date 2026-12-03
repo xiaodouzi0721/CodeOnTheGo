@@ -1739,12 +1739,12 @@ abstract class BaseEditorActivity :
 		when (status) {
 			// Unknown status, do nothing
 			WADBConnectionViewModel.ConnectionStatus.Unknown -> {
-				Unit
+				// no-op
 			}
 
 			// Pairing process has started, do nothing
 			WADBConnectionViewModel.ConnectionStatus.Pairing -> {
-				Unit
+				// no-op
 			}
 
 			WADBConnectionViewModel.ConnectionStatus.Paired -> {
@@ -1763,19 +1763,19 @@ abstract class BaseEditorActivity :
 
 			// These are handled by WADBPermissionFragment
 			is WADBConnectionViewModel.ConnectionStatus.SearchingConnectionPort -> {
-				Unit
+				// no-op
 			}
 
 			WADBConnectionViewModel.ConnectionStatus.ConnectionPortNotFound -> {
-				Unit
+				// no-op
 			}
 
 			is WADBConnectionViewModel.ConnectionStatus.Connecting -> {
-				Unit
+				// no-op
 			}
 
 			is WADBConnectionViewModel.ConnectionStatus.ConnectionFailed -> {
-				Unit
+				// no-op
 			}
 
 			WADBConnectionViewModel.ConnectionStatus.Connected -> {
