@@ -64,7 +64,7 @@ jacoco {
 buildscript {
 	dependencies {
 		// Must stay first: pins a D8/R8 that understands the Kotlin metadata version (ADFA-6822).
-		classpath(libs.android.r8)
+		// AGP9-ADAPT: R8 override removed; AGP 9.0.0 bundles a matching R8
 		classpath(libs.kotlin.gradle.plugin)
 		classpath(libs.nav.safe.args.gradle.plugin)
 	}
