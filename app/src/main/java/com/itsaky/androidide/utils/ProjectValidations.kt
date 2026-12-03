@@ -102,7 +102,7 @@ internal fun lookupValidProjectByName(
 
 			// A traversal attempt is a definitive "not this project", not an unknown.
 			is ContainedPathResolver.Resolution.Rejected -> {
-				Unit
+				// no-op
 			}
 		}
 	}
