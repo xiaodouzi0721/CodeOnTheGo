@@ -140,10 +140,7 @@ class PermissionsFragment :
 			b.onboardingItems.adapter = createAdapter()
 
 			b.finishInstallationButton.setOnClickListener {
-				if (viewModel.state.value is InstallationState.InstallationPending) {
-					onPermissionsUpdated()
-					return@setOnClickListener
-				}
+				// DSH: permissions are advisory; start setup directly on click.
 				startIdeSetup()
 			}
 		}
