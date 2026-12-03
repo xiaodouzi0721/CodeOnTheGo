@@ -47,6 +47,10 @@ jobs:
           ./gradlew :app:assetsDownloadDebug --no-daemon -PassetsSkip=assets/android-sdk-armeabi-v7a.zip,assets/bootstrap-armeabi-v7a.zip --console=plain > assets-download.log 2>&1 || (tail -50 assets-download.log; exit 1)
 
 
+      - name: Generate assets zip
+        run: |
+          ./gradlew :app:assembleV8Assets --no-daemon --console=plain > assets-zip.log 2>&1 || (tail -80 assets-zip.log; exit 1)
+
       - name: Build debug APK
         run: |
           for i in 1 2 3; do
@@ -64,6 +68,7 @@ jobs:
           name: build-log
           path: |
             build.log
+            assets-zip.log
             assets-download.log
           retention-days: 3
 
