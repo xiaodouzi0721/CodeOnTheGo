@@ -34,6 +34,10 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assetsDownloadDebug --no-daemon --console=plain > assets-download.log 2>&1 || (tail -50 assets-download.log; exit 1)
 
+      - name: Download release assets (for bundled builds)
+        run: |
+          ./gradlew :app:assetsDownloadRelease --no-daemon --console=plain > assets-download-release.log 2>&1 || (tail -50 assets-download-release.log; exit 1)
+
       - name: Generate assets zip
         run: |
           ./gradlew :app:assembleV8Assets --no-daemon --console=plain > assets-zip.log 2>&1 || (tail -80 assets-zip.log; exit 1)
@@ -56,6 +60,7 @@ jobs:
           path: |
             build.log
             assets-download.log
+            assets-download-release.log
             assets-zip.log
           retention-days: 3
 
