@@ -52,6 +52,7 @@ enum class Sdk(
 	UpsideDownCake("Upside Down Cake", "14", 34),
 	VanillaIceCream("Vanilla Ice Cream", "15", 35),
 	Baklava("Baklava", "16", 36),
+	CinnamonBun("Cinnamon Bun", "17", 37),
 	;
 
 	/**

@@ -26,7 +26,7 @@ const val KOTLIN_VERSION = "2.3.21"
 const val GRADLE_DISTRIBUTION_KOTLIN_VERSION = "2.3.21"
 
 val TARGET_SDK_VERSION = Sdk.Baklava
-val COMPILE_SDK_VERSION = Sdk.Baklava
+val COMPILE_SDK_VERSION = Sdk.CinnamonBun
 val COMPOSE_SDK_VERSION = Sdk.Baklava
 
 const val JAVA_SOURCE_VERSION = "17"
