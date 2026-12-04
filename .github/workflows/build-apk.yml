@@ -35,10 +35,13 @@ jobs:
       - name: Install Android SDK 37
         continue-on-error: true
         run: |
-          echo "--- available platforms:"
-          sdkmanager --list 2>/dev/null | grep -E "platforms;android-3[6-9]" | head -5
-          yes | sdkmanager --channel=3 "platforms;android-37" 2>&1 | tail -3 || true
-          yes | sdkmanager "platforms;android-37" 2>&1 | tail -3 || true
+          export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
+          echo "--- updating sdkmanager"
+          yes | sdkmanager --update 2>&1 | tail -3
+          echo "--- installing android-37"
+          yes | sdkmanager "platforms;android-37" 2>&1 | tail -5
+          echo "--- installed platforms:"
+          ls "$ANDROID_SDK_ROOT/platforms/" 2>/dev/null | head -10
 
       - name: Strip CN mirrors
         run: |
