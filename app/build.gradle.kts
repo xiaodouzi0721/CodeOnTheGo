@@ -360,6 +360,8 @@ dependencies {
 	implementation(libs.pdfbox.android)
 	implementation(libs.markdown.m3)
 	implementation(libs.mlkit.text.chinese)
+	implementation(libs.datastore.preferences)
+	implementation(libs.sshd.core) { exclude(group = "org.slf4j", module = "jcl-over-slf4j") }
 	// Kotlin 2.4 metadata needs a matching kotlin-metadata-jvm on the kapt processor path
 	kapt(libs.kotlinx.metadata)
 
