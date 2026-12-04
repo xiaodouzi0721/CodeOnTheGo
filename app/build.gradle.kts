@@ -137,6 +137,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 	}
 
 	buildFeatures {
+		aidl = true
 		compose = true
 	}
 
