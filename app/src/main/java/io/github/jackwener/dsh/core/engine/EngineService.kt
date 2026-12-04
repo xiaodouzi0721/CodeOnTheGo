@@ -12,7 +12,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import io.github.jackwener.dsh.core.platform.Notifications
 import io.github.jackwener.dsh.core.trigger.BootReceiver
 import java.io.File

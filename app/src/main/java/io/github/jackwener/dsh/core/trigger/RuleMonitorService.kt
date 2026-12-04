@@ -20,7 +20,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import io.github.jackwener.dsh.core.platform.Notifications
 
 /**

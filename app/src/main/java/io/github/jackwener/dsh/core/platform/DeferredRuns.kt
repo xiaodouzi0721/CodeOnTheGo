@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import io.github.jackwener.dsh.feature.deferred.DeferredRunActivity
 
 /**

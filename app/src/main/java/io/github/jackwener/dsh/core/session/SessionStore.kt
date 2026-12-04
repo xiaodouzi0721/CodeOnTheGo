@@ -2,7 +2,7 @@ package io.github.jackwener.dsh.core.session
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import io.github.jackwener.dsh.core.capability.CapabilityHub
 import io.github.jackwener.dsh.core.capability.ShotStore
 import io.github.jackwener.dsh.core.data.EventEntity

@@ -1,7 +1,7 @@
 package io.github.jackwener.dsh.core.designsystem
 
 import android.content.Context
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date

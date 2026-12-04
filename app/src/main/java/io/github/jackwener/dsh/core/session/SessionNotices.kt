@@ -1,7 +1,7 @@
 package io.github.jackwener.dsh.core.session
 
 import android.content.Context
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import io.github.jackwener.dsh.core.data.SessionEntity
 import io.github.jackwener.dsh.core.platform.NotificationText
 import io.github.jackwener.dsh.core.platform.Notifications

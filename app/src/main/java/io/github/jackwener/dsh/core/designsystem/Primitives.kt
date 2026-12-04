@@ -87,7 +87,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 
 // A small component kit mirroring dsh ui-primitives (Button, Switch, StateDot, DisclosureRow,
 // TextShimmer, Pill, SegmentedControl, Menu, Modal, RiskConfirmation, settings cards).

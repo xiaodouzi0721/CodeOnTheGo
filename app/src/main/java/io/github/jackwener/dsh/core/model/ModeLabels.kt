@@ -2,7 +2,7 @@ package io.github.jackwener.dsh.core.model
 
 import android.content.Context
 import androidx.annotation.StringRes
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 
 /** The resource name of a built-in mode, or null for a user mode (named by [SessionMode.name]). */
 @StringRes

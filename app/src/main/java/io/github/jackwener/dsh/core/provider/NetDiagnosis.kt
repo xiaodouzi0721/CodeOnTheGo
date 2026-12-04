@@ -1,6 +1,6 @@
 package io.github.jackwener.dsh.core.provider
 
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException

@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 
 /** The DeepSeek whale (dsh FishLogo), drawn in the current text color. */
 @Composable

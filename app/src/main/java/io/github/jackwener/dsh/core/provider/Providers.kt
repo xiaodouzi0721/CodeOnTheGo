@@ -15,7 +15,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.add
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL

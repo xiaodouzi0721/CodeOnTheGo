@@ -8,7 +8,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.core.content.edit
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import org.xmlpull.v1.XmlPullParser
 import java.util.Locale
 

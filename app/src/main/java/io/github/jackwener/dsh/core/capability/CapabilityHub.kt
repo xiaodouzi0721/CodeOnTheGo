@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.Log
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import io.github.jackwener.dsh.core.capability.tools.AppTools
 import io.github.jackwener.dsh.core.capability.tools.BrowserTools
 import io.github.jackwener.dsh.core.capability.tools.ClipboardTools

@@ -11,7 +11,7 @@ import android.provider.DocumentsContract.Document
 import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.webkit.MimeTypeMap
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import java.io.File
 import java.io.FileNotFoundException
 import java.net.URLConnection

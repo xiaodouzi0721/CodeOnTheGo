@@ -1,7 +1,7 @@
 package io.github.jackwener.dsh.core.extensions
 
 import android.content.Context
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 
 /** User-facing copy for extension errors and results (PLUGINS-DESIGN §15). */
 object ExtText {

@@ -1,7 +1,7 @@
 package io.github.jackwener.dsh.core.remote
 
 import android.content.Context
-import io.github.jackwener.dsh.R
+import com.itsaky.androidide.R
 import io.github.jackwener.dsh.core.remote.RemoteException.Kind
 
 /** What a remote-mode failure means and what to do about it, in the user's language (#51). */
