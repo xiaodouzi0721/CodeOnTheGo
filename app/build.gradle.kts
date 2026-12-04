@@ -41,6 +41,7 @@ plugins {
 	id("kotlin-kapt")
 	id("kotlin-parcelize")
 	alias(libs.plugins.kotlin.serialization)
+	alias(libs.plugins.hilt.android)
 	id("androidx.navigation.safeargs.kotlin")
 	id("com.itsaky.androidide.desugaring")
 	// Sentry gradle plugin; the SDK it wires up reports to our GlitchTip backend.
