@@ -41,10 +41,8 @@ jobs:
           MIRROR='https://maven-central.storage-download.googleapis.com/maven2/'
           grep -rl 'mavenCentral()' --include='*.kts' . | xargs -r sed -i "s|mavenCentral()|maven { url = uri(\"$MIRROR\") }|g"
 
-      - name: Download assets
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:assetsDownloadDebug --no-daemon -PassetsSkip=assets/android-sdk-armeabi-v7a.zip,assets/bootstrap-armeabi-v7a.zip --console=plain > assets-download.log 2>&1 || (tail -50 assets-download.log; exit 1)
+      - name: Download assets (skipped)
+        run: echo "skipping assets download (toolchain already bundled offline)"
 
 
       - name: Generate assets zip (skipped)
