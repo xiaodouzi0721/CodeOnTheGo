@@ -40,6 +40,7 @@ plugins {
 	id("kotlin-android")
 	id("kotlin-kapt")
 	id("kotlin-parcelize")
+	alias(libs.plugins.kotlin.serialization)
 	id("androidx.navigation.safeargs.kotlin")
 	id("com.itsaky.androidide.desugaring")
 	// Sentry gradle plugin; the SDK it wires up reports to our GlitchTip backend.
@@ -349,6 +350,7 @@ dependencies {
 	// DSH engine integration
 	implementation(libs.hilt.android)
 	kapt(libs.hilt.compiler)
+	implementation(libs.kotlinx.serialization.json)
 	// Kotlin 2.4 metadata needs a matching kotlin-metadata-jvm on the kapt processor path
 	kapt(libs.kotlinx.metadata)
 
