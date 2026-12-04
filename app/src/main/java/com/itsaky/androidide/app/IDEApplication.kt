@@ -61,11 +61,20 @@ import java.lang.Thread.UncaughtExceptionHandler
 
 const val EXIT_CODE_CRASH = 1
 
+@dagger.hilt.android.HiltAndroidApp
 class IDEApplication :
 	BaseApplication(),
 	Configuration.Provider,
 	Application.ActivityLifecycleCallbacks by ActivityLifecycleCallbacksDelegate() {
 	val coroutineScope = MainScope() + CoroutineName("ApplicationScope")
+
+	// ── DSH engine integration ──
+	@javax.inject.Inject lateinit var dshSettings: dagger.Lazy<io.github.jackwener.dsh.core.data.SettingsRepository>
+	@javax.inject.Inject lateinit var dshTriggers: dagger.Lazy<io.github.jackwener.dsh.core.trigger.TriggerHub>
+	@javax.inject.Inject lateinit var dshSecrets: dagger.Lazy<io.github.jackwener.dsh.core.data.SecretStore>
+	@javax.inject.Inject lateinit var dshAgentScreen: dagger.Lazy<io.github.jackwener.dsh.core.capability.AgentScreen>
+	@javax.inject.Inject lateinit var dshUpdater: dagger.Lazy<io.github.jackwener.dsh.core.update.AppUpdater>
+	@javax.inject.Inject lateinit var dshEngine: dagger.Lazy<io.github.jackwener.dsh.core.engine.EngineManager>
 
 	internal var uncaughtExceptionHandler: UncaughtExceptionHandler? = null
 	private var _foregroundActivity = MutableStateFlow<Activity?>(null)

@@ -429,5 +429,221 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
-    </application>
+    
+
+        <activity
+            android:name="io.github.jackwener.dsh.io.github.jackwener.dsh.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Dsh.Splash"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- App shortcuts (#82): 新会话 / 语音任务 / 发送当前屏幕, through .feature.quick.ShortcutActivity. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <!-- Account sign-in completion page (engine loopback) opened in a browser (用浏览器登录's
+                 Custom Tab, or the copied sign-in link) returns here; singleTask clears a Custom Tab on
+                 top of this task. The in-app sign-in screen intercepts the link itself. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dsh-android" android:host="account" />
+            </intent-filter>
+        </activity>
+
+        <!-- 分享到 DSH → 安装为扩展: a plugin package (.tgz / .zip), a SKILL.md, or a link / name / mcpServers
+             JSON as text. MainActivity stages it and opens 设置 → 扩展 (PLUGINS-DESIGN §6.5). -->
+        <activity-alias
+            android:name="io.github.jackwener.dsh.ExtensionInstall"
+            android:exported="true"
+            android:label="@string/ext_share_label"
+            android:targetActivity="io.github.jackwener.dsh.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/x-compressed-tar" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/x-compressed-tar" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- App shortcut trampoline: no window, a task of its own (static shortcuts start with CLEAR_TASK).
+             Exported: some system pickers of app shortcuts start the intent themselves. -->
+        <activity
+            android:name="io.github.jackwener.dsh.io.github.jackwener.dsh.feature.quick.ShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="io.github.jackwener.dsh.shortcut"
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <activity
+            android:name="io.github.jackwener.dsh.io.github.jackwener.dsh.feature.quick.QuickActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity="io.github.jackwener.dsh.quick"
+            android:theme="@style/Theme.Dsh.Quick"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="io.github.jackwener.dsh.RUN_TASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Notification trampoline for automations Android refused to start in the background. -->
+        <activity
+            android:name="io.github.jackwener.dsh.io.github.jackwener.dsh.feature.deferred.DeferredRunActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- DSH 输入法: text-entry fallback for fields where accessibility SET_TEXT fails. -->
+        <service
+            android:name="io.github.jackwener.dsh.service.DshInputMethodService"
+            android:exported="true"
+            android:label="@string/ime_label"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/input_method" />
+        </service>
+
+        <service
+            android:name="io.github.jackwener.dsh.core.engine.EngineService"
+            android:process=":engine"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs the on-device AI agent engine while a user-started task or automation is executing, or continuously when the user turns on Keep engine running for background plugins." />
+        </service>
+
+        <service
+            android:name="io.github.jackwener.dsh.core.remote.RemoteService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the SSH connection to the user's own computer open while the AI agent there is used from this app (remote mode)." />
+        </service>
+
+        <service
+            android:name="io.github.jackwener.dsh.core.trigger.RuleMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Listens for user-defined automation triggers (Wi-Fi, Bluetooth, power, headset, screen)." />
+        </service>
+
+        <service
+            android:name="io.github.jackwener.dsh.service.FloatingBallService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the user-enabled floating button that opens the assistant." />
+        </service>
+
+        <service
+            android:name="io.github.jackwener.dsh.service.DshAccessibilityService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config" />
+        </service>
+
+        <service
+            android:name="io.github.jackwener.dsh.service.DshNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
+
+        <service
+            android:name="io.github.jackwener.dsh.service.DshVoiceInteractionService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter><action android:name="android.service.voice.VoiceInteractionService" /></intent-filter>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction" />
+        </service>
+        <service
+            android:name="io.github.jackwener.dsh.service.DshVoiceSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <service
+            android:name="io.github.jackwener.dsh.service.DshRecognitionService"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>
+        </service>
+
+        <service
+            android:name="io.github.jackwener.dsh.service.QuickTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_dsh"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+
+        <receiver android:name="io.github.jackwener.dsh.core.trigger.TriggerReceiver" android:exported="false" />
+        <!-- Termux's command results (the PendingIntent termux_run hands to RunCommandService). -->
+        <receiver android:name="io.github.jackwener.dsh.core.platform.TermuxResultReceiver" android:exported="false" />
+        <!-- The wireless-debugging pairing notification's code reply and 取消 (#71). -->
+        <receiver android:name="io.github.jackwener.dsh.core.platform.adb.AdbPairingReceiver" android:exported="false" />
+        <receiver android:name="io.github.jackwener.dsh.core.trigger.BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        
+
+        <!-- The agent's working directory as the "DSH" root of the system Files app and file pickers (#76). -->
+        
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    
+</application>
 </manifest>
