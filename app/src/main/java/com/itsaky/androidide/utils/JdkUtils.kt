@@ -162,7 +162,8 @@ object JdkUtils {
 
   @WorkerThread
   private fun executeWithBash(cmd: String): Process? {
-    val shell = Environment.BASH_SHELL
+    // DSH: Termux bash needs LD_LIBRARY_PATH; the system sh works for property probing.
+    val shell = java.io.File("/system/bin/sh")
 
     if (!canExecute(shell)) {
       log.warn(
