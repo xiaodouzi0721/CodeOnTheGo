@@ -352,6 +352,11 @@ dependencies {
 	implementation(libs.hilt.android)
 	kapt(libs.hilt.compiler)
 	implementation(libs.kotlinx.serialization.json)
+	implementation(libs.androidx.navigation.compose)
+	implementation(libs.compose.material3)
+	implementation(libs.coil.compose)
+	implementation(libs.pdfbox.android)
+	implementation(libs.markdown.m3)
 	// Kotlin 2.4 metadata needs a matching kotlin-metadata-jvm on the kapt processor path
 	kapt(libs.kotlinx.metadata)
 
