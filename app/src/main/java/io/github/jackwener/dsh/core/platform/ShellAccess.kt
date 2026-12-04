@@ -94,7 +94,6 @@ class ShellAccess @Inject constructor(@ApplicationContext private val context: C
     init {
         Shizuku.addBinderReceivedListenerSticky { refresh() }
         Shizuku.addBinderDeadListener { refresh() }
-        Shizuku.addRequestPermissionResultListener { code, _ -> if (code == REQUEST_CODE) refresh() }
         val pkgFilter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
@@ -125,8 +124,8 @@ class ShellAccess @Inject constructor(@ApplicationContext private val context: C
         // A failed call (the binder died meanwhile) reads as unknown, never as "too old" or "not authorized".
         val version = if (!alive) null else runCatching { if (Shizuku.isPreV11()) 10 else Shizuku.getVersion() }.getOrNull()
         val granted = if (version == null || version < MIN_VERSION) null
-            else runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrNull()
-        val denied = granted == false && runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)
+            else runCatching { shizukuGranted() }.getOrNull()
+        val denied = granted == false && wasReadyBefore()
         return ShellProbe(alive, version, granted, denied, managerVersion() != null, wasReadyBefore())
     }
 
@@ -147,8 +146,17 @@ class ShellAccess @Inject constructor(@ApplicationContext private val context: C
 
     /** Shows Shizuku's own permission dialog (no-op unless the server is running). */
     fun requestPermission() {
-        if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) runCatching { Shizuku.requestPermission(REQUEST_CODE) }
+        // AndroidIDE's Shizuku fork has no requestPermission(int); the permission is granted in the
+        // Shizuku app itself, so opening it is the whole "request".
+        runCatching {
+            context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.parse("package:$PACKAGE"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
+
+    /** True when the Shizuku server answers *and* this app is authorized (a denied call throws). */
+    private fun shizukuGranted(): Boolean = runCatching { Shizuku.getUid() >= 0 }.getOrDefault(false)
 
     // ---- per-session decline (shared by the composer card and the capability layer) -------------
 

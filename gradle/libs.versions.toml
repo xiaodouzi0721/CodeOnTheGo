@@ -45,6 +45,8 @@ pdfboxAndroid = "2.0.27.0"
 mlkitTextChinese = "16.0.1"
 datastore = "1.3.0"
 sshd = "2.20.1"
+androidxBROWSER = "1.9.0"
+playServicesLocation = "21.3.0"
 markdown = "0.32.0"
 coil = "3.0.0"
 navigation = "2.7.7"
@@ -364,6 +366,8 @@ markdown-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", vers
 mlkit-text-chinese = { module = "com.google.mlkit:text-recognition-chinese", version.ref = "mlkitTextChinese" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 sshd-core = { module = "org.apache.sshd:sshd-core", version.ref = "sshd" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "androidxBROWSER" }
+play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 
 [plugins]
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
