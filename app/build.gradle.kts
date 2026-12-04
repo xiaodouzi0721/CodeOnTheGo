@@ -357,6 +357,7 @@ dependencies {
 	implementation(libs.coil.compose)
 	implementation(libs.pdfbox.android)
 	implementation(libs.markdown.m3)
+	implementation(libs.mlkit.text.chinese)
 	// Kotlin 2.4 metadata needs a matching kotlin-metadata-jvm on the kapt processor path
 	kapt(libs.kotlinx.metadata)
 
