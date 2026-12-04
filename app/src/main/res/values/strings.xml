@@ -1105,4 +1105,7 @@
 <string name="about_option_website">Website</string>
 <string name="about_option_youtube">YouTube</string>
 <string name="about_option_bilibili">Bilibili</string>
+<string name="idepref_git_author_summary">Configure the Git author</string>
+<string name="plugin_manager_title">Plugin Manager</string>
+<string name="plugin_manager_summary">Manage installed plugins</string>
 </resources>
