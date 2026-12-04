@@ -104,6 +104,11 @@ data object SplitAssetsInstaller : BaseAssetsInstaller() {
 							}
 
 							AssetsInstallationHelper.BOOTSTRAP_ENTRY_NAME -> {
+								// DSH: if the bootstrap is already unpacked (e.g. restored manually),
+								// skip Termux's installer; it rewrites files/usr and drops exec bits.
+								if (Environment.PREFIX.list()?.isNotEmpty() == true) {
+									logger.info("Bootstrap already installed at {}, skipping", Environment.PREFIX)
+								} else {
 								logger.debug("Extracting 'bootstrap.zip' to dir: {}", stagingDir)
 
 								val result =
@@ -139,6 +144,7 @@ data object SplitAssetsInstaller : BaseAssetsInstaller() {
 								result.throwIfNotSuccess(context)
 
 								logger.debug("Completed extracting 'bootstrap.zip' to dir: {}", stagingDir)
+								}
 							}
 
 							DOCUMENTATION_DB -> {
