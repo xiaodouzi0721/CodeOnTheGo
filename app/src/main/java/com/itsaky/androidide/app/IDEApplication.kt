@@ -202,6 +202,9 @@ class IDEApplication :
 		Thread.setDefaultUncaughtExceptionHandler(::handleUncaughtException)
 
 		super.onCreate()
+		// DSH runs its engine in a separate ":engine" process, which shares this Application.
+		// That process must not boot the IDE (it would run the loaders for nothing).
+		if (!isMainProcess()) return
 		registerActivityLifecycleCallbacks(this)
 
 		// @devs: looking to initialize a component at application startup?
@@ -245,6 +248,9 @@ class IDEApplication :
 			// the device
 			if (isUserUnlocked) {
 				CredentialProtectedApplicationLoader.load(instance)
+				// DSH: bring the AI engine up (its own process) once the IDE is initialised.
+				startDshEngine()
+
 			} else {
 				logger.info("Device in Direct Boot Mode: postponing initialization...")
 				registerReceiver(deviceUnlockReceiver, IntentFilter(Intent.ACTION_USER_UNLOCKED))
@@ -302,4 +308,24 @@ class IDEApplication :
 		return thread.name.contains("FinalizerWatchdogDaemon") ||
 			exception.stackTrace.any { it.className.contains("Daemons\$FinalizerWatchdogDaemon") }
 	}
+
+	/**
+	 * Starts DSH's engine (the Node runtime in `:engine`). Failures are logged and never crash the
+	 * IDE: without the engine the editor still works, only the AI features stay off.
+	 */
+	private fun startDshEngine() {
+		runCatching {
+			kotlinx.coroutines.CoroutineScope(
+				kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default
+			).launch {
+				runCatching { dshEngine.get().keepAlive() }
+					.onFailure { android.util.Log.w("DSHStudio", "engine keepAlive failed", it) }
+			}
+		}.onFailure { android.util.Log.w("DSHStudio", "engine scope failed", it) }
+	}
+
+	/** True in the default process; false in DSH's ":engine" helper process. */
+	private fun isMainProcess(): Boolean = runCatching {
+		android.app.Application.getProcessName() == packageName
+	}.getOrDefault(true)
 }
