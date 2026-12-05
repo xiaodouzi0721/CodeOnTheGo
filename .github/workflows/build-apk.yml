@@ -68,6 +68,18 @@ jobs:
               https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-runtime/libnode.so
           fi
           ls -la "$DEST/libnode.so"
+          # DSH engine JS bundle (EngineInstaller reads assets/engine.zip + engine.sha256)
+          ASSETS=app/src/main/assets
+          mkdir -p "$ASSETS"
+          if [ ! -s "$ASSETS/engine.zip" ]; then
+            curl -sL --retry 3 -o "$ASSETS/engine.zip" \
+              https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-runtime/engine.zip
+          fi
+          if [ ! -s "$ASSETS/engine.sha256" ]; then
+            curl -sL --retry 3 -o "$ASSETS/engine.sha256" \
+              https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-runtime/engine.sha256
+          fi
+          ls -la "$ASSETS/engine.zip" "$ASSETS/engine.sha256"
 
       - name: Build debug APK
         run: |
