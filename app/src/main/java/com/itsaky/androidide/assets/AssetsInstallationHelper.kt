@@ -421,8 +421,10 @@ object AssetsInstallationHelper {
 	private fun toolchainAlreadyInstalled(): Boolean = runCatching {
 		val prefix = Environment.PREFIX
 		val bin = java.io.File(prefix, "bin")
-		prefix.isDirectory && bin.isDirectory &&
-			java.io.File(bin, "java").exists() &&
-			java.io.File(bin, "sdkmanager").exists()
+		// The bootstrap puts the shell in bin/ and the JDK under lib/jvm (bin/java is only a
+		// wrapper the restore script adds), so accept either marker.
+		val hasShell = java.io.File(bin, "bash").exists()
+		val hasJdk = java.io.File(prefix, "lib/jvm").isDirectory
+		prefix.isDirectory && bin.isDirectory && (hasShell || hasJdk)
 	}.getOrDefault(false)
 }
