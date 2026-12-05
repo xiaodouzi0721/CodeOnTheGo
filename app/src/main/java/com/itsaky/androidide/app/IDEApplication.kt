@@ -202,7 +202,11 @@ class IDEApplication :
 		Thread.setDefaultUncaughtExceptionHandler(::handleUncaughtException)
 
 		super.onCreate()
-		// DSH runs its engine in a separate ":engine" process, which shares this Application.
+		// DSH runs its engine in a separate ":engine" process and that process posts its own
+		// foreground notification. The channels must exist in every process, otherwise Android kills
+		// :engine with CannotPostForegroundServiceNotificationException right after it starts.
+		runCatching { io.github.jackwener.dsh.core.platform.Notifications.createChannels(this) }
+			.onFailure { android.util.Log.w("DSHStudio", "notification channels failed", it) }
 		// That process must not boot the IDE (it would run the loaders for nothing).
 		if (!isMainProcess()) return
 		registerActivityLifecycleCallbacks(this)
