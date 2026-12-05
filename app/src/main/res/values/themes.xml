@@ -25,4 +25,7 @@
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
+    <style name="ThemeOverlay.Dsh.ChatSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

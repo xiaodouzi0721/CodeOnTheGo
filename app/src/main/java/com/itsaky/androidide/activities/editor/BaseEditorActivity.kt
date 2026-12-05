@@ -864,9 +864,9 @@ abstract class BaseEditorActivity :
 		// about the project you are looking at.
 		runCatching {
 			binding.fabAi.setOnClickListener {
-				startActivity(
-					android.content.Intent(this, io.github.jackwener.dsh.ui.DshChatPopupActivity::class.java)
-				)
+				runCatching {
+					io.github.jackwener.dsh.ui.DshChatSheet().show(supportFragmentManager, "dsh-chat")
+				}.onFailure { android.util.Log.w("DSHStudio", "AI sheet failed", it) }
 			}
 		}.onFailure { android.util.Log.w("DSHStudio", "AI fab not wired", it) }
 
