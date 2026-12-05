@@ -348,7 +348,6 @@ fun brotli4jNativeForHost(): Provider<MinimalExternalModuleDependency>? {
 }
 
 dependencies {
-	debugImplementation(libs.common.leakcanary)
 
 	// Annotation processors
 	kapt(libs.common.glide.ap)

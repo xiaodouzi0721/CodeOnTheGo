@@ -8,6 +8,7 @@ import com.itsaky.androidide.app.configuration.IDEBuildConfigProvider
 import com.itsaky.androidide.resources.R
 import com.itsaky.androidide.utils.ContainedPathResolver
 import com.itsaky.androidide.utils.ContainedPathResolver.Resolution
+import com.itsaky.androidide.utils.Environment
 import com.itsaky.androidide.utils.Environment.DEFAULT_ROOT
 import com.itsaky.androidide.utils.useEntriesEach
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +76,14 @@ object AssetsInstallationHelper {
 	): Result =
 		withContext(Dispatchers.IO) {
 			checkStorageAccessibility(context, onProgress)?.let { return@withContext it }
+
+			// A toolchain restored outside the installer (side-loaded bootstrap + SDK, as this build's
+			// own CI/recovery does) is already complete: reinstalling it would need the 1 GB split zip
+			// and would overwrite a working prefix. Only run the installer when the prefix is missing.
+			if (toolchainAlreadyInstalled()) {
+				logger.info("Toolchain already present at {}; skipping assets installation", Environment.PREFIX)
+				return@withContext Result.Success
+			}
 
 			val result =
 				runCatching {
@@ -403,4 +412,17 @@ object AssetsInstallationHelper {
 		}
 		return null
 	}
+
+	/**
+	 * True when the prefix looks installed: the bin directory exists and holds the shell, java and
+	 * sdkmanager shims the IDE needs. A partially extracted prefix fails this and falls through to
+	 * the regular installer.
+	 */
+	private fun toolchainAlreadyInstalled(): Boolean = runCatching {
+		val prefix = Environment.PREFIX
+		val bin = java.io.File(prefix, "bin")
+		prefix.isDirectory && bin.isDirectory &&
+			java.io.File(bin, "java").exists() &&
+			java.io.File(bin, "sdkmanager").exists()
+	}.getOrDefault(false)
 }
