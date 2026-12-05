@@ -1179,4 +1179,7 @@
 <string name="dsh_account_hint">点此在浏览器里登录，登录后可用账号额度（也可继续用 API Key）</string>
 <string name="dsh_account_signed_in_as">已登录：%1$s</string>
 <string name="dsh_account_profile">账号</string>
+<string name="dsh_settings_model">模型</string>
+<string name="dsh_settings_model_empty">引擎还没报告可用模型（先填 API Key 或登录）</string>
+<string name="dsh_chat_key_close">关闭</string>
 </resources>

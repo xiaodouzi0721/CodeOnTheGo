@@ -53,6 +53,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_automation_title), getString(R.string.dsh_automation_empty)) {
 			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
 		}
+		row(getString(R.string.dsh_settings_model), currentModelLabel()) { showModelPicker() }
 		row(getString(R.string.dsh_account_title), getString(R.string.dsh_account_hint)) {
 			startActivity(android.content.Intent(this, DshAccountActivity::class.java))
 		}
@@ -102,6 +103,43 @@ class DshSettingsActivity : AppCompatActivity() {
 				android.net.Uri.parse("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/tag/dsh-latest"),
 			)
 		)
+	}
+
+	private fun currentModelLabel(): String = runCatching {
+		val st = settings.current()
+		val catalog = engine.catalog(st)
+		val provider = catalog.providers.firstOrNull { it.id == st.provider } ?: catalog.providers.firstOrNull()
+		val model = provider?.models?.firstOrNull { it.id == st.model } ?: provider?.models?.firstOrNull()
+		listOfNotNull(provider?.label, model?.name ?: model?.id ?: st.model.takeIf { it.isNotBlank() }).joinToString(" · ")
+	}.getOrDefault("")
+
+	/** Model picker: every route the engine reports, flat. */
+	private fun showModelPicker() {
+		lifecycleScope.launch {
+			val st = settings.current()
+			val catalog = engine.catalog(st)
+			val entries = catalog.providers.flatMap { p ->
+				p.models.map { m -> (p.label + " · " + (m.name ?: m.id)) to (p.id to m.id) }
+			}
+			if (entries.isEmpty()) {
+				AlertDialog.Builder(this@DshSettingsActivity)
+					.setMessage(R.string.dsh_settings_model_empty)
+					.setPositiveButton(R.string.dsh_chat_key_close, null)
+					.show()
+				return@launch
+			}
+			AlertDialog.Builder(this@DshSettingsActivity)
+				.setTitle(R.string.dsh_settings_model)
+				.setItems(entries.map { it.first }.toTypedArray()) { _, i ->
+					val (provider, model) = entries[i].second
+					lifecycleScope.launch {
+						runCatching { settings.setModel(provider, model) }
+						build()
+					}
+				}
+				.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+				.show()
+		}
 	}
 
 	private fun mask(key: String): String =

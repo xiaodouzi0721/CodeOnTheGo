@@ -22,7 +22,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_sort_by_size"
+            android:src="@drawable/ic_line_menu"
             android:contentDescription="@string/dsh_chat_sessions"
             android:tint="#111418" />
 
@@ -36,7 +36,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_lock_silent_mode_off"
+            android:src="@drawable/ic_line_volume"
             android:contentDescription="@string/dsh_chat_speak"
             android:tint="#111418" />
 
@@ -45,7 +45,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/dsw_api_outline"
+            android:src="@drawable/ic_line_terminal"
             android:contentDescription="@string/dsh_chat_settings"
             android:tint="#111418" />
 
@@ -55,7 +55,7 @@
             android:layout_height="44dp"
             android:layout_marginEnd="4dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/dsw_new_chat_outline"
+            android:src="@drawable/ic_line_plus"
             android:contentDescription="@string/dsh_chat_new"
             android:tint="#111418" />
     </LinearLayout>
