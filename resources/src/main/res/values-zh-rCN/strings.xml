@@ -11,8 +11,8 @@
 	<string name="about_subtitle">没有电脑？没有网络？没问题！随时随地编写应用</string>
 	<string name="msg_get_package_failed">提取包名失败</string>
 	<string name="msg_need_help">如果你在使用 DSH Studio 或构建 Android 应用时遇到问题，可以加入我们的讨论论坛寻求帮助\n\n你也可以通过邮箱发送建议</string>
-	<string name="download_DSH Studio_message">从官方网站下载 DSH Studio，获取最新功能和更新</string>
-	<string name="download_DSH Studio_url">https://appdevforall.org/DSH Studio</string>
+	<string name="download_codeonthego_message">从官方网站下载 DSH Studio，获取最新功能和更新</string>
+	<string name="download_codeonthego_url">https://appdevforall.org</string>
 	<string name="msg_invalid_url">提供的 URL 无效</string>
 	<string name="msg_no_browser_found">未找到可处理该请求的浏览器</string>
 	<string name="need_help">需要帮助？</string>

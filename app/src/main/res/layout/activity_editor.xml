@@ -85,7 +85,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:contentDescription="@string/dsh_ai_assistant"
-        android:src="@drawable/dsh_sparkle"
+        android:src="@drawable/dsw_sparkle"
         app:backgroundTint="#0B1F3A"
         app:tint="#5AC8FA"
         app:fabSize="mini"

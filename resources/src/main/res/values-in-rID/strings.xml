@@ -13,7 +13,7 @@
 	<string name="about_subtitle">Tidak punya komputer? Tidak ada internet? Tidak masalah. Koding aplikasi di mana saja.</string>
 	<string name="msg_get_package_failed">Gagal mengekstrak nama paket.</string>
 	<string name="msg_need_help">Jika Anda mengalami masalah saat menggunakan DSH Studio atau dalam mengembangkan aplikasi Android, Anda dapat bergabung dengan forum Diskusi kami dan meminta bantuan di sana.\n\nAnda juga dapat mengirimkan saran melalui email kami.</string>
-	<string name="download_DSH Studio_message">Unduh DSH Studio dari situs web resmi untuk mendapatkan fitur dan pembaruan terbaru.</string>
+	<string name="download_codeonthego_message">Unduh DSH Studio dari situs web resmi untuk mendapatkan fitur dan pembaruan terbaru.</string>
 	<string name="msg_invalid_url">URL tidak valid.</string>
 	<string name="msg_no_browser_found">Tidak ditemukan browser untuk menangani permintaan ini.</string>
 	<string name="need_help">Butuh Bantuan?</string>
