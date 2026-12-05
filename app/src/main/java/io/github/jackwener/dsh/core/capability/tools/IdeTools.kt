@@ -62,7 +62,7 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 			{ string("path", "File path relative to CodeOnTheGoProjects", required = true) },
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
-				val f = resolve(reqStr(args, "path"))
+				val f = resolve(args.reqStr("path"))
 				if (!f.isFile) return@withContext ToolResult.error("not_found", "No such file: ${f.path}")
 				if (f.length() > 512 * 1024) return@withContext ToolResult.error("too_large", "${f.path} is ${f.length() / 1024} KB; read it in the editor.")
 				ToolResult.text(f.readText())
@@ -78,10 +78,10 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 			},
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
-				val f = resolve(reqStr(args, "path"))
+				val f = resolve(args.reqStr("path"))
 				if (f.isDirectory) return@withContext ToolResult.error("invalid_args", "${f.path} is a directory")
 				f.parentFile?.mkdirs()
-				f.writeText(reqStr(args, "content"))
+				f.writeText(args.reqStr("content"))
 				ToolResult.text("Wrote ${f.path} (${f.length()} bytes).")
 			}
 		},
@@ -92,7 +92,7 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 			{ string("path", "Folder path relative to CodeOnTheGoProjects", required = false) },
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
-				val rel = runCatching { reqStr(args, "path") }.getOrDefault(".")
+				val rel = runCatching { args.reqStr("path") }.getOrDefault(".")
 				val dir = resolve(rel.ifBlank { "." })
 				if (!dir.isDirectory) return@withContext ToolResult.error("not_found", "No such folder: ${dir.path}")
 				val rows = dir.listFiles()?.sortedBy { it.name } ?: emptyList()
