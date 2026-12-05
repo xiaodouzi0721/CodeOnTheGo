@@ -75,12 +75,17 @@ open class DshChatActivity : AppCompatActivity() {
 			lastRendered = ""
 			messages.removeAllViews()
 		}
-		openSession(savedInstanceState?.getString(KEY_SESSION))
+		// Resume the last conversation on reopen; a new one is created only when the app process
+		// starts without a stored id (or the user taps new chat).
+		val stored = savedInstanceState?.getString(KEY_SESSION)
+			?: getSharedPreferences("dsh_chat", MODE_PRIVATE).getString(KEY_SESSION, null)
+		openSession(stored)
 	}
 
 	private fun openSession(existing: String?) {
 		val id = existing ?: sessions.newSessionId()
 		sessionId = id
+		getSharedPreferences("dsh_chat", MODE_PRIVATE).edit().putString(KEY_SESSION, id).apply()
 		observing?.cancel()
 		observing = lifecycleScope.launch {
 			sessions.state(id).collect { live ->
@@ -116,7 +121,9 @@ open class DshChatActivity : AppCompatActivity() {
 	/** Conversation list: switch, delete, or start a new one. */
 	private fun showSessions() {
 		lifecycleScope.launch {
-			val rows = sessions.topLevelSessions().firstOrNull().orEmpty()
+			val rows = sessions.topLevelSessions().firstOrNull()?.filter {
+				io.github.jackwener.dsh.core.session.SessionVisibility.listed(it)
+			}.orEmpty()
 			val labels = rows.map { s ->
 				val t = s.title.ifBlank { getString(R.string.dsh_chat_untitled) }
 				t + "   " + android.text.format.DateFormat.format("MM-dd HH:mm", s.updatedAt)

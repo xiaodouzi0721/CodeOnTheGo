@@ -1,40 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DSH Studio: an indigo disc with a diagonal gradient, a soft top-left highlight, and a
-     four-point spark with a bright core. Deliberately nothing else. -->
+<!-- DSH Studio: deep navy field, a soft indigo radial glow rising from the bottom, and a white
+     four-point spark. Minimal, high-contrast, readable at 48 dp. -->
 <vector
     android:height="108dp"
     android:width="108dp"
     android:viewportHeight="108"
     android:viewportWidth="108"
-    xmlns:android="http://schemas.android.com/apk/res/android">
-
-  <path android:pathData="M54,3 A51,51 0 1,1 53.99,3 Z">
-    <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+  <path android:pathData="M54,4 A50,50 0 1,1 53.99,4 Z">
+    <aapt:attr name="android:fillColor">
       <gradient
-          android:startX="18"
-          android:startY="12"
-          android:endX="92"
-          android:endY="96"
+          android:startX="54"
+          android:startY="96"
+          android:endX="54"
+          android:endY="12"
           android:type="linear">
-        <item android:offset="0" android:color="#FF6E8BFF" />
-        <item android:offset="0.55" android:color="#FF4D6BFE" />
-        <item android:offset="1" android:color="#FF3448C0" />
+        <item android:offset="0" android:color="#FF2F4BD6" />
+        <item android:offset="0.62" android:color="#FF14224A" />
+        <item android:offset="1" android:color="#FF0B1533" />
       </gradient>
     </aapt:attr>
   </path>
-
-  <!-- highlight arc, top-left -->
   <path
-      android:pathData="M20,30 A46,46 0 0 1 54,8"
-      android:strokeColor="#40FFFFFF"
-      android:strokeWidth="7"
-      android:strokeLineCap="round" />
-
-  <!-- spark -->
+      android:fillColor="#1AFFFFFF"
+      android:pathData="M54,18 C56.5,43 59,47 84,54 C59,61 56.5,65 54,90 C51.5,65 49,61 24,54 C49,47 51.5,43 54,18 Z" />
   <path
       android:fillColor="#FFFFFFFF"
-      android:pathData="M54,22 C56.4,44 59,47.6 81,54 C59,60.4 56.4,64 54,86 C51.6,64 49,60.4 27,54 C49,47.6 51.6,44 54,22 Z" />
-  <path
-      android:fillColor="#BFCBFF"
-      android:pathData="M54,40 C55,49 55.6,51 65,54 C55.6,57 55,59 54,68 C53,59 52.4,57 43,54 C52.4,51 53,49 54,40 Z" />
+      android:pathData="M54,28 C55.8,45 57.5,48.5 74,54 C57.5,59.5 55.8,63 54,80 C52.2,63 50.5,59.5 34,54 C50.5,48.5 52.2,45 54,28 Z" />
 </vector>
