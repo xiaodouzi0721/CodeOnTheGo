@@ -11,8 +11,8 @@
 	<string name="about_subtitle">No computer? No Internet? No problem. Code apps anywhere.</string>
 	<string name="msg_get_package_failed">Failed to extract package name.</string>
 	<string name="msg_need_help">If you\'re facing issues while using DSH Studio or with building Android apps, you can join our Discussions forum and ask for help there.\n\nYou can also send suggestions on our email.</string>
-	<string name="download_codeonthego_message">Download DSH Studio from the official website to get the latest features and updates.</string>
-	<string name="download_codeonthego_url">https://appdevforall.org/codeonthego</string>
+	<string name="download_DSH Studio_message">Download DSH Studio from the official website to get the latest features and updates.</string>
+	<string name="download_DSH Studio_url">https://appdevforall.org/DSH Studio</string>
 	<string name="msg_invalid_url">Invalid URL provided.</string>
 	<string name="msg_no_browser_found">No browser found to handle the request.</string>
 	<string name="need_help">Need Help?</string>
@@ -114,7 +114,7 @@
 
 	<!-- Project Builder -->
 	<string name="title_unsupported_device">This device is not supported</string>
-	<string name="msg_unsupported_device">You are using %1$s variant of Code On The Go on a %2$s-only device. This configuration is not supported. Please install the %2$s variant of Code On The Go.</string>
+	<string name="msg_unsupported_device">You are using %1$s variant of DSH Studio on a %2$s-only device. This configuration is not supported. Please install the %2$s variant of DSH Studio.</string>
 	<string name="title_clear_output">Clear output</string>
 	<string name="build_output">Build Output</string>
 	<string name="quick_run_debug">Quick run</string>
@@ -895,7 +895,7 @@
 	<string name="msg_export_build_running">A build is running. Export when it finishes.</string>
 	<string name="title_experiment_flavor">Experimental</string>
 	<string name="title_experiments_on">Experiments on</string>
-	<string name="msg_experimental_flavor">You are using %1$s variant of Code On The Go on a %2$s device. This configuration may work, but it\'ll result in reduced performance and possible security vulnerabilities. Please avoid using this configuration whenever possible.</string>
+	<string name="msg_experimental_flavor">You are using %1$s variant of DSH Studio on a %2$s device. This configuration may work, but it\'ll result in reduced performance and possible security vulnerabilities. Please avoid using this configuration whenever possible.</string>
 	<string name="idepref_editor_pinLineNumbers_title">Pin line numbers</string>
 	<string name="idepref_editor_pinLineNumbers_summary">Locks line numbers in view so they stay visible when scrolling horizontally.</string>
 	<string name="theme_blue_wave">Blue Wave</string>
@@ -953,7 +953,7 @@
 	<string name="title_unsupported_user">Unsupported user</string>
 	<string name="title_socials">Socials</string>
 	<string name="title_contribute">Contribute</string>
-	<string name="summary_contribute">It\'s not just an IDE, it\'s a community. Contribute code, ideas, and passion to Code On The Go.</string>
+	<string name="summary_contribute">It\'s not just an IDE, it\'s a community. Contribute code, ideas, and passion to DSH Studio.</string>
 	<string name="msg_app_unavailable_for_intent">No application available to handle intent.</string>
 	<string name="title_open_source_licenses">Open source licenses</string>
 	<string name="summary_open_source_licenses">View open source licenses.</string>
@@ -997,12 +997,12 @@
 	<string name="debugger_error_immutable_variable">The value of variable \'%1$s\' cannot be updated.</string>
 	<string name="debugger_error_network_access_error">Network access error</string>
 	<string name="debugger_error_errno">Unable to listen for JDWP connections. Operation failed with error %1$d.</string>
-	<string name="debugger_error_errno_eperm">Code On the Go is not allowed to open or bind a network socket on the local network.</string>
-	<string name="debugger_error_errno_econnrefused">Network access for Code On the Go is blocked by the system. The app is not allowed to use the network or the service is unavailable.</string>
-	<string name="debugger_error_debugger_startup_failure">Unable to start Code On the Go debugger.</string>
+	<string name="debugger_error_errno_eperm">DSH Studio is not allowed to open or bind a network socket on the local network.</string>
+	<string name="debugger_error_errno_econnrefused">Network access for DSH Studio is blocked by the system. The app is not allowed to use the network or the service is unavailable.</string>
+	<string name="debugger_error_debugger_startup_failure">Unable to start DSH Studio debugger.</string>
 	<string name="debugger_not_ready">The debugger is not ready for a debug session.</string>
-	<string name="debugger_error_suggestion_network_restriction">Please ensure Code On the Go has permissions to access the local network. This can be checked by
-		going to the "App info" screen of Code On the Go in your device\'s settings, and checking if
+	<string name="debugger_error_suggestion_network_restriction">Please ensure DSH Studio has permissions to access the local network. This can be checked by
+		going to the "App info" screen of DSH Studio in your device\'s settings, and checking if
 		network access is allowed under \"Data usage\" (exact name might differ between devices).
 
 		If network access is allowed and the issue still persists, please file a bug report with the
@@ -1506,8 +1506,8 @@
 	<string name="title_alert">Send feedback</string>
 
 	<!-- Strings from BaseApplication.java -->
-	<string name="github_discussions_url">https://github.com/appdevforall/CodeOnTheGo/discussions</string>
-	<string name="telegram_channel_url">https://t.me/CodeOnTheGoOfficial</string>
+	<string name="github_discussions_url">https://github.com/appdevforall/DSH Studio/discussions</string>
+	<string name="telegram_channel_url">https://t.me/DSH StudioOfficial</string>
 	<string name="sponsor_url">https://m.androidide.com/donate</string>
 	<string name="support_our_work">Support our work</string>
 	<string name="github_sponsors_url">https://github.com/sponsors/appdevforall</string>
@@ -1886,8 +1886,8 @@
     <string name="git_init_failed">Failed to initialize Git repository</string>
     <string name="msg_got_it">Got it</string>
 	<string name="package_name_change_title">App update notice</string>
-	<string name="package_name_change_message">DSH Studio’s package name will soon change. With this change, Android will treat the new version as a separate app, so this version won’t be updated. After the change, all your projects will still be in the CodeOnTheGoProjects folder.</string>
+	<string name="package_name_change_message">DSH Studio’s package name will soon change. With this change, Android will treat the new version as a separate app, so this version won’t be updated. After the change, all your projects will still be in the DSH StudioProjects folder.</string>
 	<string name="package_name_change_learn_more_url" translatable="false">https://appdevforall.org/cogos-package-name-will-change-in-december/</string>
-	<string name="about_thanks" translatable="false">Thanks to the open-source projects this app is built on: DSH-Android by jackwener, and CodeOnTheGo / AndroidIDE by App Dev for All.</string>
+	<string name="about_thanks" translatable="false">Thanks to the open-source projects this app is built on: DSH-Android by jackwener, and DSH Studio / AndroidIDE by App Dev for All.</string>
 </resources>
 

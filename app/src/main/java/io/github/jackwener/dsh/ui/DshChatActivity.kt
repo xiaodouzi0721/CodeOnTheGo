@@ -216,6 +216,7 @@ class DshChatActivity : AppCompatActivity() {
 					background = android.graphics.drawable.GradientDrawable().apply {
 						cornerRadius = 40f
 						setColor(if (assistant) 0xFFFFFFFF.toInt() else 0xFF2D6CDF.toInt())
+						if (assistant) setStroke(2, 0xFFE6E9EF.toInt())
 					}
 				}
 			}

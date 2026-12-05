@@ -11,8 +11,8 @@
 	<string name="about_subtitle">没有电脑？没有网络？没问题！随时随地编写应用</string>
 	<string name="msg_get_package_failed">提取包名失败</string>
 	<string name="msg_need_help">如果你在使用 DSH Studio 或构建 Android 应用时遇到问题，可以加入我们的讨论论坛寻求帮助\n\n你也可以通过邮箱发送建议</string>
-	<string name="download_codeonthego_message">从官方网站下载 DSH Studio，获取最新功能和更新</string>
-	<string name="download_codeonthego_url">https://appdevforall.org/codeonthego</string>
+	<string name="download_DSH Studio_message">从官方网站下载 DSH Studio，获取最新功能和更新</string>
+	<string name="download_DSH Studio_url">https://appdevforall.org/DSH Studio</string>
 	<string name="msg_invalid_url">提供的 URL 无效</string>
 	<string name="msg_no_browser_found">未找到可处理该请求的浏览器</string>
 	<string name="need_help">需要帮助？</string>
@@ -107,7 +107,7 @@
 
 	<!-- Project Builder -->
 	<string name="title_unsupported_device">此设备不受支持</string>
-	<string name="msg_unsupported_device">你在仅支持 %2$s 的设备上使用了 Code On The Go 的 %1$s 变体  此配置不受支持，请安装 %2$s 变体的 Code On The Go</string>
+	<string name="msg_unsupported_device">你在仅支持 %2$s 的设备上使用了 DSH Studio 的 %1$s 变体  此配置不受支持，请安装 %2$s 变体的 DSH Studio</string>
 	<string name="title_clear_output">清除输出</string>
 	<string name="build_output">构建输出</string>
 	<string name="quick_run_debug">快速运行</string>
@@ -712,7 +712,7 @@
 	<string name="msg_launch_failure_no_app_module">无法运行应用 项目中未找到应用模块 </string>
 	<string name="title_launch_app">启动应用</string>
 	<string name="title_experiment_flavor">实验性</string>
-	<string name="msg_experimental_flavor">你在 %2$s 设备上使用了 Code On The Go 的 %1$s 变体 此配置可能有效，但会导致性能下降并可能存在安全漏洞 请尽可能避免使用此配置 </string>
+	<string name="msg_experimental_flavor">你在 %2$s 设备上使用了 DSH Studio 的 %1$s 变体 此配置可能有效，但会导致性能下降并可能存在安全漏洞 请尽可能避免使用此配置 </string>
 	<string name="idepref_editor_pinLineNumbers_title">固定行号</string>
 	<string name="idepref_editor_pinLineNumbers_summary">锁定行号在视图中，水平滚动时保持可见 </string>
 	<string name="theme_blue_wave">蓝色波浪</string>
@@ -769,7 +769,7 @@
 	<string name="title_unsupported_user">不支持的用户</string>
 	<string name="title_socials">社交</string>
 	<string name="title_contribute">贡献</string>
-	<string name="summary_contribute">这不仅仅是一个 IDE，更是一个社区 为 Code On The Go 贡献代码、创意和热情 </string>
+	<string name="summary_contribute">这不仅仅是一个 IDE，更是一个社区 为 DSH Studio 贡献代码、创意和热情 </string>
 	<string name="msg_app_unavailable_for_intent">没有可用的应用来处理此 Intent </string>
 	<string name="title_open_source_licenses">开源许可证</string>
 	<string name="summary_open_source_licenses">查看开源许可证 </string>
@@ -813,11 +813,11 @@
 	<string name="debugger_error_immutable_variable">变量 \'%1$s\' 的值无法更新 </string>
 	<string name="debugger_error_network_access_error">网络访问错误</string>
 	<string name="debugger_error_errno">无法监听 JDWP 连接 操作失败，错误代码 %1$d </string>
-	<string name="debugger_error_errno_eperm">Code On the Go 不允许在本地网络上打开或绑定网络套接字 </string>
-	<string name="debugger_error_errno_econnrefused">Code On the Go 的网络访问被系统屏蔽 该应用不允许使用网络，或服务不可用 </string>
-	<string name="debugger_error_debugger_startup_failure">无法启动 Code On the Go 调试器 </string>
+	<string name="debugger_error_errno_eperm">DSH Studio 不允许在本地网络上打开或绑定网络套接字 </string>
+	<string name="debugger_error_errno_econnrefused">DSH Studio 的网络访问被系统屏蔽 该应用不允许使用网络，或服务不可用 </string>
+	<string name="debugger_error_debugger_startup_failure">无法启动 DSH Studio 调试器 </string>
 	<string name="debugger_not_ready">调试器尚未准备好进行调试会话 </string>
-	<string name="debugger_error_suggestion_network_restriction">请确保 Code On the Go 有权限访问本地网络 可以在设备的设置中进入 Code On the Go 的“应用信息”界面，检查“数据使用”下是否允许网络访问（具体名称可能因设备而异） \n\n如果允许网络访问但问题仍然存在，请附上日志提交错误报告 </string>
+	<string name="debugger_error_suggestion_network_restriction">请确保 DSH Studio 有权限访问本地网络 可以在设备的设置中进入 DSH Studio 的“应用信息”界面，检查“数据使用”下是否允许网络访问（具体名称可能因设备而异） \n\n如果允许网络访问但问题仍然存在，请附上日志提交错误报告 </string>
 
 	<string name="err_no_activity_to_handle_action">没有 Activity 可以处理操作 %1$s</string>
 
@@ -1174,8 +1174,8 @@
 	<string name="title_alert">发送反馈</string>
 
 	<!-- Strings from BaseApplication.java -->
-	<string name="github_discussions_url">https://github.com/appdevforall/CodeOnTheGo/discussions</string>
-	<string name="telegram_channel_url">https://t.me/CodeOnTheGoOfficial</string>
+	<string name="github_discussions_url">https://github.com/appdevforall/DSH Studio/discussions</string>
+	<string name="telegram_channel_url">https://t.me/DSH StudioOfficial</string>
 	<string name="sponsor_url">https://m.androidide.com/donate</string>
 	<string name="support_our_work">支持我们的工作</string>
 	<string name="github_sponsors_url">https://github.com/sponsors/appdevforall</string>
@@ -1424,5 +1424,5 @@
 	<string name="floating_window_action_dock">停靠到编辑器</string>
 	<string name="floating_window_action_close">关闭</string>
 
-	<string name="about_thanks" translatable="false">感谢本应用所基于的开源项目：jackwener 的 DSH-Android，以及 App Dev for All 的 CodeOnTheGo / AndroidIDE。</string>
+	<string name="about_thanks" translatable="false">感谢本应用所基于的开源项目：jackwener 的 DSH-Android，以及 App Dev for All 的 DSH Studio / AndroidIDE。</string>
 </resources>

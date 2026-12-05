@@ -860,6 +860,16 @@ abstract class BaseEditorActivity :
 		}
 		super.onCreate(savedInstanceState)
 
+		// AI assistant is reachable from the editor too: the merged product's whole point is asking
+		// about the project you are looking at.
+		runCatching {
+			binding.fabAi.setOnClickListener {
+				startActivity(
+					android.content.Intent(this, io.github.jackwener.dsh.ui.DshChatActivity::class.java)
+				)
+			}
+		}.onFailure { android.util.Log.w("DSHStudio", "AI fab not wired", it) }
+
 		// If we still have no project path after every fallback, we cannot safely build the
 		// editor UI (setupToolbar -> getProjectName dereferences the project path). Route the
 		// user back to MainActivity instead of crashing -- forwarding a pending deep link along so

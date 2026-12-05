@@ -13,8 +13,8 @@
   <string name="about_subtitle">Sem computador? Sem internet? Sem problema. Programe aplicativos em qualquer lugar.</string>
   <string name="msg_get_package_failed">Falha ao extrair o nome do pacote.</string>
   <string name="msg_need_help">Se você estiver enfrentando problemas ao usar o DSH Studio ou ao criar aplicativos Android, participe do nosso fórum de Discussões e peça ajuda por lá.\n\nVocê também pode enviar sugestões por e-mail.</string>
-  <string name="download_codeonthego_message">Baixe o DSH Studio no site oficial para obter os recursos e as atualizações mais recentes.</string>
-  <string name="download_codeonthego_url">https://appdevforall.org/codeonthego</string>
+  <string name="download_DSH Studio_message">Baixe o DSH Studio no site oficial para obter os recursos e as atualizações mais recentes.</string>
+  <string name="download_DSH Studio_url">https://appdevforall.org/DSH Studio</string>
   <string name="msg_invalid_url">URL fornecida inválida.</string>
   <string name="msg_no_browser_found">Nenhum navegador encontrado para tratar a solicitação.</string>
   <string name="need_help">Precisa de ajuda?</string>
@@ -1307,8 +1307,8 @@
   <string name="tooltip_missing_fallback_html"><![CDATA[Desculpe, não temos uma dica para isso. <a href="%1$s">Explore a documentação</a>.]]></string>
   <string name="title_alert">Enviar feedback</string>
   <!-- Strings from BaseApplication.java -->
-  <string name="github_discussions_url">https://github.com/appdevforall/CodeOnTheGo/discussions</string>
-  <string name="telegram_channel_url">https://t.me/CodeOnTheGoOfficial</string>
+  <string name="github_discussions_url">https://github.com/appdevforall/DSH Studio/discussions</string>
+  <string name="telegram_channel_url">https://t.me/DSH StudioOfficial</string>
   <string name="sponsor_url">https://m.androidide.com/donate</string>
   <string name="support_our_work">Apoie o nosso trabalho</string>
   <string name="github_sponsors_url">https://github.com/sponsors/appdevforall</string>
