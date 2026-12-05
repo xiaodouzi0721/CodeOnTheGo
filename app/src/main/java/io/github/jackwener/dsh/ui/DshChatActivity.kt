@@ -174,7 +174,16 @@ class DshChatActivity : AppCompatActivity() {
 				when (block) {
 					is Block.Text -> if (block.text.isNotBlank()) addLine(block.text, assistant = true)
 					is Block.Reasoning -> if (block.text.isNotBlank()) addReasoning(block.text)
-					is Block.Tool -> addLine("工具 ${block.name} · ${block.state}", assistant = true, dim = true)
+					is Block.Tool -> {
+						// trajectory row: what ran, with the arguments/result folded behind a tap
+						val status = when (block.state) {
+							io.github.jackwener.dsh.core.session.ToolState.Running -> "…"
+							io.github.jackwener.dsh.core.session.ToolState.Done -> "✓"
+							else -> "✕"
+						}
+						val args = block.arguments.take(120)
+						addLine("🔧 ${block.name} $status${if (args.isNotBlank()) " · $args" else ""}", assistant = true, dim = true)
+					}
 					is Block.Notice -> addLine(block.text, assistant = true, dim = true)
 					is Block.Compaction -> addLine("上下文已压缩（${block.count}）", assistant = true, dim = true)
 				}

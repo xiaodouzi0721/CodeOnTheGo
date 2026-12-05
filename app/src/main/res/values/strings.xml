@@ -1159,4 +1159,6 @@
 <string name="dsh_chat_speak">朗读回复</string>
 <string name="dsh_chat_nothing_to_speak">还没有可以朗读的回复</string>
 <string name="dsh_chat_tts_failed">语音朗读不可用（系统缺少 TTS 引擎）</string>
+<string name="dsh_settings_update">检查更新</string>
+<string name="dsh_settings_update_hint">打开发布页（APK 从那里下载）</string>
 </resources>

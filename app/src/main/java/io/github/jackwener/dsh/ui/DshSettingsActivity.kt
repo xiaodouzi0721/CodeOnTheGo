@@ -53,6 +53,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_automation_title), getString(R.string.dsh_automation_empty)) {
 			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
 		}
+		row(getString(R.string.dsh_settings_update), getString(R.string.dsh_settings_update_hint)) { checkUpdate() }
 		row(getString(R.string.dsh_settings_about), getString(R.string.app_name)) {
 			startActivity(android.content.Intent(this, com.itsaky.androidide.activities.AboutActivity::class.java))
 		}
@@ -85,6 +86,16 @@ class DshSettingsActivity : AppCompatActivity() {
 		list.addView(box, LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
 		).apply { bottomMargin = 12 })
+	}
+
+	/** Opens the release page: the APK ships from there, so that is the canonical update source. */
+	private fun checkUpdate() {
+		startActivity(
+			android.content.Intent(
+				android.content.Intent.ACTION_VIEW,
+				android.net.Uri.parse("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/tag/dsh-latest"),
+			)
+		)
 	}
 
 	private fun mask(key: String): String =
