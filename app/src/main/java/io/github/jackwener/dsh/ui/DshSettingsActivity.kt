@@ -1,0 +1,114 @@
+package io.github.jackwener.dsh.ui
+
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.itsaky.androidide.R
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.jackwener.dsh.core.data.SecretStore
+import io.github.jackwener.dsh.core.data.SettingsRepository
+import io.github.jackwener.dsh.core.engine.EngineManager
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * Settings for the assistant: the DeepSeek credential, the model the engine reports, and the
+ * engine's own lifecycle. Drawn with plain rows so it matches the chat screen.
+ */
+@AndroidEntryPoint
+class DshSettingsActivity : AppCompatActivity() {
+
+	@Inject lateinit var secrets: SecretStore
+	@Inject lateinit var engine: EngineManager
+
+	private lateinit var list: LinearLayout
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		setContentView(R.layout.activity_dsh_settings)
+		list = findViewById(R.id.settings_list)
+		build()
+	}
+
+	private fun build() {
+		list.removeAllViews()
+		row(
+			getString(R.string.dsh_settings_key),
+			secrets.read()?.let { mask(it) } ?: getString(R.string.dsh_settings_key_empty),
+		) { editKey() }
+		val st = engine.state.value.toString()
+		row(getString(R.string.dsh_settings_engine), st, null)
+		row(getString(R.string.dsh_settings_restart), getString(R.string.dsh_settings_restart_hint)) {
+			lifecycleScope.launch {
+				runCatching { engine.stop() }
+				runCatching { engine.keepAlive() }
+				build()
+			}
+		}
+		row(getString(R.string.dsh_automation_title), getString(R.string.dsh_automation_empty)) {
+			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
+		}
+		row(getString(R.string.dsh_settings_about), getString(R.string.app_name)) {
+			startActivity(android.content.Intent(this, com.itsaky.androidide.activities.AboutActivity::class.java))
+		}
+	}
+
+	/** One tappable settings row: title, optional detail, chevron when it opens something. */
+	private fun row(title: String, detail: String?, onClick: (() -> Unit)?) {
+		val box = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(18, 16, 18, 16)
+			background = android.graphics.drawable.GradientDrawable().apply {
+				cornerRadius = 26f
+				setColor(0xFFFFFFFF.toInt())
+				setStroke(2, 0xFFE6E9EF.toInt())
+			}
+			if (onClick != null) setOnClickListener { onClick() }
+		}
+		box.addView(TextView(this).apply {
+			text = title
+			textSize = 15.5f
+			setTextColor(0xFF0B1F3A.toInt())
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+		})
+		if (!detail.isNullOrBlank()) box.addView(TextView(this).apply {
+			text = detail
+			textSize = 13f
+			setTextColor(0xFF6B7280.toInt())
+			setPadding(0, 6, 0, 0)
+		})
+		list.addView(box, LinearLayout.LayoutParams(
+			LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+		).apply { bottomMargin = 12 })
+	}
+
+	private fun mask(key: String): String =
+		if (key.length <= 8) "••••" else key.take(4) + "••••" + key.takeLast(4)
+
+	private fun editKey() {
+		val field = EditText(this).apply {
+			hint = getString(R.string.dsh_chat_key_hint)
+			setText(secrets.read().orEmpty())
+			setSingleLine()
+		}
+		AlertDialog.Builder(this)
+			.setTitle(R.string.dsh_chat_key_title)
+			.setView(field)
+			.setPositiveButton(R.string.dsh_chat_key_save) { _, _ ->
+				val key = field.text?.toString()?.trim().orEmpty()
+				if (key.isEmpty()) secrets.clear() else secrets.write(key)
+				lifecycleScope.launch {
+					runCatching { engine.stop() }
+					runCatching { engine.keepAlive() }
+					build()
+				}
+			}
+			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+			.show()
+	}
+}

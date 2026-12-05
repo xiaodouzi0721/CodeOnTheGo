@@ -234,6 +234,16 @@ class SessionStore @Inject constructor(
      */
     fun hasEngineRuns() = states.values.any { it.value.running && !it.value.startingEngine && it.value.hostId == null }
 
+    /** Top-level conversations for the chat screen's session list, newest first. */
+    fun topLevelSessions(): kotlinx.coroutines.flow.Flow<List<io.github.jackwener.dsh.core.data.SessionEntity>> =
+        dao.observeTopLevel()
+
+    /** Deletes a conversation and its event log. */
+    suspend fun deleteSession(sessionId: String) {
+        dao.deleteEvents(sessionId)
+        dao.delete(sessionId)
+    }
+
     fun newSessionId(): String = UUID.randomUUID().toString()
 
     /**

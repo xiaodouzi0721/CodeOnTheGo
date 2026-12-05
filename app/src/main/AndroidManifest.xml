@@ -432,6 +432,18 @@
     
 
         <activity
+            android:name="io.github.jackwener.dsh.ui.DshAutomationActivity"
+            android:exported="false"
+            android:label="@string/dsh_automation_title"
+            android:theme="@style/Theme.Dsh.Chat" />
+
+        <activity
+            android:name="io.github.jackwener.dsh.ui.DshSettingsActivity"
+            android:exported="false"
+            android:label="@string/dsh_settings_title"
+            android:theme="@style/Theme.Dsh.Chat" />
+
+        <activity
             android:name="io.github.jackwener.dsh.ui.DshChatActivity"
             android:exported="false"
             android:label="@string/dsh_chat_title"

@@ -21,6 +21,7 @@ import io.github.jackwener.dsh.core.session.SessionStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.flow.firstOrNull
 
 /**
  * The AI chat screen. It reuses DSH's session core ([SessionStore] for the engine round trip and
@@ -50,7 +51,10 @@ class DshChatActivity : AppCompatActivity() {
 		input = findViewById(R.id.chat_input)
 		send = findViewById(R.id.chat_send)
 		send.setOnClickListener { submit() }
-		findViewById<android.widget.ImageButton>(R.id.chat_settings).setOnClickListener { showSettings() }
+		findViewById<android.widget.ImageButton>(R.id.chat_settings).setOnClickListener {
+			startActivity(android.content.Intent(this, DshSettingsActivity::class.java))
+		}
+		findViewById<android.widget.ImageButton>(R.id.chat_sessions).setOnClickListener { showSessions() }
 		findViewById<android.widget.ImageButton>(R.id.chat_new).setOnClickListener {
 			openSession(null)
 			lastRendered = ""
@@ -92,6 +96,30 @@ class DshChatActivity : AppCompatActivity() {
 			}
 			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
 			.show()
+	}
+
+	/** Conversation list: switch, delete, or start a new one. */
+	private fun showSessions() {
+		lifecycleScope.launch {
+			val rows = sessions.topLevelSessions().firstOrNull().orEmpty()
+			val labels = rows.map { s ->
+				val t = s.title.ifBlank { getString(R.string.dsh_chat_untitled) }
+				t + "   " + android.text.format.DateFormat.format("MM-dd HH:mm", s.updatedAt)
+			}.toTypedArray()
+			androidx.appcompat.app.AlertDialog.Builder(this@DshChatActivity)
+				.setTitle(R.string.dsh_chat_sessions)
+				.setItems(labels) { _, which ->
+					val target = rows.getOrNull(which) ?: return@setItems
+					openSession(target.id)
+					lastRendered = ""
+					messages.removeAllViews()
+				}
+				.setNeutralButton(R.string.dsh_chat_new) { _, _ ->
+					openSession(null); lastRendered = ""; messages.removeAllViews()
+				}
+				.setNegativeButton(R.string.dsh_chat_close, null)
+				.show()
+		}
 	}
 
 	private fun submit() {

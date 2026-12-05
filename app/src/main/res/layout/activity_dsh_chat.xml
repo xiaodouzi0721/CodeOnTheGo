@@ -41,6 +41,15 @@
         </LinearLayout>
 
         <ImageButton
+            android:id="@+id/chat_sessions"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_sort_by_size"
+            android:contentDescription="@string/dsh_chat_sessions"
+            android:tint="#FFFFFFFF" />
+
+        <ImageButton
             android:id="@+id/chat_new"
             android:layout_width="48dp"
             android:layout_height="48dp"
