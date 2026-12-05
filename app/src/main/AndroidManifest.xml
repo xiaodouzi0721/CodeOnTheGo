@@ -432,6 +432,12 @@
     
 
         <activity
+            android:name="io.github.jackwener.dsh.ui.DshChatActivity"
+            android:exported="false"
+            android:label="@string/dsh_chat_title"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name="io.github.jackwener.dsh.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"

@@ -3,6 +3,7 @@ package com.itsaky.androidide.utils
 import android.content.Context
 import com.itsaky.androidide.actions.ActionItem
 import com.itsaky.androidide.actions.ActionsRegistry
+import com.itsaky.androidide.actions.main.AiAssistantAction
 import com.itsaky.androidide.actions.main.CloneRepositoryAction
 import com.itsaky.androidide.actions.main.CreateProjectAction
 import com.itsaky.androidide.actions.main.DeleteProjectAction
@@ -21,6 +22,7 @@ object MainScreenActions {
     fun register(context: Context) {
         clear()
         val registry = ActionsRegistry.getInstance()
+        registry.registerAction(AiAssistantAction(context))
         registry.registerAction(CreateProjectAction(context))
         registry.registerAction(OpenProjectAction(context))
         registry.registerAction(CloneRepositoryAction(context))

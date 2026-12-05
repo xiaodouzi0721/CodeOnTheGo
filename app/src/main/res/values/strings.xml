@@ -1108,4 +1108,10 @@
 <string name="idepref_git_author_summary">Configure the Git author</string>
 <string name="plugin_manager_title">Plugin Manager</string>
 <string name="plugin_manager_summary">Manage installed plugins</string>
+<string name="dsh_ai_assistant">AI 助手</string>
+<string name="dsh_chat_title">AI 助手</string>
+<string name="dsh_chat_hint">给 AI 说点什么…</string>
+<string name="dsh_chat_send">发送</string>
+<string name="dsh_chat_empty">可以直接用中文提问。引擎在本地运行，需要先在设置里填好 DeepSeek 账号或 API Key。</string>
+<string name="dsh_chat_running">AI 正在处理…</string>
 </resources>
