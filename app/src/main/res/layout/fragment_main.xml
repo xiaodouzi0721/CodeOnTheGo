@@ -45,7 +45,7 @@
       android:layout_height="wrap_content"
       android:layout_marginTop="4dp"
       android:layout_marginBottom="16dp"
-      android:text="@string/msg_create_new_project_greeting"
+      android:visibility="gone"
       android:clickable="true"
       android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
 

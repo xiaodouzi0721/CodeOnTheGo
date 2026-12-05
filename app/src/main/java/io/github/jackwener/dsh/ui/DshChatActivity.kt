@@ -261,12 +261,13 @@ class DshChatActivity : AppCompatActivity() {
 						setColor(0xFFE8EBF0.toInt())
 					}
 				} else {
-					setTextColor(if (dim) 0xFF6B7280.toInt() else if (assistant) 0xFF1B2A41.toInt() else 0xFFFFFFFF.toInt())
+					setTextColor(if (dim) 0xFF8A9099.toInt() else if (assistant) 0xFF111418.toInt() else 0xFF1B2A41.toInt())
 					if (dim) typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
-					background = android.graphics.drawable.GradientDrawable().apply {
+					// DeepSeek's own look: the assistant speaks on the bare canvas, the user in a
+					// pale blue pill.
+					background = if (assistant) null else android.graphics.drawable.GradientDrawable().apply {
 						cornerRadius = 40f
-						setColor(if (assistant) 0xFFFFFFFF.toInt() else 0xFF2D6CDF.toInt())
-						if (assistant) setStroke(2, 0xFFE6E9EF.toInt())
+						setColor(0xFFEDF2FF.toInt())
 					}
 				}
 			}

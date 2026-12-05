@@ -72,13 +72,13 @@ class MainFragment : BaseFragment() {
 			isVisible = BasicBuildInfo.hasReleaseVersion
 		}
 
-		binding!!.headerContainer?.setOnClickListener { ifAttached { openQuickstartPageAction() } }
+
 		binding!!.headerContainer?.setOnLongClickListener {
 			ifAttached { TooltipManager.showIdeCategoryTooltip(requireContext(), it, MAIN_GET_STARTED) }
 			true
 		}
 		// Landscape layout uses "greeting" instead of "headerContainer"
-		binding!!.greeting?.setOnClickListener { ifAttached { openQuickstartPageAction() } }
+
 		binding!!.greeting?.setOnLongClickListener {
 			ifAttached { TooltipManager.showIdeCategoryTooltip(requireContext(), it, MAIN_GET_STARTED) }
 			true
@@ -88,7 +88,7 @@ class MainFragment : BaseFragment() {
 			ifAttached { TooltipManager.showIdeCategoryTooltip(requireContext(), it, MAIN_GET_STARTED) }
 			true
 		}
-		binding!!.greetingText.setOnClickListener { ifAttached { openQuickstartPageAction() } }
+
 
 		handleGitUrlDrop(
 			shouldAcceptDrop = {
