@@ -161,6 +161,35 @@ class DshChatActivity : AppCompatActivity() {
 		).apply { topMargin = 6; gravity = Gravity.START })
 	}
 
+	/** Minimal inline markdown: **bold** and `code` (markers dropped, styling applied). */
+	private fun emphasis(raw: String): CharSequence {
+		val builder = android.text.SpannableStringBuilder()
+		var i = 0
+		val n = raw.length
+		while (i < n) {
+			when {
+				raw.startsWith("**", i) -> {
+					val close = raw.indexOf("**", i + 2)
+					if (close < 0) { builder.append(raw.substring(i)); break }
+					val start = builder.length
+					builder.append(raw, i + 2, close)
+					builder.setSpan(android.text.style.StyleSpan(Typeface.BOLD), start, builder.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+					i = close + 2
+				}
+				raw[i] == '`' -> {
+					val close = raw.indexOf('`', i + 1)
+					if (close < 0) { builder.append(raw.substring(i)); break }
+					val start = builder.length
+					builder.append(raw, i + 1, close)
+					builder.setSpan(android.text.style.TypefaceSpan("monospace"), start, builder.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+					i = close + 1
+				}
+				else -> { builder.append(raw[i]); i++ }
+			}
+		}
+		return builder
+	}
+
 	private fun addLine(text: String, assistant: Boolean, dim: Boolean = false) {
 		val bubble = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 		// split fenced code blocks out of the prose: they read better in a fixed-width block
@@ -170,7 +199,7 @@ class DshChatActivity : AppCompatActivity() {
 			if (part.isBlank()) return@forEachIndexed
 			val isCode = index % 2 == 1
 			val view = TextView(this).apply {
-				this.text = if (isCode) part.trim('\n') else part.trim()
+				this.text = if (isCode) part.trim('\n') else emphasis(part.trim())
 				textSize = if (isCode) 13f else 15f
 				setTextIsSelectable(true)
 				setPadding(24, if (isCode) 16 else 14, 24, if (isCode) 16 else 14)
@@ -195,14 +224,15 @@ class DshChatActivity : AppCompatActivity() {
 			).apply { topMargin = if (index == 0) 0 else 6 })
 		}
 		if (bubble.childCount == 0) return
+		// Wrap the content, then cap each child: a fixed bubble width would defeat the gravity below.
+		val max = (resources.displayMetrics.widthPixels * 0.84f).toInt()
+		for (i in 0 until bubble.childCount) (bubble.getChildAt(i) as? TextView)?.maxWidth = max
 		val params = LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.WRAP_CONTENT,
 			LinearLayout.LayoutParams.WRAP_CONTENT,
 		).apply {
-			topMargin = 8
+			topMargin = 10
 			gravity = if (assistant) Gravity.START else Gravity.END
-			// never wider than the list: long prose wraps instead of running off screen
-			width = (resources.displayMetrics.widthPixels * 0.86f).toInt()
 		}
 		messages.addView(bubble, params)
 	}

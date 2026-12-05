@@ -1108,8 +1108,8 @@
 <string name="idepref_git_author_summary">Configure the Git author</string>
 <string name="plugin_manager_title">Plugin Manager</string>
 <string name="plugin_manager_summary">Manage installed plugins</string>
-<string name="dsh_ai_assistant">AI 助手</string>
-<string name="dsh_chat_title">AI 助手</string>
+<string name="dsh_ai_assistant">DeepSeek Harness</string>
+<string name="dsh_chat_title">DeepSeek Harness</string>
 <string name="dsh_chat_hint">给 AI 说点什么…</string>
 <string name="dsh_chat_send">发送</string>
 <string name="dsh_chat_empty">可以直接用中文提问。引擎在本地运行，需要先在设置里填好 DeepSeek 账号或 API Key。</string>
@@ -1124,4 +1124,5 @@
 <string name="dsh_chat_thinking">💭 思考（点击展开）</string>
 <string name="dsh_chat_thinking_open">💭 思考（点击收起）</string>
 <string name="dsh_chat_no_storage">读不到共享存储：请在系统设置里给 DSH Studio 开启「所有文件访问」，否则 AI 看不到项目。</string>
+<string name="dsh_chat_subtitle">本地 AI 引擎 · 可操作手机与项目</string>
 </resources>
