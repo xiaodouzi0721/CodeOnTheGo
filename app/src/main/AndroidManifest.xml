@@ -96,6 +96,10 @@
             android:name=".activities.SplashActivity"
             android:exported="true"
             android:theme="@style/AppTheme.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
         </activity>
         <activity
             android:name=".activities.OnboardingActivity"
@@ -433,10 +437,6 @@
             android:launchMode="singleTask"
             android:theme="@style/Theme.Dsh.Splash"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- App shortcuts (#82): 新会话 / 语音任务 / 发送当前屏幕, through .feature.quick.ShortcutActivity. -->
             <!-- Account sign-in completion page (engine loopback) opened in a browser (用浏览器登录's
                  Custom Tab, or the copied sign-in link) returns here; singleTask clears a Custom Tab on

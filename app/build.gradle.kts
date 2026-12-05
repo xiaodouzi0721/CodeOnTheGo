@@ -95,6 +95,12 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 
 	signingConfigs {
 		getByName("debug") {
+			// Fixed debug key committed to the repo: without it every CI run generated a new
+			// ~/.android/debug.keystore, so each build needed an uninstall (wiping the toolchain).
+			storeFile = file("dsh-debug.keystore")
+			storePassword = "dshstudio"
+			keyAlias = "dshdebugkey"
+			keyPassword = "dshstudio"
 			enableV2Signing = true
 			enableV3Signing = true
 		}
