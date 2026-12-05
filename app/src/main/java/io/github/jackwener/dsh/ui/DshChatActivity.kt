@@ -38,7 +38,7 @@ open class DshChatActivity : AppCompatActivity() {
 	private lateinit var messages: LinearLayout
 	private lateinit var scroll: ScrollView
 	private lateinit var input: EditText
-	private lateinit var send: Button
+	private lateinit var send: android.widget.ImageButton
 	private var sessionId: String? = null
 	private var observing: Job? = null
 	private var lastRendered: String = ""

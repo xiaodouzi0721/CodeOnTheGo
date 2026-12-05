@@ -1161,4 +1161,12 @@
 <string name="dsh_chat_tts_failed">语音朗读不可用（系统缺少 TTS 引擎）</string>
 <string name="dsh_settings_update">检查更新</string>
 <string name="dsh_settings_update_hint">打开发布页（APK 从那里下载）</string>
+<string name="dsh_extensions_title">扩展</string>
+<string name="dsh_extensions_empty">还没有扩展。点「新建」添加一个 MCP 服务器，AI 就能调用它的工具。</string>
+<string name="dsh_extensions_add">新建</string>
+<string name="dsh_extensions_name">名称</string>
+<string name="dsh_extensions_url">MCP 服务地址（https://…）</string>
+<string name="dsh_extensions_local">本地包</string>
+<string name="dsh_extensions_on">已启用</string>
+<string name="dsh_extensions_off">已停用</string>
 </resources>
