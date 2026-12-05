@@ -59,6 +59,16 @@ jobs:
       - name: Generate assets zip (skipped)
         run: echo "skipping assets zip"
 
+      - name: Fetch engine runtime (libnode.so)
+        run: |
+          DEST=app/src/main/jniLibs/arm64-v8a
+          mkdir -p "$DEST"
+          if [ ! -s "$DEST/libnode.so" ]; then
+            curl -sL --retry 3 -o "$DEST/libnode.so" \
+              https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-runtime/libnode.so
+          fi
+          ls -la "$DEST/libnode.so"
+
       - name: Build debug APK
         run: |
           for i in 1 2 3; do
