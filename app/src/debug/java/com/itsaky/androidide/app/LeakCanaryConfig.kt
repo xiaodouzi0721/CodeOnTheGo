@@ -1,12 +1,9 @@
 package com.itsaky.androidide.app
 
-import com.itsaky.androidide.utils.FeatureFlags
-import leakcanary.LeakCanary
-
+/**
+ * LeakCanary is not shipped in this product build (its launcher icon showed up next to the app's
+ * own). The hook stays so the shared application loader keeps compiling.
+ */
 internal object LeakCanaryConfig {
-	fun applyFromFeatureFlags() {
-		if (FeatureFlags.isLeakCanaryDumpInhibited) {
-			LeakCanary.config = LeakCanary.config.copy(dumpHeap = false)
-		}
-	}
+	fun applyFromFeatureFlags() {}
 }
