@@ -1121,4 +1121,7 @@
 <string name="dsh_chat_key_cancel">取消</string>
 <string name="dsh_chat_key_saved">已保存，引擎重启中…</string>
 <string name="dsh_chat_new">新会话</string>
+<string name="dsh_chat_thinking">💭 思考（点击展开）</string>
+<string name="dsh_chat_thinking_open">💭 思考（点击收起）</string>
+<string name="dsh_chat_no_storage">读不到共享存储：请在系统设置里给 DSH Studio 开启「所有文件访问」，否则 AI 看不到项目。</string>
 </resources>

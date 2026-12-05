@@ -123,7 +123,7 @@ class DshChatActivity : AppCompatActivity() {
 			turn.blocks.forEach { block ->
 				when (block) {
 					is Block.Text -> if (block.text.isNotBlank()) addLine(block.text, assistant = true)
-					is Block.Reasoning -> if (block.text.isNotBlank()) addLine("思考：${block.text}", assistant = true, dim = true)
+					is Block.Reasoning -> if (block.text.isNotBlank()) addReasoning(block.text)
 					is Block.Tool -> addLine("工具 ${block.name} · ${block.state}", assistant = true, dim = true)
 					is Block.Notice -> addLine(block.text, assistant = true, dim = true)
 					is Block.Compaction -> addLine("上下文已压缩（${block.count}）", assistant = true, dim = true)
@@ -133,6 +133,32 @@ class DshChatActivity : AppCompatActivity() {
 		}
 		if (running) addLine(getString(R.string.dsh_chat_running), assistant = true, dim = true)
 		scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+	}
+
+	/** Chain of thought: collapsed to one tap-able row so long turns stay readable. */
+	private fun addReasoning(reasoning: String) {
+		val body = reasoning
+		val label = TextView(this).apply {
+			this.text = getString(R.string.dsh_chat_thinking)
+			textSize = 13f
+			setTextColor(0xFF6B7280.toInt())
+			setPadding(20, 12, 20, 12)
+			background = android.graphics.drawable.GradientDrawable().apply {
+				cornerRadius = 28f
+				setColor(0xFFEDEFF3.toInt())
+			}
+			var expanded = false
+			setOnClickListener { v ->
+				expanded = !expanded
+				(v as TextView).text =
+					if (expanded) getString(R.string.dsh_chat_thinking_open) + "\n" + body
+					else getString(R.string.dsh_chat_thinking)
+			}
+		}
+		messages.addView(label, LinearLayout.LayoutParams(
+			LinearLayout.LayoutParams.WRAP_CONTENT,
+			LinearLayout.LayoutParams.WRAP_CONTENT,
+		).apply { topMargin = 6; gravity = Gravity.START })
 	}
 
 	private fun addLine(text: String, assistant: Boolean, dim: Boolean = false) {
