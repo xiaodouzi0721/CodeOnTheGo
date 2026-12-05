@@ -41,6 +41,15 @@
         </LinearLayout>
 
         <ImageButton
+            android:id="@+id/chat_speak"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_lock_silent_mode_off"
+            android:contentDescription="@string/dsh_chat_speak"
+            android:tint="#FFFFFFFF" />
+
+        <ImageButton
             android:id="@+id/chat_sessions"
             android:layout_width="48dp"
             android:layout_height="48dp"

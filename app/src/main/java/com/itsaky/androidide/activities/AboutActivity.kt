@@ -31,7 +31,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		binding.aboutVersion.text = BasicBuildInfo.formatVersion()
+		binding.aboutVersion?.text = BasicBuildInfo.formatVersion()
 		addUpstream(
 			R.drawable.avatar_adfa,
 			getString(R.string.about_upstream_cotg),
@@ -92,7 +92,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			setPadding(8, 0, 4, 0)
 		})
 
-		binding.aboutThanksContainer.addView(row, LinearLayout.LayoutParams(
+		binding.aboutThanksContainer?.addView(row, LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.MATCH_PARENT,
 			LinearLayout.LayoutParams.WRAP_CONTENT,
 		).apply { bottomMargin = 12 })

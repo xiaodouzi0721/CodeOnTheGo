@@ -31,12 +31,12 @@ class DshAutomationActivity : AppCompatActivity() {
 	@Inject lateinit var rules: RuleDao
 
 	private lateinit var list: LinearLayout
+	private lateinit var addButton: TextView
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(buildRoot())
-		val add = findViewById<TextView>(R.id.automation_add)
-		add.setOnClickListener { createRule() }
+		addButton.setOnClickListener { createRule() }
 		reload()
 	}
 
@@ -61,13 +61,13 @@ class DshAutomationActivity : AppCompatActivity() {
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 			setPadding(18, 18, 8, 18)
 		}, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-		header.addView(TextView(this).apply {
-			id = R.id.automation_add
+		addButton = TextView(this).apply {
 			text = getString(R.string.dsh_automation_add)
 			textSize = 14f
 			setTextColor(0xFF5AC8FA.toInt())
 			setPadding(8, 18, 18, 18)
-		})
+		}
+		header.addView(addButton)
 		root.addView(header)
 		root.addView(android.widget.ScrollView(this).apply {
 			addView(list)

@@ -42,6 +42,8 @@ class DshChatActivity : AppCompatActivity() {
 	private var sessionId: String? = null
 	private var observing: Job? = null
 	private var lastRendered: String = ""
+	/** Newest assistant prose, for the speak button. */
+	private var lastAssistantText: String? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -55,6 +57,7 @@ class DshChatActivity : AppCompatActivity() {
 			startActivity(android.content.Intent(this, DshSettingsActivity::class.java))
 		}
 		findViewById<android.widget.ImageButton>(R.id.chat_sessions).setOnClickListener { showSessions() }
+		findViewById<android.widget.ImageButton>(R.id.chat_speak).setOnClickListener { speakLast() }
 		findViewById<android.widget.ImageButton>(R.id.chat_new).setOnClickListener {
 			openSession(null)
 			lastRendered = ""
@@ -122,6 +125,20 @@ class DshChatActivity : AppCompatActivity() {
 		}
 	}
 
+	/** Speaks the newest assistant reply (Android TTS, Chinese by default). */
+	private fun speakLast() {
+		val text = lastAssistantText
+		if (text.isNullOrBlank()) {
+			addLine(getString(R.string.dsh_chat_nothing_to_speak), assistant = true, dim = true)
+			return
+		}
+		runCatching {
+			val tts = android.speech.tts.TextToSpeech(this) { }
+			tts.language = java.util.Locale.CHINA
+			tts.speak(text.take(4000), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "dsh-reply")
+		}.onFailure { addLine(getString(R.string.dsh_chat_tts_failed), assistant = true, dim = true) }
+	}
+
 	private fun submit() {
 		val text = input.text?.toString()?.trim().orEmpty()
 		val id = sessionId ?: return
@@ -142,6 +159,11 @@ class DshChatActivity : AppCompatActivity() {
 		if (stamp == lastRendered) return
 		lastRendered = stamp
 		messages.removeAllViews()
+		lastAssistantText = conversation.turns.asReversed().asSequence()
+			.flatMap { it.blocks.asReversed().asSequence() }
+			.filterIsInstance<Block.Text>()
+			.map { it.text }
+			.firstOrNull { it.isNotBlank() }
 		if (conversation.turns.isEmpty()) {
 			addLine(getString(R.string.dsh_chat_empty), assistant = true)
 			return

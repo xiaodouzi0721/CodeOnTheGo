@@ -1156,4 +1156,7 @@
 <string name="dsh_automation_name">规则名称</string>
 <string name="dsh_automation_time_hint">时间 HH:mm</string>
 <string name="dsh_automation_prompt">让 AI 做什么</string>
+<string name="dsh_chat_speak">朗读回复</string>
+<string name="dsh_chat_nothing_to_speak">还没有可以朗读的回复</string>
+<string name="dsh_chat_tts_failed">语音朗读不可用（系统缺少 TTS 引擎）</string>
 </resources>
