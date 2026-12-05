@@ -29,6 +29,12 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 	private val root: File
 		get() = File(android.os.Environment.getExternalStorageDirectory(), "CodeOnTheGoProjects")
 
+	/** All-files access, the same requirement FileTools has for shared storage. */
+	private fun hasAllFilesAccess(): Boolean =
+		android.os.Environment.isExternalStorageManager() ||
+			context.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
+			android.content.pm.PackageManager.PERMISSION_GRANTED
+
 	/** Resolves [path] inside [root]; throws when it would leave it. */
 	private fun resolve(path: String): File {
 		val f = (if (path.startsWith("/")) File(path) else File(root, path)).canonicalFile
@@ -46,6 +52,9 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
 				val base = root
+				if (!hasAllFilesAccess())
+					return@withContext ToolResult.error("permission_missing",
+						"All files access is not granted, so the projects folder is invisible. Ask the user to enable it in Settings → Apps → DSH Studio → Special app access → All files access.")
 				if (!base.isDirectory) return@withContext ToolResult.text("No projects folder yet (${base.path}). Create a project in the IDE first.")
 				val rows = base.listFiles()?.filter { it.isDirectory }?.sortedBy { -it.lastModified() } ?: emptyList()
 				if (rows.isEmpty()) return@withContext ToolResult.text("The projects folder (${base.path}) is empty.")
