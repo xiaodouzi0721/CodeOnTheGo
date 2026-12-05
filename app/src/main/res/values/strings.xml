@@ -1173,4 +1173,10 @@
 <string name="dsh_chat_hint_official">发消息或按住说话</string>
 <string name="dsh_chat_deep_think">深度思考</string>
 <string name="dsh_chat_web_search">智能搜索</string>
+<string name="dsh_account_title">DeepSeek 账号</string>
+<string name="dsh_account_sign_in">登录 DeepSeek</string>
+<string name="dsh_account_sign_out">退出登录</string>
+<string name="dsh_account_hint">点此在浏览器里登录，登录后可用账号额度（也可继续用 API Key）</string>
+<string name="dsh_account_signed_in_as">已登录：%1$s</string>
+<string name="dsh_account_profile">账号</string>
 </resources>

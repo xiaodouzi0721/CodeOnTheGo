@@ -53,6 +53,9 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_automation_title), getString(R.string.dsh_automation_empty)) {
 			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
 		}
+		row(getString(R.string.dsh_account_title), getString(R.string.dsh_account_hint)) {
+			startActivity(android.content.Intent(this, DshAccountActivity::class.java))
+		}
 		row(getString(R.string.dsh_extensions_title), getString(R.string.dsh_extensions_empty)) {
 			startActivity(android.content.Intent(this, DshExtensionsActivity::class.java))
 		}

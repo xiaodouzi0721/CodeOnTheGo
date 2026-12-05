@@ -438,6 +438,12 @@
             android:theme="@style/Theme.Dsh.Chat" />
 
         <activity
+            android:name="io.github.jackwener.dsh.ui.DshAccountActivity"
+            android:exported="false"
+            android:label="@string/dsh_account_title"
+            android:theme="@style/Theme.Dsh.Chat" />
+
+        <activity
             android:name="io.github.jackwener.dsh.ui.DshExtensionsActivity"
             android:exported="false"
             android:label="@string/dsh_extensions_title"
