@@ -118,7 +118,7 @@ data class Settings(
     /** When the app turned 兼容模式 on by itself (epoch ms; 0 = it has not). */
     val engineJitlessAutoAt: Long = 0,
     /** 引擎常驻 (#52): the engine stays up (foreground service) instead of stopping when idle. Off by default. */
-    val engineKeepAlive: Boolean = false,
+    val engineKeepAlive: Boolean = true,
     /** A plugin ran a background session (heartbeat, bot) at some point: 设置 → 扩展 may suggest [engineKeepAlive]. */
     val pluginBackgroundSeen: Boolean = false,
 ) {
@@ -231,7 +231,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         titleProvider = this[K.titleProvider],
         titleModel = this[K.titleModel],
         titleEffort = this[K.titleEffort],
-        engineKeepAlive = this[K.engineKeepAlive] ?: false,
+        engineKeepAlive = this[K.engineKeepAlive] ?: true,
         engineNodeOptions = this[K.engineNodeOptions] ?: "",
         engineJitless = this[K.engineJitless],
         engineJitlessAutoAt = this[K.engineJitlessAutoAt] ?: 0,
