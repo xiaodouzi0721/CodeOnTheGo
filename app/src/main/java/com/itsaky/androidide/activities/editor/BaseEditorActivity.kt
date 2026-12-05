@@ -865,7 +865,7 @@ abstract class BaseEditorActivity :
 		runCatching {
 			binding.fabAi.setOnClickListener {
 				startActivity(
-					android.content.Intent(this, io.github.jackwener.dsh.ui.DshChatActivity::class.java)
+					android.content.Intent(this, io.github.jackwener.dsh.ui.DshChatPopupActivity::class.java)
 				)
 			}
 		}.onFailure { android.util.Log.w("DSHStudio", "AI fab not wired", it) }

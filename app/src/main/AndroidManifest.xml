@@ -438,6 +438,13 @@
             android:theme="@style/Theme.Dsh.Chat" />
 
         <activity
+            android:name="io.github.jackwener.dsh.ui.DshChatPopupActivity"
+            android:exported="false"
+            android:label="@string/dsh_chat_title"
+            android:theme="@style/Theme.Dsh.Chat.Popup"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name="io.github.jackwener.dsh.ui.DshSettingsActivity"
             android:exported="false"
             android:label="@string/dsh_settings_title"

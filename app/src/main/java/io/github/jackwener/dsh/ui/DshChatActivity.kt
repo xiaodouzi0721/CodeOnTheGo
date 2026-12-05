@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.firstOrNull
  * because the Compose UI of DSH needs a Compose generation this build cannot compile against.
  */
 @AndroidEntryPoint
-class DshChatActivity : AppCompatActivity() {
+open class DshChatActivity : AppCompatActivity() {
 
 	@Inject lateinit var sessions: SessionStore
 	@Inject lateinit var secrets: SecretStore
