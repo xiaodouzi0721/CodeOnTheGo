@@ -50,7 +50,12 @@ class DshChatActivity : AppCompatActivity() {
 		input = findViewById(R.id.chat_input)
 		send = findViewById(R.id.chat_send)
 		send.setOnClickListener { submit() }
-		findViewById<Button>(R.id.chat_settings).setOnClickListener { showSettings() }
+		findViewById<android.widget.ImageButton>(R.id.chat_settings).setOnClickListener { showSettings() }
+		findViewById<android.widget.ImageButton>(R.id.chat_new).setOnClickListener {
+			openSession(null)
+			lastRendered = ""
+			messages.removeAllViews()
+		}
 		openSession(savedInstanceState?.getString(KEY_SESSION))
 	}
 
@@ -131,25 +136,49 @@ class DshChatActivity : AppCompatActivity() {
 	}
 
 	private fun addLine(text: String, assistant: Boolean, dim: Boolean = false) {
-		val view = TextView(this).apply {
-			this.text = text
-			textSize = 15f
-			setPadding(28, 20, 28, 20)
-			setTextColor(if (dim) 0xFF666666.toInt() else if (assistant) 0xFF1B2A41.toInt() else 0xFFFFFFFF.toInt())
-			background = android.graphics.drawable.GradientDrawable().apply {
-				cornerRadius = 24f
-				setColor(if (assistant) 0xFFFFFFFF.toInt() else 0xFF2D6CDF.toInt())
+		val bubble = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+		// split fenced code blocks out of the prose: they read better in a fixed-width block
+		val fence = "```"
+		val parts = text.split(fence)
+		parts.forEachIndexed { index, part ->
+			if (part.isBlank()) return@forEachIndexed
+			val isCode = index % 2 == 1
+			val view = TextView(this).apply {
+				this.text = if (isCode) part.trim('\n') else part.trim()
+				textSize = if (isCode) 13f else 15f
+				setTextIsSelectable(true)
+				setPadding(24, if (isCode) 16 else 14, 24, if (isCode) 16 else 14)
+				if (isCode) {
+					setTextColor(0xFF1B2A41.toInt())
+					typeface = Typeface.MONOSPACE
+					background = android.graphics.drawable.GradientDrawable().apply {
+						cornerRadius = 16f
+						setColor(0xFFE8EBF0.toInt())
+					}
+				} else {
+					setTextColor(if (dim) 0xFF6B7280.toInt() else if (assistant) 0xFF1B2A41.toInt() else 0xFFFFFFFF.toInt())
+					if (dim) typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+					background = android.graphics.drawable.GradientDrawable().apply {
+						cornerRadius = 40f
+						setColor(if (assistant) 0xFFFFFFFF.toInt() else 0xFF2D6CDF.toInt())
+					}
+				}
 			}
-			if (dim) setTypeface(typeface, Typeface.ITALIC)
+			bubble.addView(view, LinearLayout.LayoutParams(
+				LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+			).apply { topMargin = if (index == 0) 0 else 6 })
 		}
+		if (bubble.childCount == 0) return
 		val params = LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.WRAP_CONTENT,
 			LinearLayout.LayoutParams.WRAP_CONTENT,
 		).apply {
-			topMargin = 10
+			topMargin = 8
 			gravity = if (assistant) Gravity.START else Gravity.END
+			// never wider than the list: long prose wraps instead of running off screen
+			width = (resources.displayMetrics.widthPixels * 0.86f).toInt()
 		}
-		messages.addView(view, params)
+		messages.addView(bubble, params)
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {

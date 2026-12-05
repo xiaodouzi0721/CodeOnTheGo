@@ -3,33 +3,48 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FFF5F5F5">
+    android:background="#FFF3F4F6">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="#FF1B2A41">
+        android:background="#FF1B2A41"
+        android:elevation="4dp">
 
         <TextView
             android:id="@+id/chat_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:padding="16dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="16dp"
             android:text="@string/dsh_chat_title"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="#FFFFFFFF" />
 
-        <Button
+        <ImageButton
+            android:id="@+id/chat_new"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/dsw_new_chat_outline"
+            android:contentDescription="@string/dsh_chat_new"
+            android:tint="#FFFFFFFF" />
+
+        <ImageButton
             android:id="@+id/chat_settings"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/dsh_chat_settings"
-            android:textColor="#FFFFFFFF" />
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/dsw_api_outline"
+            android:contentDescription="@string/dsh_chat_settings"
+            android:tint="#FFFFFFFF" />
     </LinearLayout>
 
     <ScrollView
@@ -37,22 +52,28 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
         <LinearLayout
             android:id="@+id/chat_messages"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="12dp" />
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp" />
     </ScrollView>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="8dp"
-        android:background="#FFFFFFFF">
+        android:gravity="bottom"
+        android:padding="10dp"
+        android:background="#FFFFFFFF"
+        android:elevation="8dp">
 
         <EditText
             android:id="@+id/chat_input"
@@ -61,13 +82,21 @@
             android:layout_weight="1"
             android:hint="@string/dsh_chat_hint"
             android:inputType="textMultiLine"
-            android:maxLines="4"
-            android:minHeight="48dp" />
+            android:maxLines="5"
+            android:minHeight="48dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:background="@drawable/bg_chat_input" />
 
         <Button
             android:id="@+id/chat_send"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/dsh_chat_send" />
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:minWidth="72dp"
+            android:text="@string/dsh_chat_send"
+            android:textColor="#FFFFFFFF"
+            android:background="@drawable/bg_chat_send"
+            android:stateListAnimator="@null" />
     </LinearLayout>
 </LinearLayout>
