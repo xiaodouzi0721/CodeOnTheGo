@@ -10,7 +10,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.itsaky.androidide.R
-import dagger.hilt.android.AndroidEntryPoint
 import io.github.jackwener.dsh.core.session.Block
 import io.github.jackwener.dsh.core.session.Conversation
 import io.github.jackwener.dsh.core.session.Projector
@@ -25,10 +24,20 @@ import javax.inject.Inject
  * editor keeps its state and the keyboard behaves. Shares the session store with the full screen,
  * so both show the same conversation.
  */
-@AndroidEntryPoint
 class DshChatSheet : BottomSheetDialogFragment() {
 
-	@Inject lateinit var sessions: SessionStore
+	private val sessions: SessionStore by lazy {
+		dagger.hilt.android.EntryPointAccessors.fromApplication(
+			requireContext().applicationContext,
+			DshEntryPoint::class.java,
+		).sessions()
+	}
+
+	@dagger.hilt.EntryPoint
+	@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+	interface DshEntryPoint {
+		fun sessions(): SessionStore
+	}
 
 	private var sessionId: String? = null
 	private var observing: Job? = null
