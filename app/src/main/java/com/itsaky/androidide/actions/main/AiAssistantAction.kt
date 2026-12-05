@@ -25,7 +25,7 @@ class AiAssistantAction(context: Context) : ActionItem {
 	override var label: String = context.getString(R.string.dsh_ai_assistant)
 	override var visible: Boolean = true
 	override var enabled: Boolean = true
-	override var icon: Drawable? = ContextCompat.getDrawable(context, R.drawable.cogo_brand_mark)
+	override var icon: Drawable? = ContextCompat.getDrawable(context, R.drawable.dsw_sparkle)
 	override var requiresUIThread: Boolean = true
 	override var location: ActionItem.Location = ActionItem.Location.MAIN_SCREEN
 	/** Before the project actions: the assistant is the first thing to try in this build. */

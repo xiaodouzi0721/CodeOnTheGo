@@ -1114,4 +1114,10 @@
 <string name="dsh_chat_send">发送</string>
 <string name="dsh_chat_empty">可以直接用中文提问。引擎在本地运行，需要先在设置里填好 DeepSeek 账号或 API Key。</string>
 <string name="dsh_chat_running">AI 正在处理…</string>
+<string name="dsh_chat_settings">设置</string>
+<string name="dsh_chat_key_title">DeepSeek API Key</string>
+<string name="dsh_chat_key_hint">sk-…（在 platform.deepseek.com 获取）</string>
+<string name="dsh_chat_key_save">保存</string>
+<string name="dsh_chat_key_cancel">取消</string>
+<string name="dsh_chat_key_saved">已保存，引擎重启中…</string>
 </resources>

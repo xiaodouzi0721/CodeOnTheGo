@@ -15,6 +15,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.jackwener.dsh.core.session.Block
 import io.github.jackwener.dsh.core.session.Conversation
 import io.github.jackwener.dsh.core.session.Projector
+import io.github.jackwener.dsh.core.data.SecretStore
+import io.github.jackwener.dsh.core.engine.EngineManager
 import io.github.jackwener.dsh.core.session.SessionStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -29,6 +31,8 @@ import javax.inject.Inject
 class DshChatActivity : AppCompatActivity() {
 
 	@Inject lateinit var sessions: SessionStore
+	@Inject lateinit var secrets: SecretStore
+	@Inject lateinit var engine: EngineManager
 
 	private lateinit var messages: LinearLayout
 	private lateinit var scroll: ScrollView
@@ -46,6 +50,7 @@ class DshChatActivity : AppCompatActivity() {
 		input = findViewById(R.id.chat_input)
 		send = findViewById(R.id.chat_send)
 		send.setOnClickListener { submit() }
+		findViewById<Button>(R.id.chat_settings).setOnClickListener { showSettings() }
 		openSession(savedInstanceState?.getString(KEY_SESSION))
 	}
 
@@ -59,6 +64,29 @@ class DshChatActivity : AppCompatActivity() {
 				render(conversation, live.running)
 			}
 		}
+	}
+
+	/** API key entry: the engine reads the key when it starts, so saving restarts it. */
+	private fun showSettings() {
+		val field = EditText(this).apply {
+			hint = getString(R.string.dsh_chat_key_hint)
+			setText(secrets.read().orEmpty())
+			setSingleLine()
+		}
+		androidx.appcompat.app.AlertDialog.Builder(this)
+			.setTitle(R.string.dsh_chat_key_title)
+			.setView(field)
+			.setPositiveButton(R.string.dsh_chat_key_save) { _, _ ->
+				val key = field.text?.toString()?.trim().orEmpty()
+				if (key.isEmpty()) secrets.clear() else secrets.write(key)
+				lifecycleScope.launch {
+					runCatching { engine.stop() }
+					runCatching { engine.keepAlive() }
+				}
+				addLine(getString(R.string.dsh_chat_key_saved), assistant = true, dim = true)
+			}
+			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+			.show()
 	}
 
 	private fun submit() {
