@@ -47,6 +47,12 @@ class DshChatSheet : BottomSheetDialogFragment() {
 	private lateinit var greeting: View
 	private var lastRendered: String = ""
 
+	override fun onStart() {
+		super.onStart()
+		// keep the composer above the keyboard inside the sheet
+		dialog?.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+	}
+
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
 		inflater.inflate(R.layout.activity_dsh_chat, container, false)
 
