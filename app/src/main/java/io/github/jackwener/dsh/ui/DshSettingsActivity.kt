@@ -25,6 +25,7 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	@Inject lateinit var secrets: SecretStore
 	@Inject lateinit var engine: EngineManager
+	@Inject lateinit var settings: SettingsRepository
 
 	private lateinit var list: LinearLayout
 
@@ -53,7 +54,19 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_automation_title), getString(R.string.dsh_automation_empty)) {
 			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
 		}
-		row(getString(R.string.dsh_settings_model), currentModelLabel()) { showModelPicker() }
+		val modelRow = row(getString(R.string.dsh_settings_model), "") { showModelPicker() }
+		lifecycleScope.launch {
+			val label = runCatching {
+				val st = settings.current()
+				val catalog = engine.catalog(st)
+				val provider = catalog.providers.firstOrNull { it.id == st.provider } ?: catalog.providers.firstOrNull()
+				val model = provider?.models?.firstOrNull { it.id == st.model } ?: provider?.models?.firstOrNull()
+				listOfNotNull(provider?.label, model?.name ?: model?.id ?: st.model.takeIf { it.isNotBlank() })
+					.ifEmpty { listOf("DeepSeek") }
+					.joinToString(" · ")
+			}.getOrDefault("")
+			(modelRow.getChildAt(1) as? TextView)?.text = label
+		}
 		row(getString(R.string.dsh_account_title), getString(R.string.dsh_account_hint)) {
 			startActivity(android.content.Intent(this, DshAccountActivity::class.java))
 		}
@@ -67,7 +80,7 @@ class DshSettingsActivity : AppCompatActivity() {
 	}
 
 	/** One tappable settings row: title, optional detail, chevron when it opens something. */
-	private fun row(title: String, detail: String?, onClick: (() -> Unit)?) {
+	private fun row(title: String, detail: String?, onClick: (() -> Unit)?): LinearLayout {
 		val box = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
 			setPadding(18, 16, 18, 16)
@@ -93,6 +106,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		list.addView(box, LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
 		).apply { bottomMargin = 12 })
+		return box
 	}
 
 	/** Opens the release page: the APK ships from there, so that is the canonical update source. */
@@ -104,14 +118,6 @@ class DshSettingsActivity : AppCompatActivity() {
 			)
 		)
 	}
-
-	private fun currentModelLabel(): String = runCatching {
-		val st = settings.current()
-		val catalog = engine.catalog(st)
-		val provider = catalog.providers.firstOrNull { it.id == st.provider } ?: catalog.providers.firstOrNull()
-		val model = provider?.models?.firstOrNull { it.id == st.model } ?: provider?.models?.firstOrNull()
-		listOfNotNull(provider?.label, model?.name ?: model?.id ?: st.model.takeIf { it.isNotBlank() }).joinToString(" · ")
-	}.getOrDefault("")
 
 	/** Model picker: every route the engine reports, flat. */
 	private fun showModelPicker() {
