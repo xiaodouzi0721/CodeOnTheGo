@@ -1169,4 +1169,8 @@
 <string name="dsh_extensions_local">本地包</string>
 <string name="dsh_extensions_on">已启用</string>
 <string name="dsh_extensions_off">已停用</string>
+<string name="dsh_chat_greeting">嗨！今天想写点什么？</string>
+<string name="dsh_chat_hint_official">发消息或按住说话</string>
+<string name="dsh_chat_deep_think">深度思考</string>
+<string name="dsh_chat_web_search">智能搜索</string>
 </resources>

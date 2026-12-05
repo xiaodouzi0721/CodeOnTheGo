@@ -1,15 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DSH Studio mark, minimal: a navy disc and a single four-point spark. -->
+<!-- DSH Studio: an indigo disc with a diagonal gradient, a soft top-left highlight, and a
+     four-point spark with a bright core. Deliberately nothing else. -->
 <vector
     android:height="108dp"
     android:width="108dp"
     android:viewportHeight="108"
     android:viewportWidth="108"
     xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <path android:pathData="M54,3 A51,51 0 1,1 53.99,3 Z">
+    <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+      <gradient
+          android:startX="18"
+          android:startY="12"
+          android:endX="92"
+          android:endY="96"
+          android:type="linear">
+        <item android:offset="0" android:color="#FF6E8BFF" />
+        <item android:offset="0.55" android:color="#FF4D6BFE" />
+        <item android:offset="1" android:color="#FF3448C0" />
+      </gradient>
+    </aapt:attr>
+  </path>
+
+  <!-- highlight arc, top-left -->
   <path
-      android:fillColor="#0B1F3A"
-      android:pathData="M54,4 A50,50 0 1,1 53.99,4 Z" />
+      android:pathData="M20,30 A46,46 0 0 1 54,8"
+      android:strokeColor="#40FFFFFF"
+      android:strokeWidth="7"
+      android:strokeLineCap="round" />
+
+  <!-- spark -->
   <path
-      android:fillColor="#FFFFFF"
-      android:pathData="M54,22 C56,44 58,48 80,54 C58,60 56,64 54,86 C52,64 50,60 28,54 C50,48 52,44 54,22 Z" />
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M54,22 C56.4,44 59,47.6 81,54 C59,60.4 56.4,64 54,86 C51.6,64 49,60.4 27,54 C49,47.6 51.6,44 54,22 Z" />
+  <path
+      android:fillColor="#BFCBFF"
+      android:pathData="M54,40 C55,49 55.6,51 65,54 C55.6,57 55,59 54,68 C53,59 52.4,57 43,54 C52.4,51 53,49 54,40 Z" />
 </vector>

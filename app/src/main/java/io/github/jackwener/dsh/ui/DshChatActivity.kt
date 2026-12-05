@@ -44,11 +44,23 @@ open class DshChatActivity : AppCompatActivity() {
 	private var lastRendered: String = ""
 	/** Newest assistant prose, for the speak button. */
 	private var lastAssistantText: String? = null
+	private lateinit var greeting: android.view.View
+	private var deepThink = false
+	private var webSearch = false
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.activity_dsh_chat)
 		messages = findViewById(R.id.chat_messages)
+		greeting = findViewById(R.id.chat_greeting)
+		findViewById<android.widget.TextView>(R.id.chat_deep_think).setOnClickListener {
+			deepThink = !deepThink
+			(it as android.widget.TextView).alpha = if (deepThink) 1f else 0.45f
+		}
+		findViewById<android.widget.TextView>(R.id.chat_web_search).setOnClickListener {
+			webSearch = !webSearch
+			(it as android.widget.TextView).alpha = if (webSearch) 1f else 0.45f
+		}
 		scroll = findViewById(R.id.chat_scroll)
 		input = findViewById(R.id.chat_input)
 		send = findViewById(R.id.chat_send)
@@ -164,6 +176,7 @@ open class DshChatActivity : AppCompatActivity() {
 			.filterIsInstance<Block.Text>()
 			.map { it.text }
 			.firstOrNull { it.isNotBlank() }
+		greeting.visibility = if (conversation.turns.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
 		if (conversation.turns.isEmpty()) {
 			addLine(getString(R.string.dsh_chat_empty), assistant = true)
 			return
