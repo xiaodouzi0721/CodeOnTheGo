@@ -432,7 +432,7 @@
     
 
         <activity
-            android:name="io.github.jackwener.dsh.io.github.jackwener.dsh.MainActivity"
+            android:name="io.github.jackwener.dsh.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Dsh.Splash"
@@ -442,7 +442,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- App shortcuts (#82): 新会话 / 语音任务 / 发送当前屏幕, through .feature.quick.ShortcutActivity. -->
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- Account sign-in completion page (engine loopback) opened in a browser (用浏览器登录's
                  Custom Tab, or the copied sign-in link) returns here; singleTask clears a Custom Tab on
                  top of this task. The in-app sign-in screen intercepts the link itself. -->
@@ -486,45 +485,10 @@
 
         <!-- App shortcut trampoline: no window, a task of its own (static shortcuts start with CLEAR_TASK).
              Exported: some system pickers of app shortcuts start the intent themselves. -->
-        <activity
-            android:name="io.github.jackwener.dsh.io.github.jackwener.dsh.feature.quick.ShortcutActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:taskAffinity="io.github.jackwener.dsh.shortcut"
-            android:theme="@android:style/Theme.NoDisplay" />
-
-        <activity
-            android:name="io.github.jackwener.dsh.io.github.jackwener.dsh.feature.quick.QuickActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
-            android:taskAffinity="io.github.jackwener.dsh.quick"
-            android:theme="@style/Theme.Dsh.Quick"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="io.github.jackwener.dsh.RUN_TASK" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
 
         <!-- Notification trampoline for automations Android refused to start in the background. -->
         <activity
-            android:name="io.github.jackwener.dsh.io.github.jackwener.dsh.feature.deferred.DeferredRunActivity"
+            android:name="io.github.jackwener.dsh.feature.deferred.DeferredRunActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
@@ -581,25 +545,6 @@
             android:label="@string/app_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
-        </service>
-
-        <service
-            android:name="io.github.jackwener.dsh.service.DshVoiceInteractionService"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_VOICE_INTERACTION">
-            <intent-filter><action android:name="android.service.voice.VoiceInteractionService" /></intent-filter>
-            <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction" />
-        </service>
-        <service
-            android:name="io.github.jackwener.dsh.service.DshVoiceSessionService"
-            android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION" />
-        <service
-            android:name="io.github.jackwener.dsh.service.DshRecognitionService"
-            android:exported="true"
-            android:label="@string/app_name">
-            <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>
         </service>
 
         <service
