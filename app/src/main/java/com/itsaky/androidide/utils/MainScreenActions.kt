@@ -29,8 +29,6 @@ object MainScreenActions {
         registry.registerAction(DeleteProjectAction(context))
         registry.registerAction(OpenTerminalAction(context))
         registry.registerAction(PreferencesAction(context))
-        registry.registerAction(DonateAction(context))
-        registry.registerAction(DocsAction(context))
     }
 
     @JvmStatic

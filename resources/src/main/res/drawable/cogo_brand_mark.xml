@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DSH Studio mark: a deep-navy rounded tile carrying a code chevron pair and a four-point
-     spark; the spark reads as "AI" without spelling it out, the chevrons keep the IDE lineage. -->
+<!-- DSH Studio mark, third pass: a circular navy field with a soft rim light, a four-point
+     spark (the assistant) and a code caret pair it sits between. Round so it reads well at any
+     launcher mask. -->
 <vector
     android:height="108dp"
     android:width="108dp"
@@ -8,35 +9,37 @@
     android:viewportWidth="108"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-  <!-- tile -->
+  <!-- circular field -->
   <path
-      android:fillColor="#0B1F3A"
-      android:pathData="M26,3 h56 a23,23 0 0 1 23,23 v56 a23,23 0 0 1 -23,23 h-56 a23,23 0 0 1 -23,-23 v-56 a23,23 0 0 1 23,-23 z" />
+      android:fillColor="#0A1A33"
+      android:pathData="M54,3 A51,51 0 1,1 53.99,3 Z" />
 
-  <!-- top-left sheen -->
+  <!-- rim light: top arc -->
   <path
-      android:fillColor="#173B6B"
-      android:pathData="M26,3 h56 a23,23 0 0 1 23,23 v14 h-102 v-14 a23,23 0 0 1 23,-23 z" />
+      android:pathData="M17,27 A48,48 0 0 1 91,27"
+      android:strokeColor="#2B5C9E"
+      android:strokeWidth="3"
+      android:strokeLineCap="round" />
 
-  <!-- code chevrons -->
+  <!-- code carets -->
   <path
-      android:pathData="M40,35 L23,54 L40,73"
+      android:pathData="M42,37 L24,54 L42,71"
       android:strokeColor="#FFFFFF"
-      android:strokeWidth="6"
+      android:strokeWidth="5.5"
       android:strokeLineCap="round"
       android:strokeLineJoin="round" />
   <path
-      android:pathData="M68,35 L85,54 L68,73"
+      android:pathData="M66,37 L84,54 L66,71"
       android:strokeColor="#FFFFFF"
-      android:strokeWidth="6"
+      android:strokeWidth="5.5"
       android:strokeLineCap="round"
       android:strokeLineJoin="round" />
 
-  <!-- spark: the assistant sitting between the chevrons -->
+  <!-- spark with a bright core -->
   <path
       android:fillColor="#5AC8FA"
-      android:pathData="M54,24 C56.5,44 57.5,47 77,54 C57.5,61 56.5,64 54,84 C51.5,64 50.5,61 31,54 C50.5,47 51.5,44 54,24 Z" />
+      android:pathData="M54,20 C56,42 57,45 79,54 C57,63 56,66 54,88 C52,66 51,63 29,54 C51,45 52,42 54,20 Z" />
   <path
-      android:fillColor="#BDEBFF"
-      android:pathData="M54,38 C55,48 55.5,50 65,54 C55.5,58 55,60 54,70 C53,60 52.5,58 43,54 C52.5,50 53,48 54,38 Z" />
+      android:fillColor="#E8F7FF"
+      android:pathData="M54,36 C55,48 55.5,50.5 67,54 C55.5,57.5 55,60 54,72 C53,60 52.5,57.5 41,54 C52.5,50.5 53,48 54,36 Z" />
 </vector>

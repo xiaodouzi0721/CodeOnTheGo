@@ -1,256 +1,100 @@
-/*
- *  This file is part of AndroidIDE.
- *
- *  AndroidIDE is free software: you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation, either version 3 of the License, or
- *  (at your option) any later version.
- *
- *  AndroidIDE is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
- */
 package com.itsaky.androidide.activities
 
-import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.text.SpannableStringBuilder
-import android.text.style.ForegroundColorSpan
+import android.view.Gravity
 import android.view.View
-import androidx.annotation.ColorInt
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.Insets
-import androidx.core.view.updatePaddingRelative
-import com.itsaky.androidide.BuildConfig
-import com.itsaky.androidide.FeedbackButtonManager
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.itsaky.androidide.R
-import com.itsaky.androidide.adapters.SimpleIconTitleDescriptionAdapter
 import com.itsaky.androidide.app.EdgeToEdgeIDEActivity
-import com.itsaky.androidide.app.configuration.IDEBuildConfigProvider
-import com.itsaky.androidide.buildinfo.BuildInfo
 import com.itsaky.androidide.databinding.ActivityAboutBinding
-import com.itsaky.androidide.models.IconTitleDescriptionItem
-import com.itsaky.androidide.models.SimpleIconTitleDescriptionItem
 import com.itsaky.androidide.utils.BasicBuildInfo
-import com.itsaky.androidide.utils.BuildInfoUtils
-import com.itsaky.androidide.utils.UrlManager
-import com.itsaky.androidide.utils.copyToClipboard
-import com.itsaky.androidide.utils.dpToPx
-import com.itsaky.androidide.utils.flashSuccess
-import com.itsaky.androidide.utils.resolveAttr
 
+/**
+ * About screen. This build is a merge of two open-source projects, so the page leads with what it
+ * is and then credits both upstreams with their avatars and links -- no old developer identities
+ * from either fork.
+ */
 class AboutActivity : EdgeToEdgeIDEActivity() {
+
 	@Suppress("ktlint:standard:backing-property-naming")
 	private var _binding: ActivityAboutBinding? = null
 	private val binding: ActivityAboutBinding
-		get() =
-			checkNotNull(_binding) {
-				"Activity has been destroyed"
-			}
+		get() = checkNotNull(_binding) { "Activity has been destroyed" }
 
 	override fun bindLayout(): View {
 		_binding = ActivityAboutBinding.inflate(layoutInflater)
 		return _binding!!.root
 	}
 
-	private var feedbackButtonManager: FeedbackButtonManager? = null
-
-	companion object {
-		private var id = 0
-		private val ACTION_WEBSITE = id++
-		private val ACTION_EMAIL = id++
-		private val ACTION_TG_CHANNEL = id++
-		private val ACTION_GH_FORUM = id++
-		private val ACTION_YOUTUBE = id++
-		private val ACTION_BILIBILI = id++
-	}
-
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-
-		binding.apply {
-			setSupportActionBar(toolbar)
-			supportActionBar!!.setDisplayHomeAsUpEnabled(true)
-			supportActionBar!!.setTitle(R.string.about)
-			toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
-			feedbackButtonManager = FeedbackButtonManager(this@AboutActivity, fabFeedback.root)
-			feedbackButtonManager?.setupDraggableFab()
-
-			aboutHeader.apply {
-				ideVersion.text = createVersionText()
-				ideVersion.isClickable = true
-				ideVersion.isFocusable = true
-				ideVersion.setBackgroundResource(R.drawable.bg_ripple)
-				ideVersion.setOnClickListener {
-					this@AboutActivity.copyToClipboard(BuildInfoUtils.getBuildInfoHeader())
-					flashSuccess(R.string.copied)
-				}
-
-				supportButton.setOnClickListener {
-					UrlManager.openUrl(getString(R.string.github_sponsors_url), null, this@AboutActivity)
-				}
-			}
-
-			socials.apply {
-				sectionTitle.setText(R.string.title_socials)
-				sectionItems.adapter = AboutSocialItemsAdapter(createSocialItems(), ::handleActionClick)
-			}
-		}
-	}
-
-	override fun onApplySystemBarInsets(insets: Insets) {
-		binding.toolbar.apply {
-			setPaddingRelative(
-				paddingStart + insets.left,
-				paddingTop,
-				paddingEnd + insets.right,
-				paddingBottom,
-			)
-		}
-	}
-
-	private fun handleActionClick(action: SimpleIconTitleDescriptionItem) {
-		when (action.id) {
-			ACTION_WEBSITE -> UrlManager.openUrl(BuildInfo.PROJECT_SITE, null, this)
-			ACTION_EMAIL -> UrlManager.openUrl(getString(R.string.mail_to_adfa), null, this)
-			ACTION_GH_FORUM -> UrlManager.openUrl(getString(R.string.github_discussions_url), context = this)
-			ACTION_TG_CHANNEL -> UrlManager.openUrl(getString(R.string.telegram_channel_url), "org.telegram.messenger", this)
-			ACTION_YOUTUBE -> UrlManager.openUrl(getString(R.string.youtube_channel_url), context = this)
-			ACTION_BILIBILI -> UrlManager.openUrl(getString(R.string.bilibili_video_url), context = this)
-		}
-	}
-
-	private fun createSocialItems(): List<IconTitleDescriptionItem> =
-		// DSH: original developer contact links are intentionally removed.
-		emptyList()
-
-	private fun createSimpleIconTextItem(
-		context: Context,
-		id: Int,
-		@DrawableRes icon: Int,
-		@StringRes title: Int,
-		description: CharSequence,
-	): SimpleIconTitleDescriptionItem =
-		SimpleIconTitleDescriptionItem(
-			id,
-			ContextCompat.getDrawable(context, icon),
-			ContextCompat.getString(context, title),
-			description,
+		binding.aboutVersion.text = BasicBuildInfo.formatVersion()
+		addUpstream(
+			R.drawable.avatar_adfa,
+			getString(R.string.about_upstream_cotg),
+			getString(R.string.about_upstream_cotg_by),
+			"https://github.com/appdevforall/CodeOnTheGo",
 		)
-
-/**
-* Create the version name string that should be displayed to the user.
-*
-* Format of the version name string is :
-*
-* `v[version-name]-[variant] ([build-type]/[[UN]OFFICIAL])`
-*/
-	@Suppress("KDocUnresolvedReference")
-	private fun createVersionText(): CharSequence {
-		val builder = SpannableStringBuilder()
-		builder.append("v")
-		builder.append(BasicBuildInfo.formatVersion())
-		builder.append("-")
-		builder.append(IDEBuildConfigProvider.getInstance().cpuAbiName)
-		builder.append(" ")
-
-		val colorPositive = ContextCompat.getColor(this, R.color.color_success)
-		val colorNegative = ContextCompat.getColor(this, R.color.color_error)
-
-		appendBuildType(builder, colorPositive, colorNegative)
-
-		return builder
-	}
-
-	private fun appendBuildType(
-		builder: SpannableStringBuilder,
-		@ColorInt
-		colorPositive: Int,
-		@ColorInt
-		colorNegative: Int,
-	) {
-		@Suppress("KotlinConstantConditions")
-		var color =
-			if (BuildConfig.BUILD_TYPE != "release") {
-				colorNegative
-			} else {
-				colorPositive
-			}
-
-		builder.append("(")
-		appendForegroundSpan(builder, BuildConfig.BUILD_TYPE, color)
-
-		val isOfficialBuild = BuildInfoUtils.isOfficialBuild(this)
-
-		color =
-			if (isOfficialBuild) {
-				colorPositive
-			} else {
-				colorNegative
-			}
-
-		builder.append("/")
-		appendForegroundSpan(
-			builder,
-			BuildInfoUtils.getBuildType(this).lowercase(),
-			color,
-		)
-
-		builder.append(")")
-	}
-
-	private fun appendForegroundSpan(
-		builder: SpannableStringBuilder,
-		text: CharSequence,
-		color: Int,
-	) {
-		builder.append(
-			text,
-			ForegroundColorSpan(color),
-			SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE,
+		addUpstream(
+			R.drawable.avatar_jackwener,
+			getString(R.string.about_upstream_dsh),
+			getString(R.string.about_upstream_dsh_by),
+			"https://github.com/jackwener/DSH-Android",
 		)
 	}
 
-	override fun onResume() {
-		super.onResume()
-		feedbackButtonManager?.loadFabPosition()
-	}
-
-	override fun onDestroy() {
-		super.onDestroy()
-		_binding = null
-	}
-
-	class AboutSocialItemsAdapter(
-		items: List<IconTitleDescriptionItem>,
-		private val onClickListener: (SimpleIconTitleDescriptionItem) -> Unit,
-	) : SimpleIconTitleDescriptionAdapter(items) {
-		override fun onBindViewHolder(
-			holder: ViewHolder,
-			position: Int,
-		) {
-			super.onBindViewHolder(holder, position)
-			val binding = holder.binding
-			val item = getItem(position) as SimpleIconTitleDescriptionItem
-			val dp8 = binding.icon.context.dpToPx(8f)
-			binding.icon.updatePaddingRelative(dp8, dp8, dp8, dp8)
-			binding.title.setTextAppearance(R.style.TextAppearance_Material3_TitleSmall)
-
-			binding.description.setTextAppearance(R.style.TextAppearance_Material3_BodySmall)
-			binding.description.setTextColor(binding.description.context.resolveAttr(R.attr.colorPrimary))
-
-			binding.root.isClickable = true
-			binding.root.isFocusable = true
-			binding.root.setBackgroundResource(R.drawable.bg_ripple)
-			binding.root.setOnClickListener {
-				onClickListener(item)
-			}
+	private fun openUrl(url: String) {
+		runCatching {
+			startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
 		}
+	}
+
+	/** One credit row: round avatar, project name, author, and the repository it links to. */
+	private fun addUpstream(avatarRes: Int, title: String, subtitle: String, url: String) {
+		val row = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			setPadding(16, 14, 16, 14)
+			background = GradientDrawable().apply {
+				cornerRadius = 28f
+				setColor(0xFFFFFFFF.toInt())
+				setStroke(2, 0xFFE6E9EF.toInt())
+			}
+			setOnClickListener { openUrl(url) }
+		}
+		val avatar = ImageView(this).apply {
+			setImageResource(avatarRes)
+			contentDescription = title
+		}
+		row.addView(avatar, LinearLayout.LayoutParams(56, 56).apply { marginEnd = 16 })
+
+		val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+		texts.addView(TextView(this).apply {
+			text = title
+			textSize = 15f
+			setTextColor(0xFF0B1F3A.toInt())
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+		})
+		texts.addView(TextView(this).apply {
+			text = subtitle
+			textSize = 12.5f
+			setTextColor(0xFF6B7280.toInt())
+		})
+		row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+		row.addView(TextView(this).apply {
+			text = "›"
+			textSize = 22f
+			setTextColor(0xFF9CA3AF.toInt())
+			setPadding(8, 0, 4, 0)
+		})
+
+		binding.aboutThanksContainer.addView(row, LinearLayout.LayoutParams(
+			LinearLayout.LayoutParams.MATCH_PARENT,
+			LinearLayout.LayoutParams.WRAP_CONTENT,
+		).apply { bottomMargin = 12 })
 	}
 }

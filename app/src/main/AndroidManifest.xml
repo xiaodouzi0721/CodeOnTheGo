@@ -435,6 +435,7 @@
             android:name="io.github.jackwener.dsh.ui.DshChatActivity"
             android:exported="false"
             android:label="@string/dsh_chat_title"
+            android:theme="@style/Theme.Dsh.Chat"
             android:windowSoftInputMode="adjustResize" />
 
         <activity

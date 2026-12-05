@@ -1125,4 +1125,11 @@
 <string name="dsh_chat_thinking_open">💭 思考（点击收起）</string>
 <string name="dsh_chat_no_storage">读不到共享存储：请在系统设置里给 DSH Studio 开启「所有文件访问」，否则 AI 看不到项目。</string>
 <string name="dsh_chat_subtitle">本地 AI 引擎 · 可操作手机与项目</string>
+<string name="about_tagline">AI 与 IDE 融合的工作台：本地运行 DeepSeek Harness 引擎，同时是完整的 Android 开发环境。</string>
+<string name="about_thanks_title">感谢开源</string>
+<string name="about_upstream_cotg">Code on the Go / AndroidIDE</string>
+<string name="about_upstream_cotg_by">App Dev for All · Apache-2.0</string>
+<string name="about_upstream_dsh">DSH-Android</string>
+<string name="about_upstream_dsh_by">jackwener · DeepSeek Harness</string>
+<string name="about_licence">本应用由两个开源项目合并而成，遵循各自的许可证。AndroidIDE 组件基于 Apache License 2.0；DSH-Android 组件版权归其作者所有。应用名称、图标与界面整合部分为本项目新增。</string>
 </resources>
