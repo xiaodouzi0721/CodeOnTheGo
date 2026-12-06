@@ -69,7 +69,6 @@ open class DshChatActivity : AppCompatActivity() {
 			startActivity(Intent(this, DshSettingsActivity::class.java))
 		}
 		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
-		findViewById<TextView>(R.id.chat_reasoning).setOnClickListener { showModelMenu() }
 
 		// reopen the last conversation; a new one only when nothing is stored
 		val stored = savedInstanceState?.getString(KEY_SESSION)
@@ -131,7 +130,7 @@ open class DshChatActivity : AppCompatActivity() {
 			val process = turn.blocks.filter { it is Block.Reasoning || it is Block.Tool }
 			val texts = turn.blocks.filterIsInstance<Block.Text>()
 			val notices = turn.blocks.filter { it is Block.Notice || it is Block.Compaction }
-			if (process.isNotEmpty()) addProcessGroup(index, process, running && index == conversation.turns.lastIndex)
+			if (process.isNotEmpty()) addProcessBlocks(index, process, running && index == conversation.turns.lastIndex)
 			texts.forEach { if (it.text.isNotBlank()) addLine(it.text, assistant = true) }
 			notices.forEach { b ->
 				when (b) {
@@ -145,12 +144,86 @@ open class DshChatActivity : AppCompatActivity() {
 		scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
 	}
 
-	/** One collapsible block per turn for its thinking and tool rows, like the upstream turn header. */
-	private fun addProcessGroup(index: Int, blocks: List<Block>, live: Boolean) {
+	/** Thinking row, as upstream: icon + 思考 + first-line preview, tap to expand the full text. */
+	private fun addReasoningRow(text: String, live: Boolean) {
+		val preview = text.lineSequence().map { it.trim().trimStart('#', '*', '-', ' ') }
+			.firstOrNull { it.isNotBlank() }.orEmpty()
+		val body = TextView(this).apply {
+			this.text = text
+			textSize = 13f
+			setTextColor(0xFF6B7280.toInt())
+			setPadding((22 * resources.displayMetrics.density).toInt(), 4, 8, 6)
+			setLineSpacing(0f, 1.15f)
+			visibility = View.GONE
+		}
+		val row = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			minimumHeight = (32 * resources.displayMetrics.density).toInt()
+			setPadding(2, 0, 2, 0)
+			setOnClickListener { body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+		}
+		row.addView(TextView(this).apply { this.text = "💭"; textSize = 12f; setPadding(0, 0, 6, 0) })
+		row.addView(TextView(this).apply {
+			this.text = getString(R.string.dsh_think)
+			textSize = 13f
+			setTextColor(0xFF8A9099.toInt())
+		})
+		if (preview.isNotBlank()) row.addView(TextView(this).apply {
+			this.text = "  · " + preview
+			textSize = 13f
+			setTextColor(0xFF9AA1AA.toInt())
+			maxLines = 1
+			ellipsize = android.text.TextUtils.TruncateAt.END
+		}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+		messages.addView(row)
+		messages.addView(body)
+	}
+
+	/** Tool row, as upstream: icon + tool title + summary, tap to expand. */
+	private fun addToolRow(name: String, state: ToolState) {
+		val mark = when (state) {
+			ToolState.Running -> "…"
+			ToolState.Done -> "✓"
+			ToolState.Error -> "✕"
+			else -> "·"
+		}
+		val row = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			minimumHeight = (32 * resources.displayMetrics.density).toInt()
+			setPadding(2, 0, 2, 0)
+		}
+		row.addView(TextView(this).apply { this.text = "🔧"; textSize = 12f; setPadding(0, 0, 6, 0) })
+		row.addView(TextView(this).apply {
+			this.text = name
+			textSize = 13f
+			setTextColor(0xFF8A9099.toInt())
+		})
+		row.addView(TextView(this).apply {
+			this.text = "  · " + mark
+			textSize = 13f
+			setTextColor(0xFF9AA1AA.toInt())
+		})
+		messages.addView(row)
+	}
+
+	/** Tool calls collapse into a group only from two up, as upstream does. */
+	private fun addProcessBlocks(index: Int, blocks: List<Block>, live: Boolean) {
+		val tools = blocks.filterIsInstance<Block.Tool>()
+		if (tools.size < 2) {
+			blocks.forEach { b ->
+				when (b) {
+					is Block.Reasoning -> if (b.text.isNotBlank()) addReasoningRow(b.text, live)
+					is Block.Tool -> addToolRow(b.name, b.state)
+					else -> Unit
+				}
+			}
+			return
+		}
 		val body = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
 			visibility = View.GONE
-			setPadding(0, 2, 0, 2)
 		}
 		blocks.forEach { b ->
 			when (b) {
@@ -158,67 +231,32 @@ open class DshChatActivity : AppCompatActivity() {
 					text = b.text
 					textSize = 13f
 					setTextColor(0xFF6B7280.toInt())
-					setPadding(8, 4, 8, 8)
-					setLineSpacing(0f, 1.15f)
+					setPadding((22 * resources.displayMetrics.density).toInt(), 4, 8, 6)
 				})
 				is Block.Tool -> body.addView(TextView(this).apply {
-					val mark = when (b.state) {
-						ToolState.Running -> "…"
-						ToolState.Done -> "✓"
-						else -> "✕"
-					}
-					text = "🔧 ${b.name} $mark"
+					text = "🔧 " + b.name
 					textSize = 12.5f
 					setTextColor(0xFF8A9099.toInt())
-					setPadding(8, 3, 8, 3)
+					setPadding((22 * resources.displayMetrics.density).toInt(), 3, 8, 3)
 				})
 				else -> Unit
 			}
 		}
-		val header = TextView(this).apply {
-			text = if (live) getString(R.string.dsh_thinking_now) else getString(R.string.dsh_think) + " " + "▾"
+		val header = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			minimumHeight = (32 * resources.displayMetrics.density).toInt()
+			setPadding(2, 0, 2, 0)
+			setOnClickListener { body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+		}
+		header.addView(TextView(this).apply { text = "▾"; textSize = 11f; setTextColor(0xFF8A9099.toInt()); setPadding(0, 0, 6, 0) })
+		header.addView(TextView(this).apply {
+			text = getString(if (live) R.string.dsh_thinking_now else R.string.dsh_think) + " · " + tools.size + " 步"
 			textSize = 13f
 			setTextColor(0xFF8A9099.toInt())
-			setPadding(4, 6, 4, 4)
-			setOnClickListener {
-				val show = body.visibility != View.VISIBLE
-				body.visibility = if (show) View.VISIBLE else View.GONE
-				this.text = if (show) getString(R.string.dsh_think_open) + " ▴" else getString(R.string.dsh_think) + " ▾"
-			}
-		}
+		})
 		messages.addView(header)
 		messages.addView(body)
-	}
-
-	/** Assistant prose: plain text on the canvas (DeepSeek's own layout). */
-	private fun addLine(text: String, assistant: Boolean, dim: Boolean = false) {
-		val tv = TextView(this).apply {
-			this.text = text
-			textSize = if (dim) 13f else 15.5f
-			setTextIsSelectable(true)
-			setLineSpacing(0f, 1.15f)
-			setPadding(4, 6, 4, 6)
-			setTextColor(
-				when {
-					dim -> 0xFF8A9099.toInt()
-					assistant -> 0xFF111418.toInt()
-					else -> 0xFF1B2A41.toInt()
-				},
-			)
-			if (!assistant) {
-				background = GradientDrawable().apply {
-					cornerRadius = 36f
-					setColor(0xFFEDF2FF.toInt())
-				}
-				setPadding(16, 10, 16, 10)
-			}
-		}
-		messages.addView(tv, LinearLayout.LayoutParams(
-			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-		).apply {
-			topMargin = 6
-			gravity = if (assistant) Gravity.START else Gravity.END
-		})
 	}
 
 	// ---- sessions -----------------------------------------------------------------------
@@ -350,13 +388,9 @@ open class DshChatActivity : AppCompatActivity() {
 				else -> modelId
 			} + if (!effort.isNullOrBlank()) " · " + effort else ""
 			findViewById<TextView>(R.id.chat_model_label)?.text = label
-			findViewById<TextView>(R.id.chat_reasoning)?.text =
-				if (effort.isNullOrBlank()) getString(R.string.dsh_chat_reasoning_off)
-				else getString(R.string.dsh_chat_reasoning_on)
 		}
 	}
 
-	/** Route picker: a small popup menu on the model label, like the original client. */
 	/**
 	 * Model menu, laid out like the original Composer's DMenu: a DeepSeek section with the two
 	 * DeepSeek models, then the reasoning effort section, then a hint line. One menu, not two.
@@ -377,7 +411,7 @@ open class DshChatActivity : AppCompatActivity() {
 			"max" to getString(R.string.dsh_effort_max),
 		)
 
-		val dialog = android.app.Dialog(this)
+		var dismissMenu: () -> Unit = {}
 		val card = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
 			// upstream DMenu: menu fill #F8F9FA, 16dp corners, hairline outline, 8dp shadow
@@ -404,7 +438,7 @@ open class DshChatActivity : AppCompatActivity() {
 				gravity = Gravity.CENTER_VERTICAL
 				minimumHeight = (40 * resources.displayMetrics.density).toInt()
 				setPadding(8, 6, 8, 6)
-				setOnClickListener { onClick(); dialog.dismiss() }
+				setOnClickListener { onClick(); dismissMenu() }
 			}
 			row.addView(TextView(this).apply {
 				text = label
@@ -458,13 +492,20 @@ open class DshChatActivity : AppCompatActivity() {
 			setPadding(16, 8, 16, 4)
 		})
 
-		dialog.setContentView(card)
-		dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-		dialog.window?.setLayout(
+		// Anchored under the chip with a 4dp offset, the way upstream DropdownMenu opens.
+		val anchor = findViewById<TextView>(R.id.chat_model_label)
+		val popup = android.widget.PopupWindow(
+			card,
 			(240 * resources.displayMetrics.density).toInt(),
 			ViewGroup.LayoutParams.WRAP_CONTENT,
-		)
-		dialog.show()
+			true,
+		).apply {
+			isOutsideTouchable = true
+			elevation = 8f * resources.displayMetrics.density
+			setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+		}
+		dismissMenu = { popup.dismiss() }
+		popup.showAsDropDown(anchor, 0, (4 * resources.displayMetrics.density).toInt())
 	}
 
 	private fun toggleReasoning() {

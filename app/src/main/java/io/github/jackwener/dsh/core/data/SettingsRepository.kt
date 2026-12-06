@@ -62,6 +62,8 @@ data class Settings(
     val disabledGroups: Set<ToolGroup> = emptySet(),
     /** Apps whose notifications DSH must not read (default: none — every app is readable). */
     val notificationBlocked: Set<String> = emptySet(),
+    /** Web search tool handed to the agent (engine `web_search`); on by default. */
+    val webSearch: Boolean = true,
     val floatingBall: Boolean = false,
     /** 操作时显示状态: the ball's status capsule, and the border while the agent operates the user's screen. */
     val ballStatus: Boolean = true,
@@ -163,6 +165,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val disabledGroups = stringSetPreferencesKey("disabled_groups")
         val notifBlocked = stringSetPreferencesKey("notif_blocked")
         val ball = booleanPreferencesKey("floating_ball")
+        val webSearch = booleanPreferencesKey("web_search_enabled")
         val ballStatus = booleanPreferencesKey("ball_status")
         val dailyTokens = longPreferencesKey("daily_tokens")
         val sessionTokens = longPreferencesKey("session_tokens")
@@ -210,6 +213,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         deepseekPrices = this[K.deepseekPrices]?.let { runCatching { json.decodeFromString(priceMap, it) }.getOrNull() } ?: emptyMap(),
         disabledGroups = this[K.disabledGroups]?.mapNotNull(ToolGroup::of)?.toSet() ?: emptySet(),
         notificationBlocked = this[K.notifBlocked] ?: emptySet(),
+        webSearch = this[K.webSearch] ?: true,
         floatingBall = this[K.ball] ?: false,
         ballStatus = this[K.ballStatus] ?: true,
         dailyTokenLimit = this[K.dailyTokens] ?: 0,
@@ -307,6 +311,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     }
     /** null = the lowest level. */
     suspend fun setTitleEffort(effort: String?) = context.store.edit { if (effort == null) it.remove(K.titleEffort) else it[K.titleEffort] = effort }
+    suspend fun setWebSearch(enabled: Boolean) = context.store.edit { it[K.webSearch] = enabled }
+
     suspend fun setEngineKeepAlive(on: Boolean) = context.store.edit { it[K.engineKeepAlive] = on }
     suspend fun setEngineNodeOptions(raw: String) = context.store.edit { it[K.engineNodeOptions] = raw.trim() }
     /** The user's 兼容模式 choice; it also ends an automatic one. */

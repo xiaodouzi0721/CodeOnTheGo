@@ -1205,4 +1205,6 @@
 <string name="dsh_think_open">收起思考</string>
 <string name="dsh_think">思考</string>
 <string name="dsh_thinking_now">思考中…</string>
+<string name="dsh_settings_web_search">联网搜索</string>
+<string name="dsh_settings_web_search_hint">开启后 AI 可以使用引擎的联网搜索（默认开启，AI 自行决定是否搜索）</string>
 </resources>

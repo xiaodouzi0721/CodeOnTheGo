@@ -187,7 +187,7 @@ class EngineManager @Inject constructor(
     }
 
     /** web_search needs a DeepSeek credential: the API key, or the account while on the account route. */
-    private fun webSearch(st: io.github.jackwener.dsh.core.data.Settings, hasKey: Boolean) = hasKey || st.choice.isDeepSeek
+    private fun webSearch(st: io.github.jackwener.dsh.core.data.Settings, hasKey: Boolean) = st.webSearch && (hasKey || st.choice.isDeepSeek)
 
     private fun profilePatch(st: io.github.jackwener.dsh.core.data.Settings, hasKey: Boolean) = io.github.jackwener.dsh.core.extensions.appendPatchRows(
         renderProfilePatch(st.providers, webSearch(st, hasKey), io.github.jackwener.dsh.core.provider.appProductToken(io.github.jackwener.dsh.BuildConfig.VERSION_NAME),

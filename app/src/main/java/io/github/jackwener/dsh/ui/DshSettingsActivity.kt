@@ -67,6 +67,7 @@ class DshSettingsActivity : AppCompatActivity() {
 			}.getOrDefault("")
 			(modelRow.getChildAt(1) as? TextView)?.text = label
 		}
+		row(getString(R.string.dsh_settings_web_search), getString(R.string.dsh_settings_web_search_hint)) { toggleWebSearch() }
 		row(getString(R.string.dsh_account_title), getString(R.string.dsh_account_hint)) {
 			startActivity(android.content.Intent(this, DshAccountActivity::class.java))
 		}
@@ -145,6 +146,15 @@ class DshSettingsActivity : AppCompatActivity() {
 				}
 				.setNegativeButton(R.string.dsh_chat_key_cancel, null)
 				.show()
+		}
+	}
+
+	/** Engine web_search tool: on by default; the agent may still choose not to search. */
+	private fun toggleWebSearch() {
+		lifecycleScope.launch {
+			val st = settings.current()
+			runCatching { settings.setWebSearch(!st.webSearch) }
+			build()
 		}
 	}
 

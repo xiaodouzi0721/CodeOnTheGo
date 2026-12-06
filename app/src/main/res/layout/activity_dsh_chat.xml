@@ -109,7 +109,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- model + reasoning row: the engine's current route, tappable to switch -->
+    <!-- model chip row: right-aligned above the composer, as in the original -->
     <LinearLayout
         android:id="@+id/chat_model_row"
         android:layout_width="match_parent"
@@ -117,27 +117,10 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="18dp"
-        android:paddingEnd="18dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="2dp"
         android:paddingBottom="2dp"
         android:background="#FFFFFFFF">
-
-        <TextView
-            android:id="@+id/chat_model_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
-            android:text="@string/dsh_chat_model_default"
-            android:textColor="#5B6472"
-            android:textSize="12.5sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:text="▾"
-            android:textColor="#5B6472"
-            android:textSize="12sp" />
 
         <Space
             android:layout_width="0dp"
@@ -145,14 +128,24 @@
             android:layout_weight="1" />
 
         <TextView
-            android:id="@+id/chat_reasoning"
+            android:id="@+id/chat_model_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="@string/dsh_chat_reasoning_on"
-            android:textColor="#4D6BFE"
-            android:textSize="12.5sp" />
+            android:text="@string/dsh_chat_model_default"
+            android:textColor="#5B6472"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▾"
+            android:textColor="#9AA1AA"
+            android:textSize="11sp" />
     </LinearLayout>
 
     <!-- composer card -->
