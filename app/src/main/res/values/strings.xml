@@ -1229,4 +1229,9 @@
 <string name="dsh_wait_resume">立即重试</string>
 <string name="dsh_settings_usage">用量</string>
 <string name="dsh_settings_workspace">工作区</string>
+<string name="dsh_trajectory_title">轨迹</string>
+<string name="dsh_trajectory_empty">这个会话还没有工具调用</string>
+<string name="dsh_settings_trajectory">查看轨迹</string>
+<string name="dsh_settings_remote">远程模式</string>
+<string name="dsh_settings_remote_hint">在电脑上的 dsh 里运行（需要电脑端）</string>
 </resources>

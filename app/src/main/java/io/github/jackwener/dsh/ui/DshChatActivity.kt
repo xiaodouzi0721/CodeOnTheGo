@@ -50,6 +50,7 @@ open class DshChatActivity : AppCompatActivity() {
 	private lateinit var scroll: ScrollView
 	private lateinit var input: EditText
 	private lateinit var greeting: View
+	private lateinit var drawer: androidx.drawerlayout.widget.DrawerLayout
 	private var lastRendered = ""
 	/** Picked images, raw and uncompressed: (mime, base64) as the engine takes them. */
 	private val pendingImages = mutableListOf<Pair<String, String>>()
@@ -64,7 +65,15 @@ open class DshChatActivity : AppCompatActivity() {
 		greeting = findViewById(R.id.chat_greeting)
 
 		findViewById<ImageButton>(R.id.chat_send).setOnClickListener { submit() }
-		findViewById<ImageButton>(R.id.chat_sessions).setOnClickListener { showSessions() }
+		drawer = findViewById(R.id.chat_drawer)
+		findViewById<ImageButton>(R.id.chat_sessions).setOnClickListener {
+			buildDrawerSessions()
+			drawer.openDrawer(androidx.core.view.GravityCompat.START)
+		}
+		findViewById<TextView>(R.id.drawer_new).setOnClickListener {
+			drawer.closeDrawers()
+			startNewSession()
+		}
 		findViewById<ImageButton>(R.id.chat_new).setOnClickListener { startNewSession() }
 		findViewById<ImageButton>(R.id.chat_speak).setOnClickListener { speakLast() }
 		findViewById<ImageButton>(R.id.chat_settings).setOnClickListener {
@@ -664,6 +673,42 @@ open class DshChatActivity : AppCompatActivity() {
 	// ---- sessions -----------------------------------------------------------------------
 
 	/** Conversation picker: a white rounded card, one row per conversation. */
+	/** Conversation list inside the drawer, newest first. */
+	private fun buildDrawerSessions() {
+		lifecycleScope.launch {
+			val container = findViewById<LinearLayout>(R.id.drawer_sessions) ?: return@launch
+			container.removeAllViews()
+			val rows = sessions.topLevelSessions().firstOrNull()
+				?.filter { io.github.jackwener.dsh.core.session.SessionVisibility.listed(it) }
+				.orEmpty()
+			if (rows.isEmpty()) {
+				container.addView(TextView(this@DshChatActivity).apply {
+					text = getString(R.string.dsh_chat_untitled)
+					textSize = 13f
+					setTextColor(0xFF8A9099.toInt())
+					setPadding(14, 16, 14, 16)
+				})
+				return@launch
+			}
+			rows.forEach { row ->
+				container.addView(TextView(this@DshChatActivity).apply {
+					text = row.title.ifBlank { getString(R.string.dsh_chat_untitled) }
+					textSize = 14f
+					setTextColor(0xFF111418.toInt())
+					maxLines = 1
+					ellipsize = android.text.TextUtils.TruncateAt.END
+					setPadding(14, 14, 14, 14)
+					setOnClickListener {
+						lastRendered = ""
+						messages.removeAllViews()
+						openSession(row.id)
+						drawer.closeDrawers()
+					}
+				})
+			}
+		}
+	}
+
 	private fun showSessions() {
 		lifecycleScope.launch {
 			val rows = sessions.topLevelSessions().firstOrNull()

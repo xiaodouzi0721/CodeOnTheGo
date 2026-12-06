@@ -78,6 +78,10 @@ class DshSettingsActivity : AppCompatActivity() {
 			startActivity(android.content.Intent(this, DshExtensionsActivity::class.java))
 		}
 		row(getString(R.string.dsh_settings_update), getString(R.string.dsh_settings_update_hint)) { checkUpdate() }
+		row(getString(R.string.dsh_settings_trajectory), "") {
+			startActivity(android.content.Intent(this, DshTrajectoryActivity::class.java))
+		}
+		row(getString(R.string.dsh_settings_remote), getString(R.string.dsh_settings_remote_hint)) { }
 		row(getString(R.string.dsh_settings_about), getString(R.string.app_name)) {
 			startActivity(android.content.Intent(this, com.itsaky.androidide.activities.AboutActivity::class.java))
 		}
