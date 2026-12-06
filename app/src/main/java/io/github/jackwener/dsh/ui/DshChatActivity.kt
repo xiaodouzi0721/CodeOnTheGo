@@ -259,6 +259,37 @@ open class DshChatActivity : AppCompatActivity() {
 		messages.addView(body)
 	}
 
+	/** Assistant prose on the bare canvas; the user speaks in a pale blue pill. */
+	private fun addLine(text: String, assistant: Boolean, dim: Boolean = false) {
+		val tv = TextView(this).apply {
+			this.text = text
+			textSize = if (dim) 13f else 15.5f
+			setTextIsSelectable(true)
+			setLineSpacing(0f, 1.15f)
+			setPadding(4, 6, 4, 6)
+			setTextColor(
+				when {
+					dim -> 0xFF8A9099.toInt()
+					assistant -> 0xFF111418.toInt()
+					else -> 0xFF1B2A41.toInt()
+				},
+			)
+			if (!assistant) {
+				background = GradientDrawable().apply {
+					cornerRadius = 36f
+					setColor(0xFFEDF2FF.toInt())
+				}
+				setPadding(16, 10, 16, 10)
+			}
+		}
+		messages.addView(tv, LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+		).apply {
+			topMargin = 6
+			gravity = if (assistant) Gravity.START else Gravity.END
+		})
+	}
+
 	// ---- sessions -----------------------------------------------------------------------
 
 	/** Conversation picker: a white rounded card, one row per conversation. */
