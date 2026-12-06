@@ -248,6 +248,8 @@
         </LinearLayout>
     </LinearLayout>
 
+</LinearLayout>
+
     <LinearLayout
         android:id="@+id/chat_drawer_panel"
         android:layout_width="280dp"
@@ -292,5 +294,4 @@
             android:textColor="#4D6BFE"
             android:textSize="14.5sp" />
     </LinearLayout>
-</LinearLayout>
 </androidx.drawerlayout.widget.DrawerLayout>
