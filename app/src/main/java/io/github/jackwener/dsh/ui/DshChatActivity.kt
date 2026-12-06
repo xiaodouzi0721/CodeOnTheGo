@@ -381,6 +381,15 @@ open class DshChatActivity : AppCompatActivity() {
 
 	/** Pending engine requests: approval, permission, question. */
 	private fun addPendingCards(live: io.github.jackwener.dsh.core.session.SessionLive) {
+		if (live.waitingForNetwork) {
+			addCard(
+				getString(R.string.dsh_wait_network),
+				"",
+				listOf(getString(R.string.dsh_wait_resume) to {
+					lifecycleScope.launch { runCatching { sessionId?.let { sessions.send(it, "", now = true) } } }
+				}),
+			)
+		}
 		live.approval?.let { a ->
 			addCard(
 				getString(R.string.dsh_approval_title) + " · " + a.toolName,

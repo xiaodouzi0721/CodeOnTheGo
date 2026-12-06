@@ -1225,4 +1225,8 @@
 <string name="dsh_voice_hint">语音输入</string>
 <string name="dsh_voice_failed">这台设备没有语音识别服务</string>
 <string name="dsh_file_hint">附加文件</string>
+<string name="dsh_wait_network">网络中断，等待恢复</string>
+<string name="dsh_wait_resume">立即重试</string>
+<string name="dsh_settings_usage">用量</string>
+<string name="dsh_settings_workspace">工作区</string>
 </resources>

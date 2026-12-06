@@ -26,6 +26,7 @@ class DshSettingsActivity : AppCompatActivity() {
 	@Inject lateinit var secrets: SecretStore
 	@Inject lateinit var engine: EngineManager
 	@Inject lateinit var settings: SettingsRepository
+	@Inject lateinit var usage: io.github.jackwener.dsh.core.data.UsageDao
 
 	private lateinit var list: LinearLayout
 
@@ -67,6 +68,8 @@ class DshSettingsActivity : AppCompatActivity() {
 			}.getOrDefault("")
 			(modelRow.getChildAt(1) as? TextView)?.text = label
 		}
+		row(getString(R.string.dsh_settings_usage), usageLabel()) { }
+		row(getString(R.string.dsh_settings_workspace), workspaceLabel()) { }
 		row(getString(R.string.dsh_settings_web_search), getString(R.string.dsh_settings_web_search_hint)) { toggleWebSearch() }
 		row(getString(R.string.dsh_account_title), getString(R.string.dsh_account_hint)) {
 			startActivity(android.content.Intent(this, DshAccountActivity::class.java))
@@ -148,6 +151,11 @@ class DshSettingsActivity : AppCompatActivity() {
 				.show()
 		}
 	}
+
+	private fun usageLabel(): String = "点开查看各日用量"
+
+	private fun workspaceLabel(): String =
+		runCatching { java.io.File(filesDir, "home").path }.getOrDefault("")
 
 	/** Engine web_search tool: on by default; the agent may still choose not to search. */
 	private fun toggleWebSearch() {
