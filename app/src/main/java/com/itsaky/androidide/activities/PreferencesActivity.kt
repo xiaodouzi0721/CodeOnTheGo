@@ -21,7 +21,6 @@ import android.view.View
 import androidx.core.graphics.Insets
 import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
-import com.itsaky.androidide.FeedbackButtonManager
 import com.itsaky.androidide.R
 import com.itsaky.androidide.app.EdgeToEdgeIDEActivity
 import com.itsaky.androidide.databinding.ActivityPreferencesBinding
@@ -39,7 +38,6 @@ class PreferencesActivity : EdgeToEdgeIDEActivity() {
 	private var _binding: ActivityPreferencesBinding? = null
 	private val binding: ActivityPreferencesBinding
 		get() = checkNotNull(_binding) { "Activity has been destroyed" }
-	private var feedbackButtonManager: FeedbackButtonManager? = null
 
 	/**
 	 * The plugin-contributed rows present in the tree currently on screen. Plugins load
@@ -73,12 +71,6 @@ class PreferencesActivity : EdgeToEdgeIDEActivity() {
 			showScreenTooltip(_binding?.fragmentContainerParent, playHapticFeedback = true)
 		}
 
-		feedbackButtonManager =
-			FeedbackButtonManager(
-				activity = this,
-				feedbackFab = binding.fabFeedback.root,
-			)
-		feedbackButtonManager?.setupDraggableFab()
 
 		if (savedInstanceState != null) {
 			contributedPreferences =
@@ -192,7 +184,6 @@ class PreferencesActivity : EdgeToEdgeIDEActivity() {
 
 	override fun onResume() {
 		super.onResume()
-		feedbackButtonManager?.loadFabPosition()
 		reloadRootFragmentIfContributedRowsChanged()
 	}
 

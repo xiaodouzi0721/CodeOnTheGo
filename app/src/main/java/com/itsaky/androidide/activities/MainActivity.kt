@@ -38,7 +38,6 @@ import androidx.transition.TransitionManager
 import androidx.transition.doOnEnd
 import com.google.android.material.transition.MaterialSharedAxis
 import com.itsaky.androidide.BuildConfig
-import com.itsaky.androidide.FeedbackButtonManager
 import com.itsaky.androidide.R
 import com.itsaky.androidide.actions.ActionData
 import com.itsaky.androidide.activities.editor.EditorActivityKt
@@ -111,7 +110,6 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 	private var _binding: ActivityMainBinding? = null
 	private val analyticsManager: IAnalyticsManager by inject()
 	private val recentProjectRepository: RecentProjectRepository by inject()
-	private var feedbackButtonManager: FeedbackButtonManager? = null
 
 	// Where the current touch on the toolbar began; null outside a touch (e.g. a TalkBack
 	// long-press), which counts as the app name.
@@ -239,13 +237,7 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 
 		trackTitleTouches()
 
-		feedbackButtonManager =
-			FeedbackButtonManager(
-				activity = this,
-				feedbackFab = binding.fabFeedback.root,
-			)
 
-		feedbackButtonManager?.setupDraggableFab()
 
 		viewModel.currentScreen.observe(this) { screen ->
 			if (screen == -1) {
@@ -360,7 +352,6 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 	override fun onResume() {
 		super.onResume()
 		MainScreenActions.register(this)
-		feedbackButtonManager?.loadFabPosition()
 	}
 
 	override fun onPause() {

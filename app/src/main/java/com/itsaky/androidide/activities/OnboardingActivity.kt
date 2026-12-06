@@ -34,7 +34,6 @@ import androidx.lifecycle.lifecycleScope
 import com.github.appintro.AppIntro2
 import com.github.appintro.AppIntroPageTransformerType
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.itsaky.androidide.FeedbackButtonManager
 import com.itsaky.androidide.R
 import com.itsaky.androidide.R.string
 import com.itsaky.androidide.app.configuration.IDEBuildConfigProvider
@@ -64,7 +63,6 @@ import org.slf4j.LoggerFactory
 class OnboardingActivity : AppIntro2() {
 	private var listJdkInstallationsJob: Job? = null
 	private lateinit var feedbackButton: FloatingActionButton
-	private var feedbackButtonManager: FeedbackButtonManager? = null
 	private lateinit var nextButton: ImageButton
 	private lateinit var pulseAnimation: Animation
 
@@ -195,12 +193,6 @@ class OnboardingActivity : AppIntro2() {
 							}
 
 						appIntroContainer.addView(feedbackButton)
-						feedbackButtonManager =
-							FeedbackButtonManager(
-								activity = this@OnboardingActivity,
-								feedbackFab = feedbackButton,
-							)
-						feedbackButtonManager?.setupDraggableFab()
 					} else {
 						logger.error("Could not find AppIntro2 container to add FAB.")
 					}

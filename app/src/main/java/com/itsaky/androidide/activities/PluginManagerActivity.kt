@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.core.graphics.Insets
-import com.itsaky.androidide.FeedbackButtonManager
 import com.itsaky.androidide.R
 import com.itsaky.androidide.app.EdgeToEdgeIDEActivity
 import com.itsaky.androidide.databinding.ActivityPluginManagerBinding
@@ -32,7 +31,6 @@ class PluginManagerActivity : EdgeToEdgeIDEActivity() {
 	private val binding: ActivityPluginManagerBinding
 		get() = checkNotNull(_binding) { "Activity has been destroyed" }
 
-	private var feedbackButtonManager: FeedbackButtonManager? = null
 
 	private val pluginViewModel: PluginManagerViewModel by viewModel()
 	private val templateViewModel: TemplateManagerViewModel by viewModel()
@@ -111,7 +109,6 @@ class PluginManagerActivity : EdgeToEdgeIDEActivity() {
 
 	override fun onResume() {
 		super.onResume()
-		feedbackButtonManager?.loadFabPosition()
 	}
 
 	override fun onDestroy() {
@@ -129,11 +126,5 @@ class PluginManagerActivity : EdgeToEdgeIDEActivity() {
 	}
 
 	private fun setupFeedbackButton() {
-		feedbackButtonManager =
-			FeedbackButtonManager(
-				activity = this,
-				feedbackFab = binding.fabFeedback.root,
-			)
-		feedbackButtonManager?.setupDraggableFab()
 	}
 }

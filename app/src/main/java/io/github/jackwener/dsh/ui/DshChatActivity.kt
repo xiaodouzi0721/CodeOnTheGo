@@ -70,8 +70,8 @@ open class DshChatActivity : AppCompatActivity() {
 		findViewById<ImageButton>(R.id.chat_settings).setOnClickListener {
 			startActivity(Intent(this, DshSettingsActivity::class.java))
 		}
-		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelPicker() }
-		findViewById<TextView>(R.id.chat_reasoning).setOnClickListener { showEffortPicker() }
+		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
+		findViewById<TextView>(R.id.chat_reasoning).setOnClickListener { showModelMenu() }
 		findViewById<TextView>(R.id.chat_deep_think).setOnClickListener {
 			deepThink = !deepThink
 			it.alpha = if (deepThink) 1f else 0.45f
@@ -337,83 +337,103 @@ open class DshChatActivity : AppCompatActivity() {
 	}
 
 	/** Route picker: a small popup menu on the model label, like the original client. */
-	/** Rounded white card with a title and tappable rows (used by both pickers). */
-	private fun showMenuCard(title: String, rows: List<Pair<String, () -> Unit>>) {
-		val dialog = android.app.Dialog(this)
-		val card = LinearLayout(this).apply {
-			orientation = LinearLayout.VERTICAL
-			background = GradientDrawable().apply { cornerRadius = 44f; setColor(0xFFFFFFFF.toInt()) }
-			setPadding(10, 14, 10, 10)
-		}
-		card.addView(TextView(this).apply {
-			text = title
-			textSize = 13f
-			setTextColor(0xFF8A9099.toInt())
-			setPadding(18, 6, 18, 10)
-		})
-		rows.forEach { (label, action) ->
-			card.addView(TextView(this).apply {
-				text = label
-				textSize = 16f
-				setTextColor(0xFF111418.toInt())
-				setPadding(18, 14, 18, 14)
-				setOnClickListener { action(); dialog.dismiss() }
-			})
-		}
-		dialog.setContentView(card)
-		dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-		dialog.window?.setLayout(
-			(resources.displayMetrics.widthPixels * 0.62f).toInt(),
-			android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-		)
-		dialog.show()
-	}
-
-	private fun showModelPicker() {
-		val current = engine.currentRoute
-		val provider = current?.provider ?: "deepseek-official"
+	/**
+	 * Model menu, laid out like the original Composer's DMenu: a DeepSeek section with the two
+	 * DeepSeek models, then the reasoning effort section, then a hint line. One menu, not two.
+	 */
+	private fun showModelMenu() {
+		val route = engine.currentRoute
+		val provider = route?.provider ?: "deepseek-official"
+		val currentModel = route?.model ?: "deepseek-flash"
+		val currentEffort = route?.effort.orEmpty()
 		val models = listOf(
-			Triple("deepseek-flash", "Flash", "快速"),
-			Triple("deepseek-pro", "Pro", "专业"),
+			"deepseek-flash" to "DeepSeek-V4.1-Flash",
+			"deepseek-v4-pro" to "DeepSeek-V4-Pro",
 		)
-		showMenuCard(
-			getString(R.string.dsh_chat_model_pick),
-			models.map { (id, label, desc) ->
-				(label + " · " + desc) to {
-					sessionId?.let { session ->
-						lifecycleScope.launch {
-							runCatching { sessions.setModel(session, SessionModel(provider, id, null)) }
-							refreshModelRow()
-						}
-					}
-				}
-			},
-		)
-	}
-
-	/** Reasoning levels: also a small popup. */
-	private fun showEffortPicker() {
-		val current = engine.currentRoute
-		val provider = current?.provider ?: "deepseek-official"
-		val model = current?.model ?: "deepseek-flash"
-		val levels = listOf(
-			"" to getString(R.string.dsh_effort_off),
+		val efforts = listOf(
+			"off" to getString(R.string.dsh_effort_off),
+			"low" to getString(R.string.dsh_effort_low),
 			"high" to getString(R.string.dsh_effort_high),
 			"max" to getString(R.string.dsh_effort_max),
 		)
-		showMenuCard(
-			getString(R.string.dsh_chat_reasoning_on),
-			levels.map { (effort, label) ->
-				label to {
-					sessionId?.let { session ->
-						lifecycleScope.launch {
-							runCatching { sessions.setModel(session, SessionModel(provider, model, effort.ifBlank { null })) }
-							refreshModelRow()
-						}
-					}
+
+		val dialog = android.app.Dialog(this)
+		val card = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			background = GradientDrawable().apply { cornerRadius = 40f; setColor(0xFFFFFFFF.toInt()) }
+			setPadding(8, 8, 8, 8)
+		}
+		fun section(text: String) {
+			card.addView(TextView(this).apply {
+				this.text = text
+				textSize = 12f
+				setTextColor(0xFF9AA1AA.toInt())
+				setPadding(16, 12, 16, 6)
+			})
+		}
+		fun item(label: String, selected: Boolean, onClick: () -> Unit) {
+			val row = LinearLayout(this).apply {
+				orientation = LinearLayout.HORIZONTAL
+				gravity = Gravity.CENTER_VERTICAL
+				setPadding(16, 12, 16, 12)
+				setOnClickListener { onClick(); dialog.dismiss() }
+			}
+			row.addView(TextView(this).apply {
+				text = label
+				textSize = 15f
+				setTextColor(if (selected) 0xFF4D6BFE.toInt() else 0xFF111418.toInt())
+			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+			if (selected) row.addView(TextView(this).apply {
+				text = "✓"
+				textSize = 15f
+				setTextColor(0xFF4D6BFE.toInt())
+			})
+			card.addView(row)
+		}
+		fun divider() {
+			card.addView(View(this).apply {
+				setBackgroundColor(0xFFEDEFF2.toInt())
+			}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+				topMargin = 6; bottomMargin = 6
+			})
+		}
+
+		section(getString(R.string.dsh_menu_models))
+		models.forEach { (id, label) ->
+			item(label, id == currentModel) {
+				val session = sessionId ?: return@item
+				lifecycleScope.launch {
+					runCatching { sessions.setModel(session, SessionModel(provider, id, currentEffort.ifBlank { null })) }
+					refreshModelRow()
 				}
-			},
+			}
+		}
+		divider()
+		section(getString(R.string.dsh_menu_effort))
+		efforts.forEach { (effort, label) ->
+			item(label, effort == currentEffort) {
+				val session = sessionId ?: return@item
+				lifecycleScope.launch {
+					runCatching { sessions.setModel(session, SessionModel(provider, currentModel, effort.ifBlank { null })) }
+					refreshModelRow()
+				}
+			}
+		}
+		divider()
+		card.addView(TextView(this).apply {
+			text = getString(R.string.dsh_menu_model_hint)
+			textSize = 11.5f
+			setTextColor(0xFF9AA1AA.toInt())
+			setPadding(16, 8, 16, 4)
+		})
+
+		dialog.setContentView(card)
+		dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+		dialog.window?.setLayout(
+			(resources.displayMetrics.widthPixels * 0.66f).toInt(),
+			ViewGroup.LayoutParams.WRAP_CONTENT,
 		)
+		dialog.show()
 	}
 
 	private fun toggleReasoning() {

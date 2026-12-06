@@ -72,7 +72,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPS
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.Tab
-import com.itsaky.androidide.FeedbackButtonManager
 import com.itsaky.androidide.R
 import com.itsaky.androidide.R.string
 import com.itsaky.androidide.actions.build.DebugAction
@@ -267,7 +266,6 @@ abstract class BaseEditorActivity :
 	}
 
 	private val fileManagerViewModel by viewModels<FileManagerViewModel>()
-	private var feedbackButtonManager: FeedbackButtonManager? = null
 	private var fullscreenManager: FullscreenManager? = null
 	private val topEdgeThreshold by lazy { dpToPx(TOP_EDGE_SWIPE_THRESHOLD_DP) }
 
@@ -611,7 +609,6 @@ abstract class BaseEditorActivity :
 
 		apkInstallationViewModel.destroy(this)
 
-		feedbackButtonManager = null
 		mLifecycleObserver?.let {
 			runCatching { lifecycle.removeObserver(it) }
 		}
@@ -991,14 +988,6 @@ abstract class BaseEditorActivity :
 			true
 		}
 
-		feedbackButtonManager =
-			FeedbackButtonManager(
-				activity = this,
-				feedbackFab = binding.fabFeedback.root,
-				getLogContent = ::getLogContent,
-				getMetricsAttachment = ::metricsAttachmentForFeedback,
-			)
-		feedbackButtonManager?.setupDraggableFab()
 
 		setupMetricsCarousel()
 		watchMemory()
@@ -1285,7 +1274,6 @@ abstract class BaseEditorActivity :
 			flashError(string.msg_failed_list_files)
 		}
 
-		feedbackButtonManager?.loadFabPosition()
 	}
 
 	override fun onStop() {

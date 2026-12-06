@@ -892,14 +892,6 @@ open class EditorHandlerActivity :
 					true
 				}
 
-				R.id.action_quick_build_help -> {
-					TooltipManager.showIdeCategoryTooltip(
-						context = this@EditorHandlerActivity,
-						anchorView = anchor,
-						tag = TooltipTag.EDITOR_TOOLBAR_QUICK_BUILD,
-					)
-					true
-				}
 
 				else -> {
 					false

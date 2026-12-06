@@ -1198,4 +1198,8 @@
 <string name="msg_no_internet_no_problem">AI 与 IDE 融合
 一部手机全搞定</string>
 <string name="dsh_main_title" translatable="false">DeepSeek Harness Studio</string>
+<string name="dsh_menu_models">模型</string>
+<string name="dsh_menu_effort">思考强度</string>
+<string name="dsh_menu_model_hint">本会话使用；运行中切换从下一条消息生效</string>
+<string name="dsh_effort_low">轻量</string>
 </resources>
