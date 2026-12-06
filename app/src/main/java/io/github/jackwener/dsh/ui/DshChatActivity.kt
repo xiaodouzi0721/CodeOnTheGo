@@ -15,6 +15,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.itsaky.androidide.R
 import dagger.hilt.android.AndroidEntryPoint
@@ -79,7 +83,7 @@ open class DshChatActivity : AppCompatActivity() {
 		findViewById<ImageButton>(R.id.chat_settings).setOnClickListener {
 			startActivity(Intent(this, DshSettingsActivity::class.java))
 		}
-		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
+		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showComposeModelMenu() }
 
 		findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { pickImages() }
 		findViewById<ImageButton>(R.id.chat_voice).setOnClickListener { startVoice() }
@@ -851,6 +855,80 @@ open class DshChatActivity : AppCompatActivity() {
 	 * Model menu, laid out like the original Composer's DMenu: a DeepSeek section with the two
 	 * DeepSeek models, then the reasoning effort section, then a hint line. One menu, not two.
 	 */
+	/**
+	 * The model menu, rendered with the upstream Compose primitives (DshTheme + DMenu's own
+	 * MenuItem/MenuSectionTitle/MenuDivider), inside a ComposeView hosted by the View screen.
+	 */
+	private fun showComposeModelMenu() {
+		val route = engine.currentRoute
+		val provider = route?.provider ?: "deepseek-official"
+		val currentModel = route?.model ?: "deepseek-flash"
+		val currentEffort = route?.effort.orEmpty()
+		val dialog = android.app.Dialog(this)
+		val compose = androidx.compose.ui.platform.ComposeView(this).apply {
+			setContent {
+				io.github.jackwener.dsh.designsystem.DshTheme {
+					val models = listOf(
+						"deepseek-flash" to "DeepSeek-V4.1-Flash",
+						"deepseek-v4-pro" to "DeepSeek-V4-Pro",
+					)
+					val efforts = listOf(
+						"" to getString(R.string.dsh_effort_off),
+						"low" to getString(R.string.dsh_effort_low),
+						"high" to getString(R.string.dsh_effort_high),
+						"max" to getString(R.string.dsh_effort_max),
+					)
+					androidx.compose.foundation.layout.Column(
+						androidx.compose.ui.Modifier
+							.padding(12.dp)
+							.clip(io.github.jackwener.dsh.designsystem.Radius.lg)
+							.background(io.github.jackwener.dsh.designsystem.Dsh.colors.bgLayer2)
+							.padding(6.dp),
+					) {
+						io.github.jackwener.dsh.designsystem.MenuSectionTitle(getString(R.string.dsh_menu_models))
+						models.forEach { (id, label) ->
+							io.github.jackwener.dsh.designsystem.MenuItem(
+								text = label,
+								onClick = {
+									dialog.dismiss()
+									val session = sessionId ?: return@MenuItem
+									lifecycleScope.launch {
+										runCatching { sessions.setModel(session, SessionModel(provider, id, currentEffort.ifBlank { null })) }
+										refreshModelRow()
+									}
+								},
+								selected = id == currentModel,
+							)
+						}
+						io.github.jackwener.dsh.designsystem.MenuDivider()
+						io.github.jackwener.dsh.designsystem.MenuSectionTitle(getString(R.string.dsh_menu_effort))
+						efforts.forEach { (effort, label) ->
+							io.github.jackwener.dsh.designsystem.MenuItem(
+								text = label,
+								onClick = {
+									dialog.dismiss()
+									val session = sessionId ?: return@MenuItem
+									lifecycleScope.launch {
+										runCatching { sessions.setModel(session, SessionModel(provider, currentModel, effort.ifBlank { null })) }
+										refreshModelRow()
+									}
+								},
+								selected = effort == currentEffort,
+							)
+						}
+					}
+				}
+			}
+		}
+		dialog.setContentView(compose)
+		dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+		dialog.window?.setLayout(
+			(280 * resources.displayMetrics.density).toInt(),
+			android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+		)
+		dialog.show()
+	}
+
 	private fun showModelMenu() {
 		val route = engine.currentRoute
 		val provider = route?.provider ?: "deepseek-official"
