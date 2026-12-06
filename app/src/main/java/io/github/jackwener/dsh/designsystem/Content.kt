@@ -48,15 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil3.compose.AsyncImage
-import com.mikepenz.markdown.compose.components.markdownComponents
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.m3.elements.MarkdownCheckBox
-import com.mikepenz.markdown.m3.markdownColor
-import com.mikepenz.markdown.m3.markdownTypography
-import com.mikepenz.markdown.model.markdownAnnotator
-import com.mikepenz.markdown.model.markdownAnnotatorConfig
-import com.mikepenz.markdown.model.markdownPadding
 import com.itsaky.androidide.R
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -77,34 +68,7 @@ fun copyText(context: Context, text: String) {
  * [breaks]: every line break is kept (what people type, e.g. a user's message), not only paragraph breaks.
  */
 @Composable
-fun DshMarkdown(text: String, modifier: Modifier = Modifier, compact: Boolean = false, color: Color = if (compact) Dsh.colors.labelTertiary else Dsh.colors.labelPrimary,
-                breaks: Boolean = false) {
-    val c = Dsh.colors
-    val body = (if (compact) DshType.xs13 else DshType.body).copy(color = color)
-    fun h(size: Int, line: Int, w: Int) = body.copy(fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight(w))
-    val code = DshType.mono12.copy(fontSize = 11.sp, lineHeight = 19.sp, color = c.labelPrimary)
-    Markdown(
-        text,
-        colors = markdownColor(text = color, codeBackground = c.codeBlock, inlineCodeBackground = c.inlineCode, dividerColor = c.borderL2, tableBackground = c.bgModule),
-        typography = markdownTypography(
-            h1 = if (compact) body.copy(fontWeight = FontWeight(600)) else h(21, 30, 700),
-            h2 = if (compact) body.copy(fontWeight = FontWeight(600)) else h(19, 28, 700),
-            h3 = if (compact) body.copy(fontWeight = FontWeight(600)) else h(18, 26, 700),
-            h4 = body.copy(fontWeight = FontWeight(600)), h5 = body.copy(fontWeight = FontWeight(600)), h6 = body.copy(fontWeight = FontWeight(600)),
-            text = body, code = code, inlineCode = body.copy(fontFamily = FontFamily.Monospace, fontSize = body.fontSize * 0.875f),
-            quote = body.copy(color = c.labelSecondary), paragraph = body, ordered = body, bullet = body, list = body,
-            textLink = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = c.link, fontWeight = FontWeight(500))),
-            table = body.copy(fontSize = 13.sp, lineHeight = 22.sp),
-        ),
-        padding = markdownPadding(block = if (compact) 2.dp else 6.dp, codeBlock = androidx.compose.foundation.layout.PaddingValues(14.dp, 10.dp)),
-        annotator = markdownAnnotator(markdownAnnotatorConfig(eolAsNewLine = breaks)),
-        components = markdownComponents(
-            checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) },
-            table = { DshTable(it.content, it.node, it.typography.table) },
-        ),
-        modifier = modifier,
-    )
-}
+
 
 /** dsh CodeBlock / TerminalBlock: R16 card on the code-block fill with a banner and copy button. */
 @Composable
