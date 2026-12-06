@@ -57,15 +57,11 @@ class DshSettingsActivity : AppCompatActivity() {
 		}
 		val modelRow = row(getString(R.string.dsh_settings_model), "") { showModelPicker() }
 		lifecycleScope.launch {
-			val label = runCatching {
-				val st = settings.current()
-				val catalog = engine.catalog(st)
-				val provider = catalog.providers.firstOrNull { it.id == st.provider } ?: catalog.providers.firstOrNull()
-				val model = provider?.models?.firstOrNull { it.id == st.model } ?: provider?.models?.firstOrNull()
-				listOfNotNull(provider?.label, model?.name ?: model?.id ?: st.model.takeIf { it.isNotBlank() })
-					.ifEmpty { listOf("DeepSeek") }
-					.joinToString(" · ")
-			}.getOrDefault("")
+			val route = engine.currentRoute
+			val label = route?.let {
+				it.model.removePrefix("deepseek-").removePrefix("DeepSeek-") +
+					(if (it.effort.isNotBlank()) " · " + it.effort else "")
+			} ?: getString(R.string.dsh_chat_model_default)
 			(modelRow.getChildAt(1) as? TextView)?.text = label
 		}
 		row(getString(R.string.dsh_settings_usage), usageLabel()) { }
@@ -127,41 +123,28 @@ class DshSettingsActivity : AppCompatActivity() {
 		)
 	}
 
-	/** Model picker: every route the engine reports, flat. */
+	/** Model picker with the DeepSeek models (the engine catalog is empty on this build). */
 	private fun showModelPicker() {
-		lifecycleScope.launch {
-			val st = settings.current()
-			val catalog = engine.catalog(st)
-			val entries = catalog.providers.flatMap { p ->
-				p.models.map { m -> (p.label + " · " + (m.name ?: m.id)) to (p.id to m.id) }
-			}
-			if (entries.isEmpty()) {
-				AlertDialog.Builder(this@DshSettingsActivity)
-					.setMessage(R.string.dsh_settings_model_empty)
-					.setPositiveButton(R.string.dsh_chat_key_close, null)
-					.show()
-				return@launch
-			}
-			AlertDialog.Builder(this@DshSettingsActivity)
-				.setTitle(R.string.dsh_settings_model)
-				.setItems(entries.map { it.first }.toTypedArray()) { _, i ->
-					val (provider, model) = entries[i].second
-					lifecycleScope.launch {
-						runCatching { settings.setModel(provider, model) }
-						build()
+		val route = engine.currentRoute
+		val provider = route?.provider ?: "deepseek-official"
+		val models = listOf(
+			"deepseek-flash" to "DeepSeek-V4.1-Flash",
+			"deepseek-v4-pro" to "DeepSeek-V4-Pro",
+		)
+		androidx.appcompat.app.AlertDialog.Builder(this)
+			.setTitle(R.string.dsh_settings_model)
+			.setItems(models.map { it.second }.toTypedArray()) { _, i ->
+				lifecycleScope.launch {
+					runCatching {
+						settings.setModel(provider, models[i].first)
 					}
+					build()
 				}
-				.setNegativeButton(R.string.dsh_chat_key_cancel, null)
-				.show()
-		}
+			}
+			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+			.show()
 	}
 
-	private fun usageLabel(): String = "点开查看各日用量"
-
-	private fun workspaceLabel(): String =
-		runCatching { java.io.File(filesDir, "home").path }.getOrDefault("")
-
-	/** Engine web_search tool: on by default; the agent may still choose not to search. */
 	private fun toggleWebSearch() {
 		lifecycleScope.launch {
 			val st = settings.current()
