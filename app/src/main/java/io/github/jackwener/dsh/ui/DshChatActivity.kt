@@ -376,17 +376,19 @@ open class DshChatActivity : AppCompatActivity() {
 			Triple("deepseek-flash", "Flash", "快速"),
 			Triple("deepseek-pro", "Pro", "专业"),
 		)
-		showMenuCard(getString(R.string.dsh_chat_model_pick)) {
+		showMenuCard(
+			getString(R.string.dsh_chat_model_pick),
 			models.map { (id, label, desc) ->
 				(label + " · " + desc) to {
-					val session = sessionId ?: return@to Unit
-					lifecycleScope.launch {
-						runCatching { sessions.setModel(session, SessionModel(provider, id, null)) }
-						refreshModelRow()
+					sessionId?.let { session ->
+						lifecycleScope.launch {
+							runCatching { sessions.setModel(session, SessionModel(provider, id, null)) }
+							refreshModelRow()
+						}
 					}
 				}
-			}
-		}
+			},
+		)
 	}
 
 	/** Reasoning levels: also a small popup. */
@@ -399,17 +401,19 @@ open class DshChatActivity : AppCompatActivity() {
 			"high" to getString(R.string.dsh_effort_high),
 			"max" to getString(R.string.dsh_effort_max),
 		)
-		showMenuCard(getString(R.string.dsh_chat_reasoning_on)) {
+		showMenuCard(
+			getString(R.string.dsh_chat_reasoning_on),
 			levels.map { (effort, label) ->
 				label to {
-					val session = sessionId ?: return@to Unit
-					lifecycleScope.launch {
-						runCatching { sessions.setModel(session, SessionModel(provider, model, effort.ifBlank { null })) }
-						refreshModelRow()
+					sessionId?.let { session ->
+						lifecycleScope.launch {
+							runCatching { sessions.setModel(session, SessionModel(provider, model, effort.ifBlank { null })) }
+							refreshModelRow()
+						}
 					}
 				}
-			}
-		}
+			},
+		)
 	}
 
 	private fun toggleReasoning() {
