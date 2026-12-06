@@ -73,6 +73,8 @@ open class DshChatActivity : AppCompatActivity() {
 		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
 
 		findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { pickImages() }
+		findViewById<TextView>(R.id.chat_preset).setOnClickListener { showPresetMenu() }
+		findViewById<TextView>(R.id.chat_mode).setOnClickListener { showModeMenu() }
 
 		// reopen the last conversation; a new one only when nothing is stored
 		val stored = savedInstanceState?.getString(KEY_SESSION)
@@ -94,7 +96,9 @@ open class DshChatActivity : AppCompatActivity() {
 		observing = lifecycleScope.launch {
 			sessions.state(id).collect { live ->
 				render(Projector.conversation(live.events, live.running), live.running)
+				addPendingCards(live)
 				refreshModelRow()
+				refreshPresetChip()
 			}
 		}
 	}
@@ -133,6 +137,199 @@ open class DshChatActivity : AppCompatActivity() {
 				addLine(getString(R.string.dsh_chat_image_sent, pendingImages.size), assistant = true, dim = true)
 			}
 		}
+	}
+
+	/** Small anchored menu (same surface as the model menu) for chips with a short list. */
+	private fun showMenu(title: String, rows: List<Pair<String, () -> Unit>>) {
+		val anchorView = findViewById<TextView>(R.id.chat_preset)
+		val card = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			background = GradientDrawable().apply {
+				cornerRadius = 16f * resources.displayMetrics.density
+				setColor(0xFFF8F9FA.toInt())
+				setStroke(1, 0xFFE3E5E8.toInt())
+			}
+			elevation = 8f * resources.displayMetrics.density
+			setPadding(4, 4, 4, 4)
+		}
+		card.addView(TextView(this).apply {
+			text = title
+			textSize = 11f
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+			setTextColor(0xFF8A9099.toInt())
+			setPadding(8, 8, 8, 2)
+		})
+		var dismissMenu: () -> Unit = {}
+		rows.forEach { (label, action) ->
+			card.addView(TextView(this).apply {
+				text = label
+				textSize = 13f
+				setTextColor(0xFF111418.toInt())
+				minimumHeight = (40 * resources.displayMetrics.density).toInt()
+				gravity = Gravity.CENTER_VERTICAL
+				setPadding(8, 6, 8, 6)
+				setOnClickListener { action(); dismissMenu() }
+			})
+		}
+		val width = (200 * resources.displayMetrics.density).toInt()
+		val popup = android.widget.PopupWindow(card, width, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+			isOutsideTouchable = true
+			elevation = 8f * resources.displayMetrics.density
+			setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+		}
+		dismissMenu = { popup.dismiss() }
+		card.measure(
+			android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
+			android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+		)
+		val metrics = resources.displayMetrics
+		val loc = IntArray(2)
+		anchorView.getLocationOnScreen(loc)
+		val menuHeight = card.measuredHeight
+		val spaceBelow = metrics.heightPixels - (loc[1] + anchorView.height)
+		val yoff = if (spaceBelow < menuHeight + (24 * metrics.density).toInt()) {
+			-(anchorView.height + menuHeight + (8 * metrics.density).toInt())
+		} else {
+			(8 * metrics.density).toInt()
+		}
+		popup.showAsDropDown(anchorView, 0, yoff)
+	}
+
+	private fun presetLabel(preset: io.github.jackwener.dsh.core.model.PermissionPreset): String = when (preset) {
+		io.github.jackwener.dsh.core.model.PermissionPreset.ReadOnly -> getString(R.string.dsh_preset_readonly)
+		io.github.jackwener.dsh.core.model.PermissionPreset.Ask -> getString(R.string.dsh_preset_ask)
+		io.github.jackwener.dsh.core.model.PermissionPreset.Full -> getString(R.string.dsh_preset_full)
+	}
+
+	private fun showPresetMenu() {
+		val id = sessionId ?: return
+		lifecycleScope.launch {
+			val live = runCatching { sessions.state(id).value }.getOrNull()
+			val current = live?.preset ?: io.github.jackwener.dsh.core.model.PermissionPreset.Full
+			val rows = io.github.jackwener.dsh.core.model.PermissionPreset.entries.map { preset ->
+				presetLabel(preset) to {
+					lifecycleScope.launch { runCatching { sessions.setPreset(id, preset) }; refreshPresetChip() }
+				}
+			}
+			showMenu(getString(R.string.dsh_preset_title), rows)
+		}
+	}
+
+	private fun showModeMenu() {
+		val id = sessionId ?: return
+		val modes = listOf(
+			io.github.jackwener.dsh.core.model.SessionModes.Default,
+			io.github.jackwener.dsh.core.model.SessionModes.Phone,
+			io.github.jackwener.dsh.core.model.SessionModes.Code,
+			io.github.jackwener.dsh.core.model.SessionModes.Chat,
+		)
+		val rows = modes.map { mode ->
+			(mode.name.ifBlank { mode.id }) to {
+				lifecycleScope.launch { runCatching { sessions.setMode(id, mode.id) }; refreshPresetChip() }
+			}
+		}
+		showMenu(getString(R.string.dsh_mode_title), rows)
+	}
+
+	private fun refreshPresetChip() {
+		val id = sessionId ?: return
+		lifecycleScope.launch {
+			runCatching {
+				val live = sessions.state(id).value
+				findViewById<TextView>(R.id.chat_preset)?.text = presetLabel(live.preset)
+				val modeChip = findViewById<TextView>(R.id.chat_mode)
+				val mode = listOf(
+			io.github.jackwener.dsh.core.model.SessionModes.Default,
+			io.github.jackwener.dsh.core.model.SessionModes.Phone,
+			io.github.jackwener.dsh.core.model.SessionModes.Code,
+			io.github.jackwener.dsh.core.model.SessionModes.Chat,
+		).firstOrNull { it.id == live.modeId }
+				if (mode != null) {
+					modeChip.text = mode.name.ifBlank { mode.id }
+					modeChip.visibility = View.VISIBLE
+				} else {
+					modeChip.visibility = View.GONE
+				}
+			}
+		}
+	}
+
+	/** Pending engine requests: approval, permission, question. */
+	private fun addPendingCards(live: io.github.jackwener.dsh.core.session.SessionLive) {
+		live.approval?.let { a ->
+			addCard(
+				getString(R.string.dsh_approval_title) + " · " + a.toolName,
+				a.reason ?: a.arguments.orEmpty().take(300),
+				listOf(
+					getString(R.string.dsh_approval_allow) to { sessions.answerApproval(a.requestKey, io.github.jackwener.dsh.core.session.ApprovalOutcome.AllowOnce) },
+					getString(R.string.dsh_approval_always) to { sessions.answerApproval(a.requestKey, io.github.jackwener.dsh.core.session.ApprovalOutcome.AllowSession) },
+					getString(R.string.dsh_approval_reject) to { sessions.answerApproval(a.requestKey, io.github.jackwener.dsh.core.session.ApprovalOutcome.Reject) },
+				),
+			)
+		}
+		live.permission?.let { perm ->
+			addCard(
+				getString(R.string.dsh_permission_title) + " · " + perm.toolName,
+				perm.what,
+				listOf(
+					getString(R.string.dsh_permission_allow) to { sessions.answerPermission(perm.requestKey, true) },
+					getString(R.string.dsh_permission_deny) to { sessions.answerPermission(perm.requestKey, false) },
+				),
+			)
+		}
+		live.question?.let { q ->
+			q.questions.forEach { question ->
+				val options = question.options.take(4).map { opt ->
+					opt.label to {
+						sessions.answerQuestion(q.requestKey, mapOf(question.id to (listOf(opt.label) to null)))
+					}
+				}
+				addCard(getString(R.string.dsh_question_title), question.header ?: question.text, options)
+			}
+		}
+	}
+
+	/** Rounded warning card with a title and buttons. */
+	private fun addCard(title: String, detail: String, buttons: List<Pair<String, () -> Unit>>) {
+		val box = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(16, 12, 16, 10)
+			background = GradientDrawable().apply {
+				cornerRadius = 36f
+				setColor(0xFFFFFBEB.toInt())
+				setStroke(2, 0xFFF3D18A.toInt())
+			}
+		}
+		box.addView(TextView(this).apply {
+			text = title
+			textSize = 14f
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+			setTextColor(0xFF7A5300.toInt())
+		})
+		if (detail.isNotBlank()) box.addView(TextView(this).apply {
+			text = detail
+			textSize = 13f
+			setTextColor(0xFF7A5300.toInt())
+			setPadding(0, 4, 0, 0)
+		})
+		val row = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.END
+			setPadding(0, 8, 0, 0)
+		}
+		buttons.forEach { (label, action) ->
+			row.addView(TextView(this).apply {
+				text = label
+				textSize = 13.5f
+				setTextColor(0xFF4D6BFE.toInt())
+				setPadding(12, 6, 12, 6)
+				setOnClickListener { action() }
+			})
+		}
+		box.addView(row)
+		messages.addView(box, LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+		).apply { topMargin = 8; bottomMargin = 4 })
 	}
 
 	private fun submit() {

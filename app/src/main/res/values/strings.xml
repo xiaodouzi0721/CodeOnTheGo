@@ -1209,4 +1209,17 @@
 <string name="dsh_settings_web_search_hint">开启后 AI 可以使用引擎的联网搜索（默认开启，AI 自行决定是否搜索）</string>
 <string name="dsh_chat_attach">添加图片</string>
 <string name="dsh_chat_image_sent">已附加 %1$d 张图片</string>
+<string name="dsh_preset_full">完全访问</string>
+<string name="dsh_preset_ask">询问</string>
+<string name="dsh_preset_readonly">只读</string>
+<string name="dsh_preset_title">权限</string>
+<string name="dsh_mode_title">模式</string>
+<string name="dsh_approval_title">需要确认</string>
+<string name="dsh_approval_allow">允许一次</string>
+<string name="dsh_approval_always">本会话始终允许</string>
+<string name="dsh_approval_reject">拒绝</string>
+<string name="dsh_permission_title">权限请求</string>
+<string name="dsh_permission_allow">允许</string>
+<string name="dsh_permission_deny">拒绝</string>
+<string name="dsh_question_title">AI 提问</string>
 </resources>
