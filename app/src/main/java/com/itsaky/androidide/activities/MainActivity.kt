@@ -227,9 +227,9 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 
 		if (deepLinkRequest != null && deepLinkRequest !in consumedDeepLinkRequests) {
 			handleDeepLinkRequest(deepLinkRequest)
-		} else if (savedInstanceState == null && !shouldShowPackageNameChangeDialog()) {
-			openLastProject()
 		}
+		// A cold start lands on the menu: the last project is not reopened automatically (it kept
+		// bouncing a fresh launch straight into the editor). The user opens it from the list.
 
 		if (Experiments.enabled) {
 			binding.codeOnTheGoLabel.title = getString(R.string.app_name) + "."

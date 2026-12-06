@@ -1182,4 +1182,8 @@
 <string name="dsh_settings_model">模型</string>
 <string name="dsh_settings_model_empty">引擎还没报告可用模型（先填 API Key 或登录）</string>
 <string name="dsh_chat_key_close">关闭</string>
+<string name="dsh_chat_model_default">选择模型</string>
+<string name="dsh_chat_reasoning_on">深度思考</string>
+<string name="dsh_chat_reasoning_off">已关闭思考</string>
+<string name="dsh_chat_model_pick">选择模型</string>
 </resources>
