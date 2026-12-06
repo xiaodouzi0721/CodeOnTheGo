@@ -523,20 +523,35 @@ open class DshChatActivity : AppCompatActivity() {
 			setPadding(16, 8, 16, 4)
 		})
 
-		// Anchored under the chip with a 4dp offset, the way upstream DropdownMenu opens.
+		// Anchored to the chip like upstream DropdownMenu: measured first, then flipped above the
+		// anchor when the space below is too small (the chip sits at the bottom of the screen).
 		val anchor = findViewById<TextView>(R.id.chat_model_label)
-		val popup = android.widget.PopupWindow(
-			card,
-			(240 * resources.displayMetrics.density).toInt(),
-			ViewGroup.LayoutParams.WRAP_CONTENT,
-			true,
-		).apply {
+		val width = (240 * resources.displayMetrics.density).toInt()
+		val popup = android.widget.PopupWindow(card, width, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
 			isOutsideTouchable = true
 			elevation = 8f * resources.displayMetrics.density
 			setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
 		}
 		dismissMenu = { popup.dismiss() }
-		popup.showAsDropDown(anchor, 0, (4 * resources.displayMetrics.density).toInt())
+		card.measure(
+			android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
+			android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+		)
+		val menuHeight = card.measuredHeight
+		val metrics = resources.displayMetrics
+		val location = IntArray(2)
+		anchor.getLocationOnScreen(location)
+		val spaceBelow = metrics.heightPixels - (location[1] + anchor.height)
+		val flip = spaceBelow < menuHeight + (24 * metrics.density).toInt()
+		// right-align the menu with the chip
+		val anchorRight = location[0] + anchor.width
+		val xoff = ((anchorRight - width)).coerceAtLeast((8 * metrics.density).toInt()) -
+			location[0]
+		if (flip) {
+			popup.showAsDropDown(anchor, xoff, -(anchor.height + menuHeight + (8 * metrics.density).toInt()))
+		} else {
+			popup.showAsDropDown(anchor, xoff, (4 * metrics.density).toInt())
+		}
 	}
 
 	private fun toggleReasoning() {
