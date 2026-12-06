@@ -159,6 +159,24 @@
                     android:src="@drawable/ic_line_plus"
                     android:tint="#5B6472" />
 
+                <ImageButton
+                    android:id="@+id/chat_file"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/dsh_file_hint"
+                    android:src="@drawable/ic_line_terminal"
+                    android:tint="#5B6472" />
+
+                <ImageButton
+                    android:id="@+id/chat_voice"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/dsh_voice_hint"
+                    android:src="@drawable/ic_line_volume"
+                    android:tint="#5B6472" />
+
                 <TextView
                     android:id="@+id/chat_preset"
                     android:layout_width="wrap_content"

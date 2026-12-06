@@ -1222,4 +1222,7 @@
 <string name="dsh_permission_allow">允许</string>
 <string name="dsh_permission_deny">拒绝</string>
 <string name="dsh_question_title">AI 提问</string>
+<string name="dsh_voice_hint">语音输入</string>
+<string name="dsh_voice_failed">这台设备没有语音识别服务</string>
+<string name="dsh_file_hint">附加文件</string>
 </resources>

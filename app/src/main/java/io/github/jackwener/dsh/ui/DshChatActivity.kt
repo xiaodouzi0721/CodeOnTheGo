@@ -73,6 +73,8 @@ open class DshChatActivity : AppCompatActivity() {
 		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
 
 		findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { pickImages() }
+		findViewById<ImageButton>(R.id.chat_voice).setOnClickListener { startVoice() }
+		findViewById<ImageButton>(R.id.chat_file).setOnClickListener { pickFile() }
 		findViewById<TextView>(R.id.chat_preset).setOnClickListener { showPresetMenu() }
 		findViewById<TextView>(R.id.chat_mode).setOnClickListener { showModeMenu() }
 
@@ -119,7 +121,20 @@ open class DshChatActivity : AppCompatActivity() {
 
 	override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
 		super.onActivityResult(requestCode, resultCode, data)
-		if (requestCode != REQ_IMAGES || resultCode != RESULT_OK || data == null) return
+		if (resultCode != RESULT_OK || data == null) return
+		when (requestCode) {
+			REQ_VOICE -> {
+				val heard = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+				if (!heard.isNullOrBlank()) input.setText(input.text.toString() + heard)
+				return
+			}
+			REQ_FILE -> {
+				data.data?.let { readPickedFile(it) }
+				return
+			}
+			REQ_IMAGES -> Unit
+			else -> return
+		}
 		val uris = buildList {
 			data.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i)?.uri?.let(::add) }
 			data.data?.let(::add)
@@ -193,6 +208,116 @@ open class DshChatActivity : AppCompatActivity() {
 			(8 * metrics.density).toInt()
 		}
 		popup.showAsDropDown(anchorView, 0, yoff)
+	}
+
+	/** Minimal markdown: **bold**, `code`, # headings, - bullets. Rendered with spans, no library. */
+	private fun addMarkdown(text: String) {
+		val tv = TextView(this).apply {
+			this.text = markdown(text)
+			textSize = 15.5f
+			setTextIsSelectable(true)
+			setLineSpacing(0f, 1.2f)
+			setPadding(4, 6, 4, 6)
+			setTextColor(0xFF111418.toInt())
+		}
+		messages.addView(tv, LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+		).apply {
+			topMargin = 6
+			gravity = Gravity.START
+		})
+	}
+
+	private fun markdown(text: String): android.text.SpannableStringBuilder {
+		val out = android.text.SpannableStringBuilder()
+		text.lineSequence().forEach { raw ->
+			val line = raw.trimEnd()
+			val heading = line.startsWith("#")
+			val bullet = line.trimStart().startsWith("- ") || line.trimStart().startsWith("* ")
+			val body = when {
+				heading -> line.trimStart('#').trimStart()
+				bullet -> "• " + line.trimStart().removePrefix("- ").removePrefix("* ")
+				else -> line
+			}
+			val start = out.length
+			out.append(body)
+			out.append("\n")
+			if (heading) out.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, start + body.length, 0)
+			applyInline(out, start, start + body.length)
+		}
+		return out
+	}
+
+	private fun applyInline(out: android.text.SpannableStringBuilder, from: Int, to: Int) {
+		var i = from
+		while (i < to) {
+			val boldStart = out.indexOf("**", i)
+			val codeStart = out.indexOf("`", i)
+			val next = when {
+				boldStart >= 0 && (codeStart < 0 || boldStart <= codeStart) -> boldStart to 2
+				codeStart >= 0 -> codeStart to 1
+				else -> break
+			}
+			val (pos, marker) = next
+			if (pos >= to) break
+			val endPos = if (marker == 2) out.indexOf("**", pos + 2) else out.indexOf("`", pos + 1)
+			if (endPos < 0 || endPos > to) break
+			out.delete(endPos, endPos + marker)
+			out.delete(pos, pos + marker)
+			val spanEnd = endPos - marker
+			if (marker == 2) {
+				out.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), pos, spanEnd, 0)
+			} else {
+				out.setSpan(
+					android.text.style.TypefaceSpan("monospace"), pos, spanEnd, 0,
+				)
+				out.setSpan(
+					android.text.style.BackgroundColorSpan(0xFFF1F3F5.toInt()), pos, spanEnd, 0,
+				)
+			}
+			i = spanEnd
+			break
+		}
+	}
+
+	/** System speech recognizer fills the composer. */
+	private fun startVoice() {
+		runCatching {
+			val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+				putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+				putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+			}
+			startActivityForResult(android.content.Intent.createChooser(intent, getString(R.string.dsh_voice_hint)), REQ_VOICE)
+		}.onFailure { addLine(getString(R.string.dsh_voice_failed), assistant = true, dim = true) }
+	}
+
+	/** Any document as text; binary files are refused with a hint. */
+	private fun pickFile() {
+		runCatching {
+			val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+				addCategory(android.content.Intent.CATEGORY_OPENABLE)
+				type = "*/*"
+			}
+			startActivityForResult(intent, REQ_FILE)
+		}
+	}
+
+	private fun readPickedFile(uri: android.net.Uri) {
+		lifecycleScope.launch {
+			runCatching {
+				val name = contentResolver.query(uri, null, null, null, null)?.use { c ->
+					val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+					if (c.moveToFirst() && idx >= 0) c.getString(idx) else null
+				} ?: "file"
+				val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching
+				val text = runCatching { String(bytes, Charsets.UTF_8) }.getOrNull()
+				if (text != null && text.none { it.code == 0 } && text.length <= 200_000) {
+					input.setText(input.text.toString() + "\n\n[文件 $name]\n" + text)
+				} else {
+					addLine("「$name」不是文本文件（${bytes.size} 字节），暂时只能附加文本", assistant = true, dim = true)
+				}
+			}
+		}
 	}
 
 	private fun presetLabel(preset: io.github.jackwener.dsh.core.model.PermissionPreset): String = when (preset) {
@@ -368,7 +493,7 @@ open class DshChatActivity : AppCompatActivity() {
 			val texts = turn.blocks.filterIsInstance<Block.Text>()
 			val notices = turn.blocks.filter { it is Block.Notice || it is Block.Compaction }
 			if (process.isNotEmpty()) addProcessBlocks(index, process, running && index == conversation.turns.lastIndex)
-			texts.forEach { if (it.text.isNotBlank()) addLine(it.text, assistant = true) }
+			texts.forEach { if (it.text.isNotBlank()) addMarkdown(it.text) }
 			notices.forEach { b ->
 				when (b) {
 					is Block.Notice -> addLine(b.text, assistant = true, dim = true)
@@ -825,5 +950,7 @@ open class DshChatActivity : AppCompatActivity() {
 	private companion object {
 		const val KEY_SESSION = "dsh.chat.session"
 		const val REQ_IMAGES = 0x11
+		const val REQ_VOICE = 0x12
+		const val REQ_FILE = 0x13
 	}
 }
