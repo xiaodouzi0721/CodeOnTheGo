@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash mark: white disc with the atom at a modest size (the system scales the icon up a lot). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <item
+        android:drawable="@drawable/ic_launcher_atom"
+        android:gravity="center"
+        android:width="88dp"
+        android:height="88dp" />
+</layer-list>

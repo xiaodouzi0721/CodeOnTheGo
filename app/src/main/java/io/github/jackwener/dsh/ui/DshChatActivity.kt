@@ -52,8 +52,6 @@ open class DshChatActivity : AppCompatActivity() {
 	private lateinit var greeting: View
 	private var lastRendered = ""
 	private var lastAssistantText: String? = null
-	private var deepThink = false
-	private var webSearch = false
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -72,14 +70,6 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
 		findViewById<TextView>(R.id.chat_reasoning).setOnClickListener { showModelMenu() }
-		findViewById<TextView>(R.id.chat_deep_think).setOnClickListener {
-			deepThink = !deepThink
-			it.alpha = if (deepThink) 1f else 0.45f
-		}
-		findViewById<TextView>(R.id.chat_web_search).setOnClickListener {
-			webSearch = !webSearch
-			it.alpha = if (webSearch) 1f else 0.45f
-		}
 
 		// reopen the last conversation; a new one only when nothing is stored
 		val stored = savedInstanceState?.getString(KEY_SESSION)
@@ -101,6 +91,7 @@ open class DshChatActivity : AppCompatActivity() {
 		observing = lifecycleScope.launch {
 			sessions.state(id).collect { live ->
 				render(Projector.conversation(live.events, live.running), live.running)
+				refreshModelRow()
 			}
 		}
 	}
@@ -135,27 +126,68 @@ open class DshChatActivity : AppCompatActivity() {
 			.filterIsInstance<Block.Text>()
 			.map { it.text }
 			.firstOrNull { it.isNotBlank() }
-		conversation.turns.forEach { turn ->
+		conversation.turns.forEachIndexed { index, turn ->
 			turn.user?.let { addLine(it.text, assistant = false) }
-			turn.blocks.forEach { b ->
+			val process = turn.blocks.filter { it is Block.Reasoning || it is Block.Tool }
+			val texts = turn.blocks.filterIsInstance<Block.Text>()
+			val notices = turn.blocks.filter { it is Block.Notice || it is Block.Compaction }
+			if (process.isNotEmpty()) addProcessGroup(index, process, running && index == conversation.turns.lastIndex)
+			texts.forEach { if (it.text.isNotBlank()) addLine(it.text, assistant = true) }
+			notices.forEach { b ->
 				when (b) {
-					is Block.Text -> if (b.text.isNotBlank()) addLine(b.text, assistant = true)
-					is Block.Reasoning -> if (b.text.isNotBlank()) addReasoning(b.text)
-					is Block.Tool -> {
-						val mark = when (b.state) {
-							ToolState.Running -> "…"
-							ToolState.Done -> "✓"
-							else -> "✕"
-						}
-						addLine("🔧 ${b.name} $mark", assistant = true, dim = true)
-					}
 					is Block.Notice -> addLine(b.text, assistant = true, dim = true)
 					is Block.Compaction -> addLine("上下文已压缩", assistant = true, dim = true)
+					else -> Unit
 				}
 			}
 		}
-		if (running) addLine("思考中…", assistant = true, dim = true)
+		if (running && conversation.turns.isEmpty()) addLine(getString(R.string.dsh_thinking_now), assistant = true, dim = true)
 		scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+	}
+
+	/** One collapsible block per turn for its thinking and tool rows, like the upstream turn header. */
+	private fun addProcessGroup(index: Int, blocks: List<Block>, live: Boolean) {
+		val body = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			visibility = View.GONE
+			setPadding(0, 2, 0, 2)
+		}
+		blocks.forEach { b ->
+			when (b) {
+				is Block.Reasoning -> if (b.text.isNotBlank()) body.addView(TextView(this).apply {
+					text = b.text
+					textSize = 13f
+					setTextColor(0xFF6B7280.toInt())
+					setPadding(8, 4, 8, 8)
+					setLineSpacing(0f, 1.15f)
+				})
+				is Block.Tool -> body.addView(TextView(this).apply {
+					val mark = when (b.state) {
+						ToolState.Running -> "…"
+						ToolState.Done -> "✓"
+						else -> "✕"
+					}
+					text = "🔧 ${b.name} $mark"
+					textSize = 12.5f
+					setTextColor(0xFF8A9099.toInt())
+					setPadding(8, 3, 8, 3)
+				})
+				else -> Unit
+			}
+		}
+		val header = TextView(this).apply {
+			text = if (live) getString(R.string.dsh_thinking_now) else getString(R.string.dsh_think) + " " + "▾"
+			textSize = 13f
+			setTextColor(0xFF8A9099.toInt())
+			setPadding(4, 6, 4, 4)
+			setOnClickListener {
+				val show = body.visibility != View.VISIBLE
+				body.visibility = if (show) View.VISIBLE else View.GONE
+				this.text = if (show) getString(R.string.dsh_think_open) + " ▴" else getString(R.string.dsh_think) + " ▾"
+			}
+		}
+		messages.addView(header)
+		messages.addView(body)
 	}
 
 	/** Assistant prose: plain text on the canvas (DeepSeek's own layout). */
@@ -187,30 +219,6 @@ open class DshChatActivity : AppCompatActivity() {
 			topMargin = 6
 			gravity = if (assistant) Gravity.START else Gravity.END
 		})
-	}
-
-	/** Reasoning block: folded until tapped. */
-	private fun addReasoning(text: String) {
-		val body = TextView(this).apply {
-			this.text = text
-			textSize = 13f
-			setTextColor(0xFF6B7280.toInt())
-			setPadding(4, 4, 4, 8)
-			visibility = View.GONE
-		}
-		val head = TextView(this).apply {
-			this.text = getString(R.string.dsh_chat_thinking)
-			textSize = 13f
-			setTextColor(0xFF8A9099.toInt())
-			setPadding(4, 6, 4, 2)
-			setOnClickListener {
-				val show = body.visibility != View.VISIBLE
-				body.visibility = if (show) View.VISIBLE else View.GONE
-				this.text = if (show) getString(R.string.dsh_chat_thinking_open) else getString(R.string.dsh_chat_thinking)
-			}
-		}
-		messages.addView(head)
-		messages.addView(body)
 	}
 
 	// ---- sessions -----------------------------------------------------------------------
@@ -324,16 +332,26 @@ open class DshChatActivity : AppCompatActivity() {
 	// ---- model row ----------------------------------------------------------------------
 
 
+	/**
+	 * The row shows the conversation's own model (what the next message will run), falling back to
+	 * the engine's live route before the first message. The engine catalog stays empty on this
+	 * build, so nothing here depends on it.
+	 */
 	private fun refreshModelRow() {
-		val route = engine.currentRoute
-		val label = route?.let {
-			it.model + if (it.effort.isNotBlank()) " · " + it.effort else ""
-		} ?: getString(R.string.dsh_chat_model_default)
+		val id = sessionId
+		val sessionModel = id?.let { runCatching { sessions.state(it).value.model }.getOrNull() }
+		val modelId = sessionModel?.model ?: engine.currentRoute?.model
+		val effort = sessionModel?.effort ?: engine.currentRoute?.effort.orEmpty()
+		val label = when (modelId) {
+			null -> getString(R.string.dsh_chat_model_default)
+			"deepseek-flash" -> "DeepSeek-V4.1-Flash"
+			"deepseek-v4-pro" -> "DeepSeek-V4-Pro"
+			else -> modelId
+		} + if (!effort.isNullOrBlank()) " · " + effort else ""
 		findViewById<TextView>(R.id.chat_model_label)?.text = label
-		findViewById<TextView>(R.id.chat_reasoning)?.let {
-			it.text = if (route?.effort.isNullOrBlank()) getString(R.string.dsh_chat_reasoning_off)
+		findViewById<TextView>(R.id.chat_reasoning)?.text =
+			if (effort.isNullOrBlank()) getString(R.string.dsh_chat_reasoning_off)
 			else getString(R.string.dsh_chat_reasoning_on)
-		}
 	}
 
 	/** Route picker: a small popup menu on the model label, like the original client. */

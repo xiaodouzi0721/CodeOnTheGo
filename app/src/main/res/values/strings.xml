@@ -1202,4 +1202,7 @@
 <string name="dsh_menu_effort">思考强度</string>
 <string name="dsh_menu_model_hint">本会话使用；运行中切换从下一条消息生效</string>
 <string name="dsh_effort_low">轻量</string>
+<string name="dsh_think_open">收起思考</string>
+<string name="dsh_think">思考</string>
+<string name="dsh_thinking_now">思考中…</string>
 </resources>

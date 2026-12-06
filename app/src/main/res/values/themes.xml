@@ -4,7 +4,7 @@
     </style>
     <style name="Theme.Dsh.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/launcher_bg</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_atom</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_atom</item>
         <item name="postSplashScreenTheme">@style/Theme.Dsh</item>
     </style>
     <style name="Theme.Dsh.Quick" parent="android:Theme.Material.Light.NoActionBar">
