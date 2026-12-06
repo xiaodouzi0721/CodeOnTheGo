@@ -1123,7 +1123,7 @@
 <string name="dsh_chat_new">新会话</string>
 <string name="dsh_chat_thinking">💭 思考（点击展开）</string>
 <string name="dsh_chat_thinking_open">💭 思考（点击收起）</string>
-<string name="dsh_chat_no_storage">读不到共享存储：请在系统设置里给 DSH Studio 开启「所有文件访问」，否则 AI 看不到项目。</string>
+<string name="dsh_chat_no_storage">读不到共享存储：请在系统设置里给 DeepSeek Harness 开启「所有文件访问」，否则 AI 看不到项目。</string>
 <string name="dsh_chat_subtitle">本地 AI 引擎 · 可操作手机与项目</string>
 <string name="about_tagline">AI 与 IDE 融合的工作台：本地运行 DeepSeek Harness 引擎，同时是完整的 Android 开发环境。</string>
 <string name="about_thanks_title">感谢开源</string>
@@ -1141,7 +1141,7 @@
 <string name="dsh_settings_engine">引擎状态</string>
 <string name="dsh_settings_restart">重启引擎</string>
 <string name="dsh_settings_restart_hint">修改 Key 后自动重启，也可手动</string>
-<string name="dsh_settings_about">关于 DSH Studio</string>
+<string name="dsh_settings_about">关于 DeepSeek Harness</string>
 <string name="dsh_automation_title">自动化</string>
 <string name="dsh_automation_add">新建</string>
 <string name="dsh_automation_empty">还没有自动化规则。点「新建」加一条：到点让 AI 做一件事。</string>
@@ -1194,4 +1194,6 @@
 <string name="dsh_effort_off">不思考</string>
 <string name="dsh_effort_high">思考（high）</string>
 <string name="dsh_effort_max">深度思考（max）</string>
+<string name="code_on_the_go" translatable="false">DeepSeek Harness</string>
+<string name="msg_no_internet_no_problem">AI 与 IDE 融合\n一部手机全搞定</string>
 </resources>

@@ -336,35 +336,38 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 	}
 
-	/** Route picker in two steps: the model, then its reasoning level. */
+	/** Route picker: one expanded list -- each model followed by its reasoning levels. */
 	private fun showModelPicker() {
 		val current = engine.currentRoute
 		val provider = current?.provider ?: "deepseek-official"
+		data class Option(val label: String, val model: String, val effort: String, val indent: Boolean)
+		val options = mutableListOf<Option>()
 		val models = listOf(
-			"deepseek-chat" to getString(R.string.dsh_model_chat),
-			"deepseek-reasoner" to getString(R.string.dsh_model_reasoner),
-			"deepseek-flash" to getString(R.string.dsh_model_flash),
+			Triple("deepseek-chat", "通用对话", "deepseek-chat"),
+			Triple("deepseek-reasoner", "深度推理", "deepseek-reasoner"),
+			Triple("deepseek-flash", "快速响应", "deepseek-flash"),
 		)
+		val levels = listOf(
+			"" to getString(R.string.dsh_effort_off),
+			"high" to getString(R.string.dsh_effort_high),
+			"max" to getString(R.string.dsh_effort_max),
+		)
+		models.forEach { (id, desc, _) ->
+			options += Option(id + " · " + desc, id, "", false)
+			levels.forEach { (effort, label) -> options += Option(label, id, effort, true) }
+		}
+		val labels = options.map { if (it.indent) "　　" + it.label else it.label }.toTypedArray()
 		AlertDialog.Builder(this@DshChatActivity)
 			.setTitle(R.string.dsh_chat_model_pick)
-			.setItems(models.map { it.second }.toTypedArray()) { _, i ->
-				val model = models[i].first
-				val levels = listOf(
-					"" to getString(R.string.dsh_effort_off),
-					"high" to getString(R.string.dsh_effort_high),
-					"max" to getString(R.string.dsh_effort_max),
-				)
-				AlertDialog.Builder(this@DshChatActivity)
-					.setTitle(getString(R.string.dsh_effort_title, models[i].second))
-					.setItems(levels.map { it.second }.toTypedArray()) { _, j ->
-						val id = sessionId ?: return@setItems
-						lifecycleScope.launch {
-							runCatching { sessions.setModel(id, SessionModel(provider, model, levels[j].first.ifBlank { null })) }
-							refreshModelRow()
-						}
+			.setItems(labels) { _, i ->
+				val option = options[i]
+				if (option.indent) {
+					val id = sessionId ?: return@setItems
+					lifecycleScope.launch {
+						runCatching { sessions.setModel(id, SessionModel(provider, option.model, option.effort.ifBlank { null })) }
+						refreshModelRow()
 					}
-					.setNegativeButton(R.string.dsh_chat_key_cancel, null)
-					.show()
+				}
 			}
 			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
 			.show()
