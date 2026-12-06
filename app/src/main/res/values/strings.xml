@@ -1094,7 +1094,7 @@
 <string name="ds_prices">模型价格</string>
 <string name="ds_prices_unset">未设置</string>
 <string name="ds_prices_desc">用于估算对话花费（对话里的“用量”），按官方价格页填写即可；不影响请求，也不会按余额扣费核对。</string>
-<string name="app_name" translatable="false">DeepSeek Harness</string>
+<string name="app_name" translatable="false">DSH Studio</string>
 <string name="pref_use_simple_local_prompt">Use simplified prompt</string>
 <string name="msg_strings_injection_failed">Failed to update generated string resources.</string>
 <string name="msg_strings_injection_file_not_found">Could not find the project string resources file.</string>
@@ -1194,6 +1194,7 @@
 <string name="dsh_effort_off">不思考</string>
 <string name="dsh_effort_high">思考（high）</string>
 <string name="dsh_effort_max">深度思考（max）</string>
-<string name="code_on_the_go" translatable="false">DeepSeek Harness</string>
-<string name="msg_no_internet_no_problem">AI 与 IDE 融合\n一部手机全搞定</string>
+<string name="code_on_the_go" translatable="false">DeepSeek Harness Studio</string>
+<string name="msg_no_internet_no_problem">AI 与 IDE 融合
+一部手机全搞定</string>
 </resources>

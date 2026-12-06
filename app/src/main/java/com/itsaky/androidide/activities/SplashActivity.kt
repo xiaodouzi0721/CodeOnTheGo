@@ -47,7 +47,9 @@ class SplashActivity : Activity() {
 			exitProcess(0)
 		}
 
-		startActivity(Intent(this, OnboardingActivity::class.java))
+		// The intro slides (with their arrow buttons) are skipped: this build opens on the main
+		// screen, where every entry point lives.
+		startActivity(Intent(this, MainActivity::class.java))
 		finish()
 	}
 }

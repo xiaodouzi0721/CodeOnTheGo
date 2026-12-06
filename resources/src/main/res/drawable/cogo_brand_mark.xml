@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DeepSeek Harness mark on light backgrounds: dark squircle, white code carets, green slash. -->
+<!-- DSH Studio: navy squircle, one white chevron pair. Nothing else. -->
 <vector
     android:height="108dp"
     android:width="108dp"
@@ -10,19 +10,15 @@
       android:fillColor="#0B1F3A"
       android:pathData="M30,6 h48 a24,24 0 0 1 24,24 v48 a24,24 0 0 1 -24,24 h-48 a24,24 0 0 1 -24,-24 v-48 a24,24 0 0 1 24,-24 z" />
   <path
-      android:pathData="M34,30 L20,54 L34,78"
+      android:pathData="M40,32 L28,54 L40,76"
       android:strokeColor="#FFFFFF"
-      android:strokeWidth="7"
+      android:strokeWidth="6.5"
       android:strokeLineCap="round"
       android:strokeLineJoin="round" />
   <path
-      android:pathData="M66,30 A24,24 0 0 1 66,78"
-      android:strokeColor="#FFFFFF"
-      android:strokeWidth="7"
-      android:strokeLineCap="round" />
-  <path
-      android:pathData="M46,20 L58,88"
-      android:strokeColor="#3DDC97"
-      android:strokeWidth="7"
-      android:strokeLineCap="round" />
+      android:pathData="M60,32 L72,54 L60,76"
+      android:strokeColor="#5AC8FA"
+      android:strokeWidth="6.5"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>
