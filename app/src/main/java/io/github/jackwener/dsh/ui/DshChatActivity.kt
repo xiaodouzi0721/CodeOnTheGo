@@ -51,6 +51,8 @@ open class DshChatActivity : AppCompatActivity() {
 	private lateinit var input: EditText
 	private lateinit var greeting: View
 	private var lastRendered = ""
+	/** Picked images, raw and uncompressed: (mime, base64) as the engine takes them. */
+	private val pendingImages = mutableListOf<Pair<String, String>>()
 	private var lastAssistantText: String? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,6 +71,8 @@ open class DshChatActivity : AppCompatActivity() {
 			startActivity(Intent(this, DshSettingsActivity::class.java))
 		}
 		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
+
+		findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { pickImages() }
 
 		// reopen the last conversation; a new one only when nothing is stored
 		val stored = savedInstanceState?.getString(KEY_SESSION)
@@ -97,13 +101,49 @@ open class DshChatActivity : AppCompatActivity() {
 
 	private fun startNewSession() = openSession(null)
 
+	/** Opens the system photo picker; the bytes are sent as they are (no re-encoding). */
+	private fun pickImages() {
+		runCatching {
+			val intent = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply {
+				type = "image/*"
+				addCategory(android.content.Intent.CATEGORY_OPENABLE)
+				putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true)
+			}
+			startActivityForResult(android.content.Intent.createChooser(intent, getString(R.string.dsh_chat_attach)), REQ_IMAGES)
+		}.onFailure { addLine("打不开相册：" + (it.message ?: ""), assistant = true, dim = true) }
+	}
+
+	override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+		super.onActivityResult(requestCode, resultCode, data)
+		if (requestCode != REQ_IMAGES || resultCode != RESULT_OK || data == null) return
+		val uris = buildList {
+			data.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i)?.uri?.let(::add) }
+			data.data?.let(::add)
+		}
+		lifecycleScope.launch {
+			uris.forEach { uri ->
+				runCatching {
+					val resolver = contentResolver
+					val mime = resolver.getType(uri) ?: "image/png"
+					val bytes = resolver.openInputStream(uri)?.use { input -> input.readBytes() } ?: return@runCatching
+					pendingImages += mime to android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+				}
+			}
+			if (pendingImages.isNotEmpty()) {
+				addLine(getString(R.string.dsh_chat_image_sent, pendingImages.size), assistant = true, dim = true)
+			}
+		}
+	}
+
 	private fun submit() {
 		val text = input.text?.toString()?.trim().orEmpty()
 		val id = sessionId ?: return
 		if (text.isEmpty()) return
 		input.setText("")
+		val images = pendingImages.toList()
+		pendingImages.clear()
 		lifecycleScope.launch {
-			runCatching { sessions.send(id, text) }
+			runCatching { sessions.send(id, text, images) }
 				.onFailure { addLine("发送失败：" + (it.message ?: ""), assistant = true, dim = true) }
 		}
 	}
@@ -587,5 +627,6 @@ open class DshChatActivity : AppCompatActivity() {
 
 	private companion object {
 		const val KEY_SESSION = "dsh.chat.session"
+		const val REQ_IMAGES = 0x11
 	}
 }

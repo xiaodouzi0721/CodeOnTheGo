@@ -150,6 +150,15 @@
 
 
 
+                <ImageButton
+                    android:id="@+id/chat_attach"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/dsh_chat_attach"
+                    android:src="@drawable/ic_line_plus"
+                    android:tint="#5B6472" />
+
                 <Space
                     android:layout_width="0dp"
                     android:layout_height="1dp"

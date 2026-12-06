@@ -1207,4 +1207,6 @@
 <string name="dsh_thinking_now">思考中…</string>
 <string name="dsh_settings_web_search">联网搜索</string>
 <string name="dsh_settings_web_search_hint">开启后 AI 可以使用引擎的联网搜索（默认开启，AI 自行决定是否搜索）</string>
+<string name="dsh_chat_attach">添加图片</string>
+<string name="dsh_chat_image_sent">已附加 %1$d 张图片</string>
 </resources>
