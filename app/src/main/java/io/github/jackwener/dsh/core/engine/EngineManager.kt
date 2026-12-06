@@ -134,6 +134,9 @@ class EngineManager @Inject constructor(
             if (_catalog.value.isEmpty) _catalog.value = stored
         }
     }
+    /** The route the engine was initialized with (null before the first start). */
+    val currentRoute: EngineRoute? get() = activeRoute
+
     private var activeRoute: EngineRoute?
         get() = _route.value
         set(v) { _route.value = v }

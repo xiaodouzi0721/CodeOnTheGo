@@ -353,29 +353,60 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 	}
 
+	/**
+	 * The row reflects the engine's live route. The engine's model *directory* comes back empty on this
+	 * build (`android/models/list`), so the row never waits for it: the route is what actually runs.
+	 */
 	private fun refreshModelRow() {
-		lifecycleScope.launch {
-			runCatching {
-				val st = settings.current()
-				val catalog = engine.catalog(st)
-				val provider = catalog.providers.firstOrNull { it.id == st.provider } ?: catalog.providers.firstOrNull()
-				val model = provider?.models?.firstOrNull { it.id == st.model } ?: provider?.models?.firstOrNull()
-				val text = listOfNotNull(provider?.label, model?.name ?: model?.id).joinToString(" · ")
-				findViewById<TextView>(R.id.chat_model_label)?.text =
-					text.ifBlank { getString(R.string.dsh_chat_model_default) }
-			}
+		val route = engine.currentRoute
+		val label = route?.let {
+			it.model + if (it.effort.isNotBlank()) " · " + it.effort else ""
+		} ?: getString(R.string.dsh_chat_model_default)
+		findViewById<TextView>(R.id.chat_model_label)?.text = label
+		findViewById<TextView>(R.id.chat_reasoning)?.let {
+			it.text = if (route?.effort.isNullOrBlank()) getString(R.string.dsh_chat_reasoning_off)
+			else getString(R.string.dsh_chat_reasoning_on)
 		}
 	}
 
-	private fun toggleReasoning() {
-		lifecycleScope.launch {
-			runCatching {
-				val id = sessionId ?: return@launch
-				val st = settings.current()
-				val effort = if (st.reasoningCatalog != null) "high" else null
-				sessions.setModel(id, SessionModel(st.provider, st.model, effort))
-				addLine(getString(R.string.dsh_chat_reasoning_on), assistant = true, dim = true)
+	/** Route picker: the DeepSeek models and their reasoning levels, independent of the engine catalog. */
+	private fun showModelPicker() {
+		val current = engine.currentRoute
+		val provider = current?.provider ?: "deepseek-official"
+		val models = listOf("deepseek-chat", "deepseek-reasoner", "deepseek-flash")
+		val efforts = listOf("" to getString(R.string.dsh_chat_reasoning_off), "high" to "high", "max" to "max")
+		val entries = models.flatMap { m -> efforts.map { (e, label) -> Triple(m, e, label) } }
+		val labels = entries.map { (m, e, _) ->
+			if (e.isBlank()) m else m + " · " + e
+		}.toTypedArray()
+		AlertDialog.Builder(this@DshChatActivity)
+			.setTitle(R.string.dsh_chat_model_pick)
+			.setItems(labels) { _, i ->
+				val (model, effort, _) = entries[i]
+				val id = sessionId ?: return@setItems
+				lifecycleScope.launch {
+					runCatching { sessions.setModel(id, SessionModel(provider, model, effort.ifBlank { null })) }
+					refreshModelRow()
+				}
 			}
+			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+			.show()
+	}
+
+	/** Cycles the reasoning effort: off -> high -> max -> off. */
+	private fun toggleReasoning() {
+		val route = engine.currentRoute
+		val provider = route?.provider ?: "deepseek-official"
+		val model = route?.model ?: "deepseek-chat"
+		val next = when (route?.effort) {
+			null, "" -> "high"
+			"high" -> "max"
+			else -> ""
+		}
+		val id = sessionId ?: return
+		lifecycleScope.launch {
+			runCatching { sessions.setModel(id, SessionModel(provider, model, next.ifBlank { null })) }
+			refreshModelRow()
 		}
 	}
 
