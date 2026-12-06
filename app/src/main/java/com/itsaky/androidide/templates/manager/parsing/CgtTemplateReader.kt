@@ -8,7 +8,7 @@ import java.io.InputStream
 import java.util.zip.ZipInputStream
 
 /**
- * Pure parser for Code On The Go template (`.cgt`) archives. A `.cgt` is a zip that may
+ * Pure parser for DeepSeek Harness template (`.cgt`) archives. A `.cgt` is a zip that may
  * bundle one or more templates, each described by a `<path>/template/template.json` entry.
  *
  * Kept free of Android/IDE dependencies so it can be unit-tested directly.

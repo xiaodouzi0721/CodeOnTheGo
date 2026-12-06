@@ -78,7 +78,7 @@ internal class QuickBuildRunTracker(
 
 			is QuickBuildStatus.NeedsFullBuild -> {
 				if (status.awaitingRetry) {
-					// A park ends this tap's rebuild, even though a later return to Code On The Go
+					// A park ends this tap's rebuild, even though a later return to DeepSeek Harness
 					// may retry it: that retry is not this tap, and waiting on it could never end.
 					// A stopped rebaseline parks here too, and is no sign of broken build files.
 					if (moved) return if (cancelRequested) QuickBuildResult.Cancelled else parked(status)

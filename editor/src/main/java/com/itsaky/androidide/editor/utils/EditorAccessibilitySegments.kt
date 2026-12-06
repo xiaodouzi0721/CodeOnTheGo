@@ -35,7 +35,7 @@ import java.text.BreakIterator
  * already expect from an [android.widget.EditText]. Line navigation walks logical
  * lines (separated by `'\n'`), which for source code is the natural unit.
  *
- * @author Code On The Go
+ * @author DeepSeek Harness
  */
 object EditorAccessibilitySegments {
 	private const val DONE = BreakIterator.DONE

@@ -336,25 +336,35 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 	}
 
-	/** Route picker: the DeepSeek models and their reasoning levels, independent of the engine catalog. */
+	/** Route picker in two steps: the model, then its reasoning level. */
 	private fun showModelPicker() {
 		val current = engine.currentRoute
 		val provider = current?.provider ?: "deepseek-official"
-		val models = listOf("deepseek-chat", "deepseek-reasoner", "deepseek-flash")
-		val efforts = listOf("" to getString(R.string.dsh_chat_reasoning_off), "high" to "high", "max" to "max")
-		val entries = models.flatMap { m -> efforts.map { (e, label) -> Triple(m, e, label) } }
-		val labels = entries.map { (m, e, _) ->
-			if (e.isBlank()) m else m + " · " + e
-		}.toTypedArray()
+		val models = listOf(
+			"deepseek-chat" to getString(R.string.dsh_model_chat),
+			"deepseek-reasoner" to getString(R.string.dsh_model_reasoner),
+			"deepseek-flash" to getString(R.string.dsh_model_flash),
+		)
 		AlertDialog.Builder(this@DshChatActivity)
 			.setTitle(R.string.dsh_chat_model_pick)
-			.setItems(labels) { _, i ->
-				val (model, effort, _) = entries[i]
-				val id = sessionId ?: return@setItems
-				lifecycleScope.launch {
-					runCatching { sessions.setModel(id, SessionModel(provider, model, effort.ifBlank { null })) }
-					refreshModelRow()
-				}
+			.setItems(models.map { it.second }.toTypedArray()) { _, i ->
+				val model = models[i].first
+				val levels = listOf(
+					"" to getString(R.string.dsh_effort_off),
+					"high" to getString(R.string.dsh_effort_high),
+					"max" to getString(R.string.dsh_effort_max),
+				)
+				AlertDialog.Builder(this@DshChatActivity)
+					.setTitle(getString(R.string.dsh_effort_title, models[i].second))
+					.setItems(levels.map { it.second }.toTypedArray()) { _, j ->
+						val id = sessionId ?: return@setItems
+						lifecycleScope.launch {
+							runCatching { sessions.setModel(id, SessionModel(provider, model, levels[j].first.ifBlank { null })) }
+							refreshModelRow()
+						}
+					}
+					.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+					.show()
 			}
 			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
 			.show()
