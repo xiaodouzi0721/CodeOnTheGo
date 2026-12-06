@@ -19,7 +19,6 @@ import androidx.lifecycle.lifecycleScope
 import com.itsaky.androidide.R
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.jackwener.dsh.core.data.SecretStore
-import io.github.jackwener.dsh.core.data.SettingsRepository
 import io.github.jackwener.dsh.core.engine.EngineManager
 import io.github.jackwener.dsh.core.session.Block
 import io.github.jackwener.dsh.core.session.Conversation
@@ -42,7 +41,6 @@ import javax.inject.Inject
 open class DshChatActivity : AppCompatActivity() {
 
 	@Inject lateinit var sessions: SessionStore
-	@Inject lateinit var settings: SettingsRepository
 	@Inject lateinit var engine: EngineManager
 	@Inject lateinit var secrets: SecretStore
 
@@ -325,38 +323,7 @@ open class DshChatActivity : AppCompatActivity() {
 
 	// ---- model row ----------------------------------------------------------------------
 
-	private fun showModelPicker() {
-		lifecycleScope.launch {
-			runCatching {
-				val st = settings.current()
-				val catalog = engine.catalog(st)
-				val entries = catalog.providers.flatMap { p ->
-					p.models.map { m -> (p.label + " · " + (m.name ?: m.id)) to (p.id to m.id) }
-				}
-				if (entries.isEmpty()) {
-					addLine(getString(R.string.dsh_settings_model_empty), assistant = true, dim = true)
-					return@launch
-				}
-				AlertDialog.Builder(this@DshChatActivity)
-					.setTitle(R.string.dsh_chat_model_pick)
-					.setItems(entries.map { it.first }.toTypedArray()) { _, i ->
-						val (provider, model) = entries[i].second
-						val id = sessionId ?: return@setItems
-						lifecycleScope.launch {
-							runCatching { sessions.setModel(id, SessionModel(provider, model, null)) }
-							refreshModelRow()
-						}
-					}
-					.setNegativeButton(R.string.dsh_chat_key_cancel, null)
-					.show()
-			}.onFailure { addLine("模型列表不可用：" + (it.message ?: ""), assistant = true, dim = true) }
-		}
-	}
 
-	/**
-	 * The row reflects the engine's live route. The engine's model *directory* comes back empty on this
-	 * build (`android/models/list`), so the row never waits for it: the route is what actually runs.
-	 */
 	private fun refreshModelRow() {
 		val route = engine.currentRoute
 		val label = route?.let {
