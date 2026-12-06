@@ -339,19 +339,21 @@ open class DshChatActivity : AppCompatActivity() {
 	 */
 	private fun refreshModelRow() {
 		val id = sessionId
-		val sessionModel = id?.let { runCatching { sessions.state(it).value.model }.getOrNull() }
-		val modelId = sessionModel?.model ?: engine.currentRoute?.model
-		val effort = sessionModel?.effort ?: engine.currentRoute?.effort.orEmpty()
-		val label = when (modelId) {
-			null -> getString(R.string.dsh_chat_model_default)
-			"deepseek-flash" -> "DeepSeek-V4.1-Flash"
-			"deepseek-v4-pro" -> "DeepSeek-V4-Pro"
-			else -> modelId
-		} + if (!effort.isNullOrBlank()) " · " + effort else ""
-		findViewById<TextView>(R.id.chat_model_label)?.text = label
-		findViewById<TextView>(R.id.chat_reasoning)?.text =
-			if (effort.isNullOrBlank()) getString(R.string.dsh_chat_reasoning_off)
-			else getString(R.string.dsh_chat_reasoning_on)
+		lifecycleScope.launch {
+			val sessionModel = id?.let { runCatching { sessions.state(it).value.model }.getOrNull() }
+			val modelId = sessionModel?.model ?: engine.currentRoute?.model
+			val effort = sessionModel?.effort ?: engine.currentRoute?.effort.orEmpty()
+			val label = when (modelId) {
+				null -> getString(R.string.dsh_chat_model_default)
+				"deepseek-flash" -> "DeepSeek-V4.1-Flash"
+				"deepseek-v4-pro" -> "DeepSeek-V4-Pro"
+				else -> modelId
+			} + if (!effort.isNullOrBlank()) " · " + effort else ""
+			findViewById<TextView>(R.id.chat_model_label)?.text = label
+			findViewById<TextView>(R.id.chat_reasoning)?.text =
+				if (effort.isNullOrBlank()) getString(R.string.dsh_chat_reasoning_off)
+				else getString(R.string.dsh_chat_reasoning_on)
+		}
 	}
 
 	/** Route picker: a small popup menu on the model label, like the original client. */
@@ -378,41 +380,52 @@ open class DshChatActivity : AppCompatActivity() {
 		val dialog = android.app.Dialog(this)
 		val card = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
-			background = GradientDrawable().apply { cornerRadius = 40f; setColor(0xFFFFFFFF.toInt()) }
-			setPadding(8, 8, 8, 8)
+			// upstream DMenu: menu fill #F8F9FA, 16dp corners, hairline outline, 8dp shadow
+			background = GradientDrawable().apply {
+				cornerRadius = 16f * resources.displayMetrics.density
+				setColor(0xFFF8F9FA.toInt())
+				setStroke(1, 0xFFE3E5E8.toInt())
+			}
+			elevation = 8f * resources.displayMetrics.density
+			setPadding(4, 4, 4, 4)
 		}
 		fun section(text: String) {
 			card.addView(TextView(this).apply {
 				this.text = text
-				textSize = 12f
-				setTextColor(0xFF9AA1AA.toInt())
-				setPadding(16, 12, 16, 6)
+				textSize = 11f
+				setTypeface(typeface, android.graphics.Typeface.BOLD)
+				setTextColor(0xFF8A9099.toInt())
+				setPadding(8, 8, 8, 2)
 			})
 		}
 		fun item(label: String, selected: Boolean, onClick: () -> Unit) {
 			val row = LinearLayout(this).apply {
 				orientation = LinearLayout.HORIZONTAL
 				gravity = Gravity.CENTER_VERTICAL
-				setPadding(16, 12, 16, 12)
+				minimumHeight = (40 * resources.displayMetrics.density).toInt()
+				setPadding(8, 6, 8, 6)
 				setOnClickListener { onClick(); dialog.dismiss() }
 			}
 			row.addView(TextView(this).apply {
 				text = label
-				textSize = 15f
-				setTextColor(if (selected) 0xFF4D6BFE.toInt() else 0xFF111418.toInt())
+				textSize = 13f
+				setTextColor(0xFF111418.toInt())
 			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 			if (selected) row.addView(TextView(this).apply {
 				text = "✓"
-				textSize = 15f
-				setTextColor(0xFF4D6BFE.toInt())
+				textSize = 14f
+				setTextColor(0xFF111418.toInt())
 			})
 			card.addView(row)
 		}
 		fun divider() {
 			card.addView(View(this).apply {
-				setBackgroundColor(0xFFEDEFF2.toInt())
+				setBackgroundColor(0xFFE3E5E8.toInt())
 			}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
-				topMargin = 6; bottomMargin = 6
+				topMargin = (4 * resources.displayMetrics.density).toInt()
+				bottomMargin = (4 * resources.displayMetrics.density).toInt()
+				leftMargin = (8 * resources.displayMetrics.density).toInt()
+				rightMargin = (8 * resources.displayMetrics.density).toInt()
 			})
 		}
 
@@ -448,7 +461,7 @@ open class DshChatActivity : AppCompatActivity() {
 		dialog.setContentView(card)
 		dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 		dialog.window?.setLayout(
-			(resources.displayMetrics.widthPixels * 0.66f).toInt(),
+			(240 * resources.displayMetrics.density).toInt(),
 			ViewGroup.LayoutParams.WRAP_CONTENT,
 		)
 		dialog.show()
