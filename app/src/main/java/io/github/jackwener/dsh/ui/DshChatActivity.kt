@@ -343,6 +343,7 @@ open class DshChatActivity : AppCompatActivity() {
 			val rows = io.github.jackwener.dsh.core.model.PermissionPreset.entries.map { preset ->
 				presetLabel(preset) to {
 					lifecycleScope.launch { runCatching { sessions.setPreset(id, preset) }; refreshPresetChip() }
+					Unit
 				}
 			}
 			showMenu(getString(R.string.dsh_preset_title), rows)
@@ -360,6 +361,7 @@ open class DshChatActivity : AppCompatActivity() {
 		val rows = modes.map { mode ->
 			(mode.name.ifBlank { mode.id }) to {
 				lifecycleScope.launch { runCatching { sessions.setMode(id, mode.id) }; refreshPresetChip() }
+				Unit
 			}
 		}
 		showMenu(getString(R.string.dsh_mode_title), rows)
