@@ -24,10 +24,11 @@
     app:layout_constraintVertical_bias="0.15">
     <com.google.android.material.imageview.ShapeableImageView
       android:id="@+id/main_image"
-      android:layout_width="50dp"
-      android:layout_height="50dp"
+      android:layout_width="64dp"
+      android:layout_height="64dp"
+      android:scaleType="fitCenter"
       android:importantForAccessibility="no"
-      android:src="@drawable/cogo_brand_mark" />
+      android:src="@drawable/ic_launcher_atom" />
 <!--      app:shapeAppearance="@style/AppTheme.ShapeAppearance.MainFragment.Logo" />-->
 
     <TextView
