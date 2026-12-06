@@ -150,11 +150,18 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 		lifecycleScope.launch {
 			uris.forEach { uri ->
-				runCatching {
+				// Raw bytes, straight from the provider: no decode, no resize, no re-encode.
+				try {
 					val resolver = contentResolver
 					val mime = resolver.getType(uri) ?: "image/png"
-					val bytes = resolver.openInputStream(uri)?.use { input -> input.readBytes() } ?: return@runCatching
-					pendingImages += mime to android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+					val bytes = resolver.openInputStream(uri)?.use { input -> input.readBytes() }
+					if (bytes == null) {
+						addLine("读不到这张图片（$uri）", assistant = true, dim = true)
+					} else {
+						pendingImages += mime to android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+					}
+				} catch (e: Throwable) {
+					addLine("图片读取失败：" + (e.message ?: e.javaClass.simpleName), assistant = true, dim = true)
 				}
 			}
 			if (pendingImages.isNotEmpty()) {
