@@ -842,7 +842,7 @@ open class DshChatActivity : AppCompatActivity() {
 				"deepseek-flash" -> "DeepSeek-V4.1-Flash"
 				"deepseek-v4-pro" -> "DeepSeek-V4-Pro"
 				else -> modelId
-			} + if (!effort.isNullOrBlank()) " · " + effort else ""
+			}.removePrefix("DeepSeek-").removePrefix("deepseek-") + if (!effort.isNullOrBlank()) " · " + effort else ""
 			findViewById<TextView>(R.id.chat_model_label)?.text = label
 		}
 	}
