@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DSH Studio: dark squircle, one white glyph built from the letter D and a caret, nothing else. -->
+<!-- DSH Studio: white squircle with a navy code caret pair and a green slash. -->
 <vector
     android:height="108dp"
     android:width="108dp"
@@ -7,22 +7,22 @@
     android:viewportWidth="108"
     xmlns:android="http://schemas.android.com/apk/res/android">
   <path
-      android:fillColor="#101826"
+      android:fillColor="#FFFFFF"
       android:pathData="M30,6 h48 a24,24 0 0 1 24,24 v48 a24,24 0 0 1 -24,24 h-48 a24,24 0 0 1 -24,-24 v-48 a24,24 0 0 1 24,-24 z" />
   <path
       android:pathData="M34,30 L20,54 L34,78"
-      android:strokeColor="#FFFFFF"
+      android:strokeColor="#0B1F3A"
       android:strokeWidth="7"
       android:strokeLineCap="round"
       android:strokeLineJoin="round" />
   <path
       android:pathData="M66,30 A24,24 0 0 1 66,78"
-      android:strokeColor="#FFFFFF"
+      android:strokeColor="#0B1F3A"
       android:strokeWidth="7"
       android:strokeLineCap="round" />
   <path
       android:pathData="M46,20 L58,88"
-      android:strokeColor="#3DDC97"
+      android:strokeColor="#22C55E"
       android:strokeWidth="7"
       android:strokeLineCap="round" />
 </vector>

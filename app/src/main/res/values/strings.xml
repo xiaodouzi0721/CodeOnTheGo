@@ -1186,4 +1186,5 @@
 <string name="dsh_chat_reasoning_on">深度思考</string>
 <string name="dsh_chat_reasoning_off">已关闭思考</string>
 <string name="dsh_chat_model_pick">选择模型</string>
+<string name="dsh_chat_delete_hint">删除这个会话？</string>
 </resources>

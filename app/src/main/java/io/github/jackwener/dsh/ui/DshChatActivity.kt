@@ -217,26 +217,109 @@ open class DshChatActivity : AppCompatActivity() {
 
 	// ---- sessions -----------------------------------------------------------------------
 
+	/** Conversation picker: a white rounded card, one row per conversation. */
 	private fun showSessions() {
 		lifecycleScope.launch {
 			val rows = sessions.topLevelSessions().firstOrNull()
 				?.filter { io.github.jackwener.dsh.core.session.SessionVisibility.listed(it) }
 				.orEmpty()
-			val labels = rows.map { s ->
-				(s.title.ifBlank { getString(R.string.dsh_chat_untitled) }) + "   " +
-					DateFormat.format("MM-dd HH:mm", s.updatedAt)
-			}.toTypedArray()
-			AlertDialog.Builder(this@DshChatActivity)
-				.setTitle(R.string.dsh_chat_sessions)
-				.setItems(labels) { _, which ->
-					val target = rows.getOrNull(which) ?: return@setItems
-					lastRendered = ""
-					messages.removeAllViews()
-					openSession(target.id)
+			val dialog = android.app.Dialog(this@DshChatActivity)
+			val card = LinearLayout(this@DshChatActivity).apply {
+				orientation = LinearLayout.VERTICAL
+				background = GradientDrawable().apply {
+					cornerRadius = 56f
+					setColor(0xFFFFFFFF.toInt())
 				}
-				.setNeutralButton(R.string.dsh_chat_new) { _, _ -> startNewSession() }
-				.setNegativeButton(R.string.dsh_chat_close, null)
-				.show()
+				setPadding(0, 12, 0, 8)
+			}
+			card.addView(TextView(this@DshChatActivity).apply {
+				text = getString(R.string.dsh_chat_sessions)
+				textSize = 17f
+				setTypeface(typeface, android.graphics.Typeface.BOLD)
+				setTextColor(0xFF111418.toInt())
+				setPadding(28, 18, 28, 10)
+			})
+			val list = LinearLayout(this@DshChatActivity).apply {
+				orientation = LinearLayout.VERTICAL
+				setPadding(12, 0, 12, 0)
+			}
+			if (rows.isEmpty()) {
+				list.addView(TextView(this@DshChatActivity).apply {
+					text = getString(R.string.dsh_chat_untitled)
+					textSize = 14f
+					setTextColor(0xFF8A9099.toInt())
+					setPadding(24, 20, 24, 20)
+				})
+			} else {
+				rows.forEach { row ->
+					val item = LinearLayout(this@DshChatActivity).apply {
+						orientation = LinearLayout.VERTICAL
+						setPadding(20, 14, 20, 14)
+						background = GradientDrawable().apply {
+							cornerRadius = 36f
+							setColor(0x00FFFFFF)
+						}
+						setOnClickListener {
+							lastRendered = ""
+							messages.removeAllViews()
+							openSession(row.id)
+							dialog.dismiss()
+						}
+						setOnLongClickListener {
+							androidx.appcompat.app.AlertDialog.Builder(this@DshChatActivity)
+								.setMessage(getString(R.string.dsh_chat_delete_hint))
+								.setPositiveButton(R.string.dsh_automation_delete) { _, _ ->
+									lifecycleScope.launch { sessions.deleteSession(row.id); dialog.dismiss() }
+								}
+								.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+								.show()
+							true
+						}
+					}
+					item.addView(TextView(this@DshChatActivity).apply {
+						text = row.title.ifBlank { getString(R.string.dsh_chat_untitled) }
+						textSize = 15.5f
+						setTextColor(0xFF111418.toInt())
+					})
+					item.addView(TextView(this@DshChatActivity).apply {
+						text = DateFormat.format("MM-dd HH:mm", row.updatedAt)
+						textSize = 12f
+						setTextColor(0xFF8A9099.toInt())
+						setPadding(0, 3, 0, 0)
+					})
+					list.addView(item)
+				}
+			}
+			card.addView(list, LinearLayout.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
+			))
+			val actions = LinearLayout(this@DshChatActivity).apply {
+				orientation = LinearLayout.HORIZONTAL
+				gravity = Gravity.END
+				setPadding(20, 8, 20, 10)
+			}
+			actions.addView(TextView(this@DshChatActivity).apply {
+				text = getString(R.string.dsh_chat_new)
+				textSize = 14.5f
+				setTextColor(0xFF4D6BFE.toInt())
+				setPadding(16, 12, 16, 12)
+				setOnClickListener { startNewSession(); dialog.dismiss() }
+			})
+			actions.addView(TextView(this@DshChatActivity).apply {
+				text = getString(R.string.dsh_chat_close)
+				textSize = 14.5f
+				setTextColor(0xFF5B6472.toInt())
+				setPadding(16, 12, 16, 12)
+				setOnClickListener { dialog.dismiss() }
+			})
+			card.addView(actions)
+			dialog.setContentView(card)
+			dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+			dialog.window?.setLayout(
+				(resources.displayMetrics.widthPixels * 0.88f).toInt(),
+				(resources.displayMetrics.heightPixels * 0.62f).toInt(),
+			)
+			dialog.show()
 		}
 	}
 
