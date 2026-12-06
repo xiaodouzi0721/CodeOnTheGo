@@ -23,7 +23,7 @@
             android:id="@+id/codeOnTheGoLabel"
             android:layout_height="match_parent"
             android:background="?attr/colorSurface"
-            app:title="@string/app_name"
+            app:title="@string/dsh_main_title"
             app:titleCentered="true"
             app:titleTextAppearance="@style/TextAppearance.AndroidIDE.TitleLarge.Bold" />
 

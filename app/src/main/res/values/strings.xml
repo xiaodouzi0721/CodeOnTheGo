@@ -1197,4 +1197,5 @@
 <string name="code_on_the_go" translatable="false">DeepSeek Harness Studio</string>
 <string name="msg_no_internet_no_problem">AI 与 IDE 融合
 一部手机全搞定</string>
+<string name="dsh_main_title" translatable="false">DeepSeek Harness Studio</string>
 </resources>

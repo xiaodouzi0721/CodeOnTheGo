@@ -337,57 +337,81 @@ open class DshChatActivity : AppCompatActivity() {
 	}
 
 	/** Route picker: a small popup menu on the model label, like the original client. */
+	/** Rounded white card with a title and tappable rows (used by both pickers). */
+	private fun showMenuCard(title: String, rows: List<Pair<String, () -> Unit>>) {
+		val dialog = android.app.Dialog(this)
+		val card = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			background = GradientDrawable().apply { cornerRadius = 44f; setColor(0xFFFFFFFF.toInt()) }
+			setPadding(10, 14, 10, 10)
+		}
+		card.addView(TextView(this).apply {
+			text = title
+			textSize = 13f
+			setTextColor(0xFF8A9099.toInt())
+			setPadding(18, 6, 18, 10)
+		})
+		rows.forEach { (label, action) ->
+			card.addView(TextView(this).apply {
+				text = label
+				textSize = 16f
+				setTextColor(0xFF111418.toInt())
+				setPadding(18, 14, 18, 14)
+				setOnClickListener { action(); dialog.dismiss() }
+			})
+		}
+		dialog.setContentView(card)
+		dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+		dialog.window?.setLayout(
+			(resources.displayMetrics.widthPixels * 0.62f).toInt(),
+			android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+		)
+		dialog.show()
+	}
+
 	private fun showModelPicker() {
-		val anchor = findViewById<TextView>(R.id.chat_model_label)
 		val current = engine.currentRoute
 		val provider = current?.provider ?: "deepseek-official"
 		val models = listOf(
-			Triple("deepseek-chat", "V3", "通用"),
-			Triple("deepseek-reasoner", "R1", "推理"),
 			Triple("deepseek-flash", "Flash", "快速"),
+			Triple("deepseek-pro", "Pro", "专业"),
 		)
-		val popup = android.widget.PopupMenu(this, anchor)
-		models.forEachIndexed { i, (_, label, desc) ->
-			popup.menu.add(0, i, i, label + " · " + desc)
-		}
-		popup.setOnMenuItemClickListener { item ->
-			val id = models.getOrNull(item.itemId)?.first ?: return@setOnMenuItemClickListener false
-			val session = sessionId ?: return@setOnMenuItemClickListener false
-			lifecycleScope.launch {
-				runCatching { sessions.setModel(session, SessionModel(provider, id, null)) }
-				refreshModelRow()
+		showMenuCard(getString(R.string.dsh_chat_model_pick)) {
+			models.map { (id, label, desc) ->
+				(label + " · " + desc) to {
+					val session = sessionId ?: return@to Unit
+					lifecycleScope.launch {
+						runCatching { sessions.setModel(session, SessionModel(provider, id, null)) }
+						refreshModelRow()
+					}
+				}
 			}
-			true
 		}
-		popup.show()
 	}
 
 	/** Reasoning levels: also a small popup. */
 	private fun showEffortPicker() {
-		val anchor = findViewById<TextView>(R.id.chat_reasoning)
 		val current = engine.currentRoute
 		val provider = current?.provider ?: "deepseek-official"
-		val model = current?.model ?: "deepseek-chat"
+		val model = current?.model ?: "deepseek-flash"
 		val levels = listOf(
 			"" to getString(R.string.dsh_effort_off),
 			"high" to getString(R.string.dsh_effort_high),
 			"max" to getString(R.string.dsh_effort_max),
 		)
-		val popup = android.widget.PopupMenu(this, anchor)
-		levels.forEachIndexed { i, (_, label) -> popup.menu.add(0, i, i, label) }
-		popup.setOnMenuItemClickListener { item ->
-			val effort = levels[item.itemId].first
-			val session = sessionId ?: return@setOnMenuItemClickListener false
-			lifecycleScope.launch {
-				runCatching { sessions.setModel(session, SessionModel(provider, model, effort.ifBlank { null })) }
-				refreshModelRow()
+		showMenuCard(getString(R.string.dsh_chat_reasoning_on)) {
+			levels.map { (effort, label) ->
+				label to {
+					val session = sessionId ?: return@to Unit
+					lifecycleScope.launch {
+						runCatching { sessions.setModel(session, SessionModel(provider, model, effort.ifBlank { null })) }
+						refreshModelRow()
+					}
+				}
 			}
-			true
 		}
-		popup.show()
 	}
 
-	/** Cycles the reasoning effort: off -> high -> max -> off. */
 	private fun toggleReasoning() {
 		val route = engine.currentRoute
 		val provider = route?.provider ?: "deepseek-official"
