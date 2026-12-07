@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash mark. The system scales this drawable up to the splash icon box, so the mark's size on
-     screen is its ratio to the (invisible, white) disc: 96 dp disc, 40 dp atom keeps the atom small
-     with plenty of white around it. -->
+<!-- Splash mark for the system splash window. The system scales this drawable up to its icon box, so
+     the mark's on-screen size is its ratio to the (invisible, white) disc: 72 dp disc with a 26 dp atom
+     reads as a small mark with plenty of white around it. Smaller than the launcher icon on purpose:
+     the splash is a moment, not a billboard. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:width="96dp"
-        android:height="96dp"
+        android:width="72dp"
+        android:height="72dp"
         android:gravity="center">
         <shape android:shape="oval">
             <solid android:color="#FFFFFFFF" />
@@ -14,6 +15,6 @@
     <item
         android:drawable="@drawable/ic_launcher_atom"
         android:gravity="center"
-        android:width="40dp"
-        android:height="40dp" />
+        android:width="26dp"
+        android:height="26dp" />
 </layer-list>

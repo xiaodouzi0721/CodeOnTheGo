@@ -21,17 +21,54 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.itsaky.androidide.R
 import com.itsaky.androidide.app.configuration.CpuArch
 import com.itsaky.androidide.app.configuration.IDEBuildConfigProvider
 import com.itsaky.androidide.ui.showLowStorageDialog
 import com.itsaky.androidide.utils.FeatureFlags
 import com.itsaky.androidide.utils.hasEnoughStorageAvailable
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import io.github.jackwener.dsh.core.account.AccountRepository
+import io.github.jackwener.dsh.core.engine.EngineManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.system.exitProcess
 
 /**
- * @author Akash Yadav
+ * Cold start. The work here is real: the Application has already initialised (that is where the
+ * loaders run), and the engine starts on its own; this screen shows the checks that decide whether
+ * the IDE and the assistant are usable, then opens the main screen.
+ *
+ * The screen never invents progress: each row is a fact read on this device (toolchain files,
+ * storage permission, the engine's own state) or a step that has already happened.
  */
 class SplashActivity : Activity() {
+
+	@EntryPoint
+	@InstallIn(SingletonComponent::class)
+	interface SplashEntryPoint {
+		fun engine(): EngineManager
+		fun account(): AccountRepository
+		fun secrets(): io.github.jackwener.dsh.core.data.SecretStore
+	}
+ 
+	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+	private var stepViews = mutableMapOf<String, TextView>()
+	private var steps: LinearLayout? = null
+	private var finished = false
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
@@ -39,17 +76,162 @@ class SplashActivity : Activity() {
 			showLowStorageDialog()
 			return
 		}
-
 		val isX86 = Build.SUPPORTED_ABIS.firstOrNull() in listOf(CpuArch.X86_64.abi, CpuArch.X86.abi)
-
 		if (isX86 && (!IDEBuildConfigProvider.getInstance().supportsCpuAbi() || !FeatureFlags.isEmulatorUseEnabled)) {
 			finishAffinity()
 			exitProcess(0)
 		}
 
-		// The intro slides (with their arrow buttons) are skipped: this build opens on the main
-		// screen, where every entry point lives.
+		setContentView(R.layout.activity_splash)
+		steps = findViewById(R.id.splash_steps)
+		// "应用初始化" is not a guess: the Application's loaders ran before this activity existed, and on
+		// any later (warm) start the process is already initialised.
+		addStep("init", "应用初始化", "完成")
+		addStep("storage", "存储访问", "检查中…")
+		addStep("toolchain", "开发工具链", "检查中…")
+		addStep("engine", "AI 引擎", "等待启动…")
+		addStep("account", "账号", "检查中…")
+
+		val started = SystemClock.elapsedRealtime()
+		val entry = runCatching {
+			EntryPointAccessors.fromApplication(applicationContext, SplashEntryPoint::class.java)
+		}.getOrNull()
+
+		scope.launch {
+			runCatching { checkStorage() }
+			runCatching { checkToolchain() }
+			runCatching { checkAccount(entry?.account(), entry?.secrets()) }
+			runCatching { awaitEngine(entry?.engine()) }
+			// Give the rows a moment to be readable, but never hold the user on a splash screen: the
+			// main screen finishes its own setup anyway.
+			val elapsed = SystemClock.elapsedRealtime() - started
+			if (elapsed < MIN_VISIBLE_MS) delay(MIN_VISIBLE_MS - elapsed)
+			if (!finished) openMain()
+		}
+	}
+
+	override fun onDestroy() {
+		finished = true
+		scope.cancel()
+		super.onDestroy()
+	}
+
+	private fun addStep(id: String, label: String, state: String) {
+		val row = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			setPadding(0, 7, 0, 7)
+		}
+		val mark = TextView(this).apply {
+			text = "○"
+			textSize = 11f
+			setTextColor(0xFFB6BCC6.toInt())
+			setPadding(0, 0, 10, 0)
+		}
+		val name = TextView(this).apply {
+			text = label
+			textSize = 13f
+			setTextColor(0xFF3B4250.toInt())
+		}
+		val value = TextView(this).apply {
+			text = state
+			textSize = 12f
+			setTextColor(0xFF8A9099.toInt())
+			gravity = android.view.Gravity.END
+			setPadding(10, 0, 0, 0)
+			layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+		}
+		row.addView(mark)
+		row.addView(name)
+		row.addView(value)
+		steps?.addView(row)
+		stepViews[id] = value
+		// the mark before the label follows the state text
+	}
+
+	private fun state(id: String, text: String, ok: Boolean? = null) {
+		if (finished) return
+		stepViews[id]?.text = text
+		val row = stepViews[id]?.parent as? LinearLayout
+		(row?.getChildAt(0) as? TextView)?.let { mark ->
+			mark.text = when (ok) {
+				true -> "✓"
+				false -> "!"
+				null -> "○"
+			}
+			mark.setTextColor(
+				when (ok) {
+					true -> 0xFF22A06B.toInt()
+					false -> 0xFFD9822B.toInt()
+					null -> 0xFFB6BCC6.toInt()
+				},
+			)
+		}
+	}
+
+	/** Shared storage is where the projects live; without it the IDE opens but cannot see a project. */
+	private suspend fun checkStorage() = withContext(Dispatchers.IO) {
+		val ok = android.os.Environment.isExternalStorageManager()
+		val usable = ok || android.os.Environment.getExternalStorageDirectory().canRead()
+		state("storage", if (usable) "可用" else "需要「所有文件访问」", usable)
+	}
+
+	/** The bundled JDK/SDK/binaries: a missing toolchain is the difference between building and not. */
+	private suspend fun checkToolchain() = withContext(Dispatchers.IO) {
+		val root = File(filesDir, "usr")
+		val jdk = File(root, "lib/jvm/java-21-openjdk/bin/java").exists()
+		val bins = File(root, "bin").list()?.size ?: 0
+		val sdk = File(filesDir, "home/android-sdk").exists()
+		val ready = jdk && bins > 100
+		state(
+			"toolchain",
+			if (ready) "就绪" + (if (sdk) "" else "（Java 可用）") else "未安装（打开「偏好设置 → 工具链」）",
+			ready,
+		)
+	}
+
+	private suspend fun checkAccount(account: AccountRepository?, secrets: io.github.jackwener.dsh.core.data.SecretStore?) =
+		withContext(Dispatchers.IO) {
+			val signedIn = runCatching { account?.state?.value?.signedIn == true }.getOrDefault(false)
+			val hasKey = runCatching { secrets?.read() != null }.getOrDefault(false)
+			state("account", if (signedIn) "已登录" else if (hasKey) "用 API Key" else "未登录", signedIn || hasKey)
+		}
+
+	/**
+	 * The engine is the only genuinely slow part of a cold start: it unpacks/validates its bundle and
+	 * boots Node in its own process. Its state flow is the truth, so the row follows it.
+	 */
+	private suspend fun awaitEngine(engine: EngineManager?) {
+		if (engine == null) {
+			state("engine", "不可用", false)
+			return
+		}
+		val deadline = SystemClock.elapsedRealtime() + ENGINE_WAIT_MS
+		while (SystemClock.elapsedRealtime() < deadline) {
+			val s = runCatching { engine.state.value.toString() }.getOrDefault("")
+			when (s) {
+				"Ready" -> {
+					state("engine", "就绪", true)
+					return
+				}
+				"Starting" -> state("engine", "启动中…", null)
+				"Stopped" -> state("engine", "已停止（进入后自动启动）", false)
+				else -> state("engine", s, null)
+			}
+			delay(250)
+		}
+		state("engine", "启动较慢，继续进入", false)
+	}
+
+	private fun openMain() {
+		finished = true
 		startActivity(Intent(this, MainActivity::class.java))
 		finish()
+	}
+
+	private companion object {
+		/** Long enough to read the rows, short enough not to annoy: the main screen does its own setup. */
+		const val MIN_VISIBLE_MS = 900L
+		/** The engine usually reports Ready in 1–3 s on a cold start; beyond this we just go on. */
+		const val ENGINE_WAIT_MS = 6_000L
 	}
 }

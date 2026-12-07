@@ -5,7 +5,6 @@ import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.itsaky.androidide.R
@@ -18,6 +17,7 @@ import io.github.jackwener.dsh.core.update.UpdateState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -34,10 +34,11 @@ class DshSettingsActivity : AppCompatActivity() {
 	@Inject lateinit var usage: io.github.jackwener.dsh.core.data.UsageDao
 	@Inject lateinit var updater: io.github.jackwener.dsh.core.update.AppUpdater
 	@Inject lateinit var balance: io.github.jackwener.dsh.core.data.BalanceClient
+	@Inject lateinit var account: io.github.jackwener.dsh.core.account.AccountRepository
 
 	private lateinit var list: LinearLayout
 	/** The updater's dialog is a single window: its state emits repeatedly while downloading. */
-	private var updateDialog: AlertDialog? = null
+	private var updateDialog: android.app.Dialog? = null
 	private var updatePromptKey: String? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +57,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		val keyRow = row(getString(R.string.dsh_settings_key), getString(R.string.dsh_settings_key_empty)) { editKey() }
 		lifecycleScope.launch {
 			val key = withContext(Dispatchers.IO) { runCatching { secrets.read() }.getOrNull() }
-			if (!isFinishing) (keyRow.getChildAt(1) as? TextView)?.text =
+			if (!isFinishing) rowDetail(keyRow)?.text =
 				key?.let { mask(it) } ?: getString(R.string.dsh_settings_key_empty)
 		}
 		// 余额: one tap asks DeepSeek what is left (needs the key above).
@@ -85,12 +86,12 @@ class DshSettingsActivity : AppCompatActivity() {
 				st != null && st.model.isNotBlank() -> st.model.removePrefix("deepseek-").removePrefix("DeepSeek-")
 				else -> getString(R.string.dsh_chat_model_default)
 			}
-			if (!isFinishing) (modelRow.getChildAt(1) as? TextView)?.text = label
+			if (!isFinishing) rowDetail(modelRow)?.text = label
 		}
 		val webRow = row(getString(R.string.dsh_settings_web_search), "读取中…", null)
 		lifecycleScope.launch {
 			runCatching { settings.current() }.getOrNull()?.let { st ->
-				if (!isFinishing) (webRow.getChildAt(1) as? TextView)?.text =
+				if (!isFinishing) rowDetail(webRow)?.text =
 					if (st.webSearch) "已开启" else "已关闭"
 			}
 		}
@@ -136,7 +137,7 @@ class DshSettingsActivity : AppCompatActivity() {
 					is io.github.jackwener.dsh.core.update.CheckResult.Failed -> "检查失败：${r.detail}"
 				}
 				if (text != null && updateDialog?.isShowing != true) {
-					(updateRow.getChildAt(1) as? TextView)?.text = text
+					rowDetail(updateRow)?.text = text
 				}
 			}
 		}
@@ -167,33 +168,53 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	/** One tappable settings row: title, optional detail, chevron when it opens something. */
 	private fun row(title: String, detail: String?, onClick: (() -> Unit)?): LinearLayout {
+		val density = resources.displayMetrics.density
 		val box = LinearLayout(this).apply {
-			orientation = LinearLayout.VERTICAL
-			setPadding(16, 12, 16, 12)
+			orientation = LinearLayout.HORIZONTAL
+			gravity = android.view.Gravity.CENTER_VERTICAL
+			setPadding((16 * density).toInt(), (13 * density).toInt(), (14 * density).toInt(), (13 * density).toInt())
 			background = android.graphics.drawable.GradientDrawable().apply {
-				cornerRadius = 22f
+				cornerRadius = 18f * density
 				setColor(0xFFFFFFFF.toInt())
-				setStroke(2, 0xFFE6E9EF.toInt())
+				setStroke((1 * density).toInt(), 0xFFEDEFF3.toInt())
 			}
 			if (onClick != null) setOnClickListener { onClick() }
 		}
-		box.addView(TextView(this).apply {
-			text = title
+		val text = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+		}
+		text.addView(TextView(this).apply {
+			this.text = title
 			textSize = 14.5f
-			setTextColor(0xFF0B1F3A.toInt())
-			setTypeface(typeface, android.graphics.Typeface.BOLD)
+			setTextColor(0xFF12161C.toInt())
+			letterSpacing = 0.01f
 		})
-		if (!detail.isNullOrBlank()) box.addView(TextView(this).apply {
-			text = detail
+		if (!detail.isNullOrBlank()) text.addView(TextView(this).apply {
+			this.text = detail
 			textSize = 12f
-			setTextColor(0xFF6B7280.toInt())
-			setPadding(0, 4, 0, 0)
+			setTextColor(0xFF78808C.toInt())
+			setPadding(0, (3 * density).toInt(), 0, 0)
 		})
+		box.addView(text)
+		if (onClick != null) {
+			// A chevron only where the row really opens something.
+			box.addView(TextView(this).apply {
+				this.text = "›"
+				textSize = 18f
+				setTextColor(0xFFC3C9D2.toInt())
+				setPadding((8 * density).toInt(), 0, 0, 0)
+			})
+		}
 		list.addView(box, LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-		).apply { bottomMargin = 8 })
+		).apply { bottomMargin = (8 * density).toInt() })
 		return box
 	}
+	/** The detail line of a row (the second line inside its text column). */
+	private fun rowDetail(row: LinearLayout): TextView? =
+		((row.getChildAt(0) as? LinearLayout)?.getChildAt(1)) as? TextView
+
 
 	/** Opens the release page: the APK ships from there, so that is the canonical update source. */
 	/** The release page stays reachable (long-press the row) for a manual download. */
@@ -226,7 +247,7 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	private fun renderUpdateState(st: UpdateState, row: LinearLayout) {
 		if (isFinishing) return
-		(row.getChildAt(1) as? TextView)?.text = updateDetail(st)
+		rowDetail(row)?.text = updateDetail(st)
 		when (st) {
 			is UpdateState.Available -> if (!st.signerOk) {
 				prompt(
@@ -278,15 +299,12 @@ class DshSettingsActivity : AppCompatActivity() {
 		if (updatePromptKey == key) return
 		updateDialog?.dismiss()
 		updatePromptKey = key
-		val builder = AlertDialog.Builder(this).setTitle(title).setMessage(message)
-		buttons.getOrNull(0)?.let { b -> builder.setPositiveButton(b.first) { _, _ -> b.second?.invoke() } }
-		buttons.getOrNull(1)?.let { b -> builder.setNeutralButton(b.first) { _, _ -> b.second?.invoke() } }
-		buttons.getOrNull(2)?.let { b -> builder.setNegativeButton(b.first) { _, _ -> b.second?.invoke() } }
-		builder.setOnDismissListener {
+		val dialog = DshDialogs.show(this, title, message, buttons = buttons.toList())
+		dialog.setOnDismissListener {
 			updateDialog = null
 			if (updatePromptKey == key) updatePromptKey = null
 		}
-		updateDialog = builder.show()
+		updateDialog = dialog
 	}
 
 	private fun usageLabel(): String = "点开查看各日用量"
@@ -302,7 +320,7 @@ class DshSettingsActivity : AppCompatActivity() {
 	private fun workspaceLabel(): String =
 		runCatching { java.io.File(filesDir, "home").path }.getOrDefault("")
 
-	/** Model picker with the DeepSeek models (the engine catalog is empty on this build). */
+	/** Model picker: the engine catalog is empty on this build, so the two DeepSeek models are listed. */
 	private fun showModelPicker() {
 		val route = engine.currentRoute
 		val provider = route?.provider ?: "deepseek-official"
@@ -310,34 +328,56 @@ class DshSettingsActivity : AppCompatActivity() {
 			"deepseek-flash" to "DeepSeek-V4.1-Flash（快）",
 			"deepseek-v4-pro" to "DeepSeek-V4-Pro（强）",
 		)
-		val current = route?.model
-		// Single-choice list: the model in use gets a check mark, so the dialog answers "which one am I on".
-		val labels = models.map { (id, label) -> (if (id == current) "✔ " else "    ") + label }.toTypedArray()
-		AlertDialog.Builder(this)
-			.setTitle(R.string.dsh_settings_model)
-			.setItems(labels) { _, i ->
-				lifecycleScope.launch {
-					runCatching { settings.setModel(provider, models[i].first) }
-					build()
-				}
+		val current = models.indexOfFirst { it.first == route?.model }
+		DshDialogs.choose(this, getString(R.string.dsh_settings_model), models.map { it.second }, current) { index ->
+			lifecycleScope.launch {
+				runCatching { settings.setModel(provider, models[index].first) }
+				build()
 			}
-			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
-			.show()
+		}
 	}
 
-	/** 账户余额: asks DeepSeek what is left and shows it in a dialog (and in the row afterwards). */
+	/** 账户余额: signed in → the engine's own wallet (no API key needed); otherwise the API-key endpoint. */
 	private fun showBalance(row: LinearLayout) {
-		val detail = row.getChildAt(1) as? TextView
+		val detail = rowDetail(row)
 		detail?.text = "查询中…"
 		lifecycleScope.launch {
+			if (runCatching { account.state.value.signedIn }.getOrDefault(false)) {
+				// account/details carries the wallet; refresh() asks the engine for it asynchronously.
+				runCatching { account.refresh() }
+				var wallets: io.github.jackwener.dsh.core.account.Balances? = null
+				val deadline = System.currentTimeMillis() + 8_000
+				while (System.currentTimeMillis() < deadline) {
+					when (val b = account.state.value.balance) {
+						is io.github.jackwener.dsh.core.account.Loaded.Ready -> {
+							wallets = b.value
+							break
+						}
+						io.github.jackwener.dsh.core.account.Loaded.Failed -> break
+						null -> Unit
+					}
+					delay(300)
+				}
+				if (isFinishing) return@launch
+				val lines = wallets?.let { formatWallets(it.wallets, it.bonus) }.orEmpty()
+				if (lines.isEmpty()) {
+					detail?.text = "账号余额读取失败"
+					alert("已登录账号，但没读到余额（可能刚登录还没同步）。稍后再点一次，或在上面填一个 API Key。")
+				} else {
+					detail?.text = lines.joinToString(" · ")
+					alert(lines.joinToString("\n"))
+				}
+				return@launch
+			}
+			// Not signed in: the API key answers the same question.
 			val result = balance.fetch()
 			if (isFinishing) return@launch
 			result.fold(
 				onSuccess = { bal ->
 					when {
 						bal == null -> {
-							detail?.text = "先填 API Key"
-							alert("还没有设置 API Key，先在上面那行填一个。")
+							detail?.text = "未登录 / 未填 Key"
+							alert("还没有登录账号，也没有填 API Key。两种方式任选其一：在上面填 Key，或去「DeepSeek 账号」登录。")
 						}
 						bal.buckets.isEmpty() -> {
 							detail?.text = "没有余额信息"
@@ -352,10 +392,7 @@ class DshSettingsActivity : AppCompatActivity() {
 								"${b.currency} ${b.total}" + if (extra.isEmpty()) "" else "（${extra.joinToString(" · ")}）"
 							}
 							detail?.text = lines.joinToString(" · ")
-							alert(
-								lines.joinToString("\n") +
-									if (bal.available) "" else "\n\n（余额不足，可能无法继续对话）",
-							)
+							alert(lines.joinToString("\n") + if (bal.available) "" else "\n\n（余额不足，可能无法继续对话）")
 						}
 					}
 				},
@@ -368,11 +405,24 @@ class DshSettingsActivity : AppCompatActivity() {
 		}
 	}
 
+	/** Account wallets, formatted the way the DeepSeek platform shows them (bonus listed separately). */
+	private fun formatWallets(
+		wallets: List<io.github.jackwener.dsh.core.account.Wallet>,
+		bonus: List<io.github.jackwener.dsh.core.account.Wallet>,
+	): List<String> = wallets.map { w ->
+		val extra = bonus.filter { it.currency == w.currency }
+			.map { "赠金 " + io.github.jackwener.dsh.core.account.formatBalance(it.balance, it.symbol) }
+		"${formatBalanceOf(w)}" + if (extra.isEmpty()) "" else "（" + extra.joinToString(" · ") + "）"
+	}
+
+	private fun formatBalanceOf(w: io.github.jackwener.dsh.core.account.Wallet): String =
+		"${w.currency} " + io.github.jackwener.dsh.core.account.formatBalance(w.balance, w.symbol)
+
 	private fun alert(message: String) {
 		if (isFinishing) return
-		AlertDialog.Builder(this).setTitle("账户余额").setMessage(message)
-			.setPositiveButton(android.R.string.ok, null).show()
+		DshDialogs.show(this, "账户余额", message)
 	}
+
 
 
 	/** Per-day token usage from the local table (the key rows are the engine's own meter). */
@@ -404,11 +454,7 @@ class DshSettingsActivity : AppCompatActivity() {
 				}
 			}
 			val scroll = android.widget.ScrollView(this@DshSettingsActivity).apply { addView(rows) }
-			AlertDialog.Builder(this@DshSettingsActivity)
-				.setTitle(R.string.dsh_settings_usage)
-				.setView(scroll)
-				.setPositiveButton(android.R.string.ok, null)
-				.show()
+			DshDialogs.show(this@DshSettingsActivity, getString(R.string.dsh_settings_usage), content = scroll)
 		}
 	}
 
@@ -471,33 +517,36 @@ class DshSettingsActivity : AppCompatActivity() {
 				addView(field)
 				addView(show)
 			}
-			val dialog = AlertDialog.Builder(this@DshSettingsActivity)
-				.setTitle(R.string.dsh_chat_key_title)
-				.setView(box)
-				.setPositiveButton(R.string.dsh_chat_key_save) { _, _ ->
-					val key = field.text?.toString()?.trim().orEmpty()
-					lifecycleScope.launch {
-						withContext(Dispatchers.IO) {
-							runCatching { if (key.isEmpty()) secrets.clear() else secrets.write(key) }
+			DshDialogs.show(
+				this@DshSettingsActivity,
+				getString(R.string.dsh_chat_key_title),
+				message = "留空保存即清除。Key 只保存在本机（加密），不会上传。",
+				content = box,
+				buttons = listOf(
+					getString(R.string.dsh_chat_key_save) to {
+						val key = field.text?.toString()?.trim().orEmpty()
+						lifecycleScope.launch {
+							withContext(Dispatchers.IO) {
+								runCatching { if (key.isEmpty()) secrets.clear() else secrets.write(key) }
+							}
+							runCatching { engine.stop() }
+							runCatching { engine.keepAlive() }
+							build()
 						}
-						runCatching { engine.stop() }
-						runCatching { engine.keepAlive() }
-						build()
-					}
-				}
-				.setNeutralButton("获取 Key") { _, _ ->
-					runCatching {
-						startActivity(
-							android.content.Intent(
-								android.content.Intent.ACTION_VIEW,
-								android.net.Uri.parse("https://platform.deepseek.com/api_keys"),
-							),
-						)
-					}
-				}
-				.setNegativeButton(R.string.dsh_chat_key_cancel, null)
-				.create()
-			dialog.show()
+					},
+					"获取 Key" to {
+						runCatching {
+							startActivity(
+								android.content.Intent(
+									android.content.Intent.ACTION_VIEW,
+									android.net.Uri.parse("https://platform.deepseek.com/api_keys"),
+								),
+							)
+						}
+					},
+					getString(R.string.dsh_chat_key_cancel) to null,
+				),
+			)
 		}
 	}
 }
