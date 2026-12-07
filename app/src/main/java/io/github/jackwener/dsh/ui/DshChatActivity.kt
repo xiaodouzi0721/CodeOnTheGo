@@ -105,6 +105,14 @@ open class DshChatActivity : AppCompatActivity() {
 			?: getSharedPreferences("dsh_chat", MODE_PRIVATE).getString(KEY_SESSION, null)
 		openSession(stored)
 		refreshModelRow()
+		// a fresh conversation has no model of its own yet, so the chip follows the engine route
+		// as soon as the engine reports it (and again after every route change)
+		lifecycleScope.launch {
+			engine.route.collect {
+				refreshModelRow()
+				refreshPresetChip()
+			}
+		}
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
