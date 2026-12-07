@@ -361,11 +361,21 @@
 	<string name="preview_render_error_message">无法创建根视图  XML 为空或缺少有效的顶级元素</string>
 
 	<!-- Crash Screen -->
-	<string name="msg_ide_crashed">DeepSeek Harness 崩溃了</string>
-	<string name="msg_crash_info">发生内部错误\n\n有助于我们修复问题的详细信息已保存，并将在你的设备下次联网时安全发送\n\n按“确定”后应用将关闭，任何未保存的更改可能会丢失 请重新启动应用以继续 \n\n如果错误再次发生，请尝试重启设备 如果问题仍然存在，请%1$s</string>
-	<string name="contact_support_team">联系我们的支持团队 </string>
-	<string name="crash_email_subject">应用崩溃报告</string>
-	<string name="crash_email_body">构建编号 - %1$s\n\n请描述应用崩溃时你在做什么：\n\n</string>
+	<string name="msg_ide_crashed">DeepSeek Harness Studio 崩溃了</string>
+	<string name="msg_crash_info">发生内部错误
+
+崩溃详情已保存，会在下次联网时随日志发送（也可以直接点下面的联系方式发邮件给我们）
+
+按“确定”后应用将关闭，未保存的更改可能丢失，请重新启动应用
+
+如果反复出现，请重启设备后再试；仍然不行的话请%1$s，附上崩溃发生前你在做什么</string>
+	<string name="contact_support_team">联系我们（1377188017@qq.com）</string>
+	<string name="crash_email_subject">DeepSeek Harness Studio 崩溃报告</string>
+	<string name="crash_email_body">构建编号 - %1$s
+
+请描述崩溃发生时你在做什么：
+
+</string>
 	<string name="msg_close_crash_page">点击下方按钮关闭此页面</string>
 	<string name="msg_ok">确定</string>
 
@@ -851,8 +861,8 @@
 	<string name="feedback_email">feedback@appdevforall.org</string>
 	<string name="no_email_apps">未找到邮件应用</string>
 	<string name="msg_internet_access_required">需要互联网访问 </string>
-	<string name="msg_contact_app_dev_title">联系 App Dev for All</string>
-	<string name="msg_contact_app_dev_description">要报告问题、提出建议或提问，请发送邮件至 feedback@appdevforall.org \n需要互联网访问 </string>
+	<string name="msg_contact_app_dev_title">联系 DeepSeek Harness Studio</string>
+	<string name="msg_contact_app_dev_description">有问题、建议或疑问，请发邮件到 1377188017@qq.com。</string>
 	<string name="code_on_the_go">DeepSeek Harness</string>
 	<string name="feedback_email_subject">DeepSeek Harness 反馈</string>
 	<string name="msg_feedback_log_too_long">日志太大，无法直接发送 </string>
@@ -1426,4 +1436,5 @@
 	<string name="floating_window_action_close">关闭</string>
 
 	<string name="about_thanks" translatable="false">感谢本应用所基于的开源项目：jackwener 的 DSH-Android，以及 App Dev for All 的 DeepSeek Harness / AndroidIDE。</string>
+	<string name="about_contact">联系方式：1377188017@qq.com</string>
 </resources>

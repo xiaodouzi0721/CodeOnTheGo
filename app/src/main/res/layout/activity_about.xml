@@ -72,6 +72,15 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
+        <TextView
+            android:id="@+id/about_contact"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/about_contact"
+            android:textColor="#4D6BFE"
+            android:textSize="13sp" />
+
         <!-- licence footer -->
         <TextView
             android:id="@+id/about_licence"

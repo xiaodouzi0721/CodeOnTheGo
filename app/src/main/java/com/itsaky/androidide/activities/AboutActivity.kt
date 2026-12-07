@@ -32,6 +32,16 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		binding.aboutVersion?.text = BasicBuildInfo.formatVersion()
+		binding.aboutContact?.setOnClickListener {
+			runCatching {
+				startActivity(
+					android.content.Intent(
+						android.content.Intent.ACTION_SENDTO,
+						android.net.Uri.parse("mailto:1377188017@qq.com"),
+					),
+				)
+			}
+		}
 		addUpstream(
 			R.drawable.avatar_adfa,
 			getString(R.string.about_upstream_cotg),

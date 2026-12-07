@@ -139,7 +139,7 @@ class CrashReportFragment : Fragment() {
     }
 
     private fun sendEmail(context: Context) {
-        val email = "feedback@appdevforall.org"
+        val email = "1377188017@qq.com"
         val subject = Uri.encode(context.getString(R.string.crash_email_subject))
         val body = Uri.encode(
             context.getString(

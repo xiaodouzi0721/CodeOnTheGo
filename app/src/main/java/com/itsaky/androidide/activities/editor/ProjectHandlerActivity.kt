@@ -325,7 +325,7 @@ abstract class ProjectHandlerActivity :
 	}
 
 	override fun doOpenHelp() {
-		openHelpActivity()
+		// Help is not part of this build: the toolbar's help action does nothing.
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {

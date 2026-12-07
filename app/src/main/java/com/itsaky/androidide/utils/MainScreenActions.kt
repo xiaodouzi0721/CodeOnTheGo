@@ -3,6 +3,7 @@ package com.itsaky.androidide.utils
 import android.content.Context
 import com.itsaky.androidide.actions.ActionItem
 import com.itsaky.androidide.actions.ActionsRegistry
+import com.itsaky.androidide.actions.main.AboutAppAction
 import com.itsaky.androidide.actions.main.AiAssistantAction
 import com.itsaky.androidide.actions.main.CloneRepositoryAction
 import com.itsaky.androidide.actions.main.CreateProjectAction
@@ -29,6 +30,7 @@ object MainScreenActions {
         registry.registerAction(DeleteProjectAction(context))
         registry.registerAction(OpenTerminalAction(context))
         registry.registerAction(PreferencesAction(context))
+        registry.registerAction(AboutAppAction(context))
     }
 
     @JvmStatic
