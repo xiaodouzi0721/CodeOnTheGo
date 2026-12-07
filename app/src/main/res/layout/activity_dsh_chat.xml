@@ -107,7 +107,7 @@
                     android:layout_marginTop="18dp"
                     android:text="@string/dsh_chat_greeting"
                     android:textColor="#111418"
-                    android:textSize="19sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -247,6 +247,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@null"
+                android:textSize="15sp"
                 android:hint="@string/dsh_chat_hint_official"
                 android:inputType="textMultiLine"
                 android:maxLines="5"

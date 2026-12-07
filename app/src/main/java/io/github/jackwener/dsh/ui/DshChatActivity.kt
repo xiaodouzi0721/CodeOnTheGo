@@ -317,7 +317,7 @@ open class DshChatActivity : AppCompatActivity() {
 		rows.forEach { (label, action) ->
 			card.addView(TextView(this).apply {
 				text = label
-				textSize = 13f
+				textSize = 12f
 				setTextColor(0xFF111418.toInt())
 				minimumHeight = (40 * resources.displayMetrics.density).toInt()
 				gravity = Gravity.CENTER_VERTICAL
@@ -353,16 +353,16 @@ open class DshChatActivity : AppCompatActivity() {
 	private fun addMarkdown(text: String) {
 		val tv = TextView(this).apply {
 			this.text = markdown(text)
-			textSize = 15.5f
+			textSize = 14f
 			setTextIsSelectable(true)
-			setLineSpacing(0f, 1.2f)
-			setPadding(4, 6, 4, 6)
+			setLineSpacing(0f, 1.18f)
+			setPadding(4, 5, 4, 5)
 			setTextColor(0xFF111418.toInt())
 		}
 		messages.addView(tv, LinearLayout.LayoutParams(
 			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
 		).apply {
-			topMargin = 6
+			topMargin = 5
 			gravity = Gravity.START
 		})
 	}
@@ -582,7 +582,7 @@ open class DshChatActivity : AppCompatActivity() {
 			}
 			row.addView(TextView(this).apply {
 				text = "排队中 · " + q.text.replace('\n', ' ')
-				textSize = 12.5f
+				textSize = 11.5f
 				maxLines = 1
 				ellipsize = android.text.TextUtils.TruncateAt.END
 				setTextColor(0xFF5B6472.toInt())
@@ -829,7 +829,7 @@ open class DshChatActivity : AppCompatActivity() {
 		})
 		if (detail.isNotBlank()) box.addView(TextView(this).apply {
 			text = detail
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF7A5300.toInt())
 			setPadding(0, 4, 0, 0)
 		})
@@ -957,7 +957,7 @@ open class DshChatActivity : AppCompatActivity() {
 		}, LinearLayout.LayoutParams((16 * d).toInt(), (16 * d).toInt()).apply { marginEnd = (6 * d).toInt() })
 		header.addView(TextView(this).apply {
 			text = getString(R.string.todos)
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF111418.toInt())
 		})
 		header.addView(TextView(this).apply {
@@ -1013,7 +1013,7 @@ open class DshChatActivity : AppCompatActivity() {
 			})
 			row.addView(TextView(this).apply {
 				text = item.content
-				textSize = 12.5f
+				textSize = 11.5f
 				maxLines = 2
 				ellipsize = android.text.TextUtils.TruncateAt.END
 				setTextColor(
@@ -1125,7 +1125,7 @@ open class DshChatActivity : AppCompatActivity() {
 			.firstOrNull { it.isNotBlank() }.orEmpty()
 		val body = TextView(this).apply {
 			this.text = text
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF6B7280.toInt())
 			setPadding((22 * resources.displayMetrics.density).toInt(), 4, 8, 6)
 			setLineSpacing(0f, 1.15f)
@@ -1138,15 +1138,15 @@ open class DshChatActivity : AppCompatActivity() {
 			setPadding(2, 0, 2, 0)
 			setOnClickListener { body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
 		}
-		row.addView(TextView(this).apply { this.text = "💭"; textSize = 12f; setPadding(0, 0, 6, 0) })
+		row.addView(TextView(this).apply { this.text = "💭"; textSize = 11f; setPadding(0, 0, 6, 0) })
 		row.addView(TextView(this).apply {
 			this.text = getString(R.string.dsh_think)
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF8A9099.toInt())
 		})
 		if (preview.isNotBlank()) row.addView(TextView(this).apply {
 			this.text = "  · " + preview
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF9AA1AA.toInt())
 			maxLines = 1
 			ellipsize = android.text.TextUtils.TruncateAt.END
@@ -1169,15 +1169,15 @@ open class DshChatActivity : AppCompatActivity() {
 			minimumHeight = (32 * resources.displayMetrics.density).toInt()
 			setPadding(2, 0, 2, 0)
 		}
-		row.addView(TextView(this).apply { this.text = "🔧"; textSize = 12f; setPadding(0, 0, 6, 0) })
+		row.addView(TextView(this).apply { this.text = "🔧"; textSize = 11f; setPadding(0, 0, 6, 0) })
 		row.addView(TextView(this).apply {
 			this.text = name
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF8A9099.toInt())
 		})
 		row.addView(TextView(this).apply {
 			this.text = "  · " + mark
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF9AA1AA.toInt())
 		})
 		messages.addView(row)
@@ -1204,13 +1204,13 @@ open class DshChatActivity : AppCompatActivity() {
 			when (b) {
 				is Block.Reasoning -> if (b.text.isNotBlank()) body.addView(TextView(this).apply {
 					text = b.text
-					textSize = 13f
+					textSize = 12f
 					setTextColor(0xFF6B7280.toInt())
 					setPadding((22 * resources.displayMetrics.density).toInt(), 4, 8, 6)
 				})
 				is Block.Tool -> body.addView(TextView(this).apply {
 					text = "🔧 " + b.name
-					textSize = 12.5f
+					textSize = 11.5f
 					setTextColor(0xFF8A9099.toInt())
 					setPadding((22 * resources.displayMetrics.density).toInt(), 3, 8, 3)
 				})
@@ -1227,7 +1227,7 @@ open class DshChatActivity : AppCompatActivity() {
 		header.addView(TextView(this).apply { text = "▾"; textSize = 11f; setTextColor(0xFF8A9099.toInt()); setPadding(0, 0, 6, 0) })
 		header.addView(TextView(this).apply {
 			text = getString(if (live) R.string.dsh_thinking_now else R.string.dsh_think) + " · " + tools.size + " 步"
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF8A9099.toInt())
 		})
 		messages.addView(header)
@@ -1238,10 +1238,10 @@ open class DshChatActivity : AppCompatActivity() {
 	private fun addLine(text: String, assistant: Boolean, dim: Boolean = false) {
 		val tv = TextView(this).apply {
 			this.text = text
-			textSize = if (dim) 13f else 15.5f
+			textSize = if (dim) 12f else 14f
 			setTextIsSelectable(true)
 			setLineSpacing(0f, 1.15f)
-			setPadding(4, 6, 4, 6)
+			setPadding(4, 5, 4, 5)
 			setTextColor(
 				when {
 					dim -> 0xFF8A9099.toInt()
@@ -1260,7 +1260,7 @@ open class DshChatActivity : AppCompatActivity() {
 		messages.addView(tv, LinearLayout.LayoutParams(
 			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
 		).apply {
-			topMargin = 6
+			topMargin = 5
 			gravity = if (assistant) Gravity.START else Gravity.END
 		})
 	}
@@ -1279,7 +1279,7 @@ open class DshChatActivity : AppCompatActivity() {
 			if (rows.isEmpty()) {
 				container.addView(TextView(this@DshChatActivity).apply {
 					text = getString(R.string.dsh_chat_untitled)
-					textSize = 13f
+					textSize = 12f
 					setTextColor(0xFF8A9099.toInt())
 					setPadding(14, 16, 14, 16)
 				})
@@ -1569,7 +1569,7 @@ open class DshChatActivity : AppCompatActivity() {
 			}
 			row.addView(TextView(this).apply {
 				text = label
-				textSize = 13f
+				textSize = 12f
 				setTextColor(0xFF111418.toInt())
 			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 			if (selected) row.addView(TextView(this).apply {

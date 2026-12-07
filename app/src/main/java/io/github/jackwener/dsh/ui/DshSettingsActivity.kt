@@ -15,7 +15,9 @@ import io.github.jackwener.dsh.core.data.SettingsRepository
 import io.github.jackwener.dsh.core.engine.EngineManager
 import io.github.jackwener.dsh.core.update.UpdateFailure
 import io.github.jackwener.dsh.core.update.UpdateState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -31,6 +33,7 @@ class DshSettingsActivity : AppCompatActivity() {
 	@Inject lateinit var settings: SettingsRepository
 	@Inject lateinit var usage: io.github.jackwener.dsh.core.data.UsageDao
 	@Inject lateinit var updater: io.github.jackwener.dsh.core.update.AppUpdater
+	@Inject lateinit var balance: io.github.jackwener.dsh.core.data.BalanceClient
 
 	private lateinit var list: LinearLayout
 	/** The updater's dialog is a single window: its state emits repeatedly while downloading. */
@@ -46,19 +49,20 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	private fun build() {
 		list.removeAllViews()
+		// ---- 连接 ------------------------------------------------------------------------------
+		section("连接")
 		// SecretStore reads and decrypts through AndroidKeyStore: never on the main thread. The row is
 		// created with a placeholder and filled once the value arrives.
-		val keyRow = row(
-			getString(R.string.dsh_settings_key),
-			getString(R.string.dsh_settings_key_empty),
-		) { editKey() }
+		val keyRow = row(getString(R.string.dsh_settings_key), getString(R.string.dsh_settings_key_empty)) { editKey() }
 		lifecycleScope.launch {
-			val key = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { secrets.read() }.getOrNull() }
+			val key = withContext(Dispatchers.IO) { runCatching { secrets.read() }.getOrNull() }
 			if (!isFinishing) (keyRow.getChildAt(1) as? TextView)?.text =
 				key?.let { mask(it) } ?: getString(R.string.dsh_settings_key_empty)
 		}
-		val st = engine.state.value.toString()
-		row(getString(R.string.dsh_settings_engine), st, null)
+		// 余额: one tap asks DeepSeek what is left (needs the key above).
+		val balance = row("账户余额", "点这里查询", null)
+		balance.setOnClickListener { showBalance(balance) }
+		row(getString(R.string.dsh_settings_engine), engine.state.value.toString(), null)
 		row(getString(R.string.dsh_settings_restart), getString(R.string.dsh_settings_restart_hint)) {
 			lifecycleScope.launch {
 				runCatching { engine.stop() }
@@ -66,9 +70,9 @@ class DshSettingsActivity : AppCompatActivity() {
 				build()
 			}
 		}
-		row(getString(R.string.dsh_automation_title), getString(R.string.dsh_automation_empty)) {
-			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
-		}
+
+		// ---- 模型 ------------------------------------------------------------------------------
+		section("模型")
 		val modelRow = row(getString(R.string.dsh_settings_model), "") { showModelPicker() }
 		lifecycleScope.launch {
 			val route = engine.currentRoute
@@ -78,20 +82,33 @@ class DshSettingsActivity : AppCompatActivity() {
 			} ?: getString(R.string.dsh_chat_model_default)
 			(modelRow.getChildAt(1) as? TextView)?.text = label
 		}
+		val webRow = row(getString(R.string.dsh_settings_web_search), "", null)
+		lifecycleScope.launch {
+			runCatching { settings.current() }.getOrNull()?.let { st ->
+				if (!isFinishing) (webRow.getChildAt(1) as? TextView)?.text =
+					if (st.webSearch) "已开启" else "已关闭"
+			}
+		}
+		webRow.setOnClickListener { toggleWebSearch() }
 		row(getString(R.string.dsh_settings_usage), usageLabel()) { showUsage() }
-		row(getString(R.string.dsh_settings_workspace), workspaceLabel(), null)
-		row(getString(R.string.dsh_settings_web_search), getString(R.string.dsh_settings_web_search_hint)) { toggleWebSearch() }
+
+		// ---- 能力 ------------------------------------------------------------------------------
+		section("能力")
+		row("自动化", "到点/到家/连上 Wi-Fi 时让 AI 做一件事") {
+			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
+		}
+		row("扩展（MCP 服务器）", "让 AI 调用别的服务的工具") {
+			startActivity(android.content.Intent(this, DshExtensionsActivity::class.java))
+		}
 		row(getString(R.string.dsh_account_title), getString(R.string.dsh_account_hint)) {
 			startActivity(android.content.Intent(this, DshAccountActivity::class.java))
 		}
-		row(getString(R.string.dsh_extensions_title), getString(R.string.dsh_extensions_empty)) {
-			startActivity(android.content.Intent(this, DshExtensionsActivity::class.java))
-		}
+
+		// ---- 更新与其它 ------------------------------------------------------------------------
+		section("更新与其它")
 		// 检查更新 goes through the in-app updater (download, SHA-256 + signer check, then install).
 		// It used to open the GitHub release page, which meant a manual APK download every time.
-		val updateRow = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") {
-			updater.checkNow()
-		}
+		val updateRow = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") { updater.checkNow() }
 		updateRow.setOnLongClickListener {
 			openReleasePage()
 			true
@@ -118,27 +135,38 @@ class DshSettingsActivity : AppCompatActivity() {
 				}
 			}
 		}
-		row(getString(R.string.dsh_settings_trajectory), "") {
+		row(getString(R.string.dsh_settings_trajectory), "看看这一轮 AI 都做了什么") {
 			startActivity(android.content.Intent(this, DshTrajectoryActivity::class.java))
 		}
+		row(getString(R.string.dsh_settings_workspace), workspaceLabel(), null)
 		// 远程模式 has no implementation yet: say so instead of pretending the row opens something.
-		row(
-			getString(R.string.dsh_settings_remote),
-			getString(R.string.dsh_settings_remote_hint) + "（暂未实现，需要电脑端运行 dsh）",
-			null,
-		)
+		row(getString(R.string.dsh_settings_remote), "暂未实现（需要电脑端运行 dsh）", null)
 		row(getString(R.string.dsh_settings_about), getString(R.string.app_name)) {
 			startActivity(android.content.Intent(this, com.itsaky.androidide.activities.AboutActivity::class.java))
 		}
+	}
+
+	/** A small caption above a group of rows: the screen reads as sections instead of one long list. */
+	private fun section(title: String) {
+		list.addView(TextView(this).apply {
+			text = title
+			textSize = 12f
+			setTextColor(0xFF8A9099.toInt())
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+			letterSpacing = 0.06f
+			setPadding(20, 14, 8, 4)
+		}, LinearLayout.LayoutParams(
+			LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+		))
 	}
 
 	/** One tappable settings row: title, optional detail, chevron when it opens something. */
 	private fun row(title: String, detail: String?, onClick: (() -> Unit)?): LinearLayout {
 		val box = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
-			setPadding(18, 16, 18, 16)
+			setPadding(16, 12, 16, 12)
 			background = android.graphics.drawable.GradientDrawable().apply {
-				cornerRadius = 26f
+				cornerRadius = 22f
 				setColor(0xFFFFFFFF.toInt())
 				setStroke(2, 0xFFE6E9EF.toInt())
 			}
@@ -146,19 +174,19 @@ class DshSettingsActivity : AppCompatActivity() {
 		}
 		box.addView(TextView(this).apply {
 			text = title
-			textSize = 15.5f
+			textSize = 14.5f
 			setTextColor(0xFF0B1F3A.toInt())
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 		})
 		if (!detail.isNullOrBlank()) box.addView(TextView(this).apply {
 			text = detail
-			textSize = 13f
+			textSize = 12f
 			setTextColor(0xFF6B7280.toInt())
-			setPadding(0, 6, 0, 0)
+			setPadding(0, 4, 0, 0)
 		})
 		list.addView(box, LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-		).apply { bottomMargin = 12 })
+		).apply { bottomMargin = 8 })
 		return box
 	}
 
@@ -266,16 +294,17 @@ class DshSettingsActivity : AppCompatActivity() {
 		val route = engine.currentRoute
 		val provider = route?.provider ?: "deepseek-official"
 		val models = listOf(
-			"deepseek-flash" to "DeepSeek-V4.1-Flash",
-			"deepseek-v4-pro" to "DeepSeek-V4-Pro",
+			"deepseek-flash" to "DeepSeek-V4.1-Flash（快）",
+			"deepseek-v4-pro" to "DeepSeek-V4-Pro（强）",
 		)
-		androidx.appcompat.app.AlertDialog.Builder(this)
+		val current = route?.model
+		// Single-choice list: the model in use gets a check mark, so the dialog answers "which one am I on".
+		val labels = models.map { (id, label) -> (if (id == current) "✔ " else "    ") + label }.toTypedArray()
+		AlertDialog.Builder(this)
 			.setTitle(R.string.dsh_settings_model)
-			.setItems(models.map { it.second }.toTypedArray()) { _, i ->
+			.setItems(labels) { _, i ->
 				lifecycleScope.launch {
-					runCatching {
-						settings.setModel(provider, models[i].first)
-					}
+					runCatching { settings.setModel(provider, models[i].first) }
 					build()
 				}
 			}
@@ -283,31 +312,100 @@ class DshSettingsActivity : AppCompatActivity() {
 			.show()
 	}
 
+	/** 账户余额: asks DeepSeek what is left and shows it in a dialog (and in the row afterwards). */
+	private fun showBalance(row: LinearLayout) {
+		val detail = row.getChildAt(1) as? TextView
+		detail?.text = "查询中…"
+		lifecycleScope.launch {
+			val result = balance.fetch()
+			if (isFinishing) return@launch
+			result.fold(
+				onSuccess = { bal ->
+					when {
+						bal == null -> {
+							detail?.text = "先填 API Key"
+							alert("还没有设置 API Key，先在上面那行填一个。")
+						}
+						bal.buckets.isEmpty() -> {
+							detail?.text = "没有余额信息"
+							alert("DeepSeek 没有返回余额信息。")
+						}
+						else -> {
+							val lines = bal.buckets.map { b ->
+								val extra = listOfNotNull(
+									b.granted?.takeIf { it != "0.00" && it != "0" }?.let { "赠金 $it" },
+									b.toppedUp?.takeIf { it != "0.00" && it != "0" }?.let { "充值 $it" },
+								)
+								"${b.currency} ${b.total}" + if (extra.isEmpty()) "" else "（${extra.joinToString(" · ")}）"
+							}
+							detail?.text = lines.joinToString(" · ")
+							alert(
+								lines.joinToString("\n") +
+									if (bal.available) "" else "\n\n（余额不足，可能无法继续对话）",
+							)
+						}
+					}
+				},
+				onFailure = { e ->
+					val why = e.message ?: e.javaClass.simpleName
+					detail?.text = "查询失败：$why"
+					alert("查不到余额：$why")
+				},
+			)
+		}
+	}
+
+	private fun alert(message: String) {
+		if (isFinishing) return
+		AlertDialog.Builder(this).setTitle("账户余额").setMessage(message)
+			.setPositiveButton(android.R.string.ok, null).show()
+	}
+
+
 	/** Per-day token usage from the local table (the key rows are the engine's own meter). */
 	private fun showUsage() {
 		lifecycleScope.launch {
-			val days = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+			val days = withContext(Dispatchers.IO) {
 				runCatching { usage.observe().first() }.getOrNull().orEmpty()
 			}
-			val total = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+			val total = withContext(Dispatchers.IO) {
 				runCatching { usage.observeTotal().first() }.getOrNull()
 			}
-			val lines = buildList {
-				total?.let {
-					add("合计：输入 ${fmtTokens(it.inputTokens)} · 输出 ${fmtTokens(it.outputTokens)} · 缓存命中 ${fmtTokens(it.cachedTokens)}")
-					add("")
-				}
-				if (days.isEmpty()) add("还没有用量记录") else days.forEach { d ->
-					add("${d.day}：输入 ${fmtTokens(d.inputTokens)} · 输出 ${fmtTokens(d.outputTokens)} · 缓存 ${fmtTokens(d.cachedTokens)}")
+			if (isFinishing) return@launch
+			// One row per day inside a scroll view: a month of days does not fit a dialog message.
+			val rows = LinearLayout(this@DshSettingsActivity).apply {
+				orientation = LinearLayout.VERTICAL
+				setPadding(20, 6, 20, 6)
+			}
+			total?.let {
+				rows.addView(detailLine(
+					"合计　输入 ${fmtTokens(it.inputTokens)} · 输出 ${fmtTokens(it.outputTokens)} · 缓存 ${fmtTokens(it.cachedTokens)}",
+					bold = true,
+				))
+			}
+			if (days.isEmpty()) {
+				rows.addView(detailLine("还没有用量记录", bold = false))
+			} else {
+				days.forEach { d ->
+					rows.addView(detailLine("${d.day}　输入 ${fmtTokens(d.inputTokens)} · 输出 ${fmtTokens(d.outputTokens)} · 缓存 ${fmtTokens(d.cachedTokens)}"))
 				}
 			}
-			if (isFinishing) return@launch
-			androidx.appcompat.app.AlertDialog.Builder(this@DshSettingsActivity)
+			val scroll = android.widget.ScrollView(this@DshSettingsActivity).apply { addView(rows) }
+			AlertDialog.Builder(this@DshSettingsActivity)
 				.setTitle(R.string.dsh_settings_usage)
-				.setMessage(lines.joinToString("\n"))
+				.setView(scroll)
 				.setPositiveButton(android.R.string.ok, null)
 				.show()
 		}
+	}
+
+	/** A line of the usage list: the label part is grey, the numbers stay readable. */
+	private fun detailLine(text: String, bold: Boolean = false): TextView = TextView(this).apply {
+		this.text = text
+		textSize = 12.5f
+		setTextColor(if (bold) 0xFF0B1F3A.toInt() else 0xFF4B5563.toInt())
+		if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+		setPadding(0, 6, 0, 6)
 	}
 
 	private fun fmtTokens(v: Long): String = when {
@@ -330,31 +428,63 @@ class DshSettingsActivity : AppCompatActivity() {
 	private fun editKey() {
 		// Read the stored key off the main thread, then open the editor with what is there.
 		lifecycleScope.launch {
-			val current = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-				runCatching { secrets.read() }.getOrNull()
-			}
+			val current = withContext(Dispatchers.IO) { runCatching { secrets.read() }.getOrNull() }
 			if (isFinishing) return@launch
 			val field = EditText(this@DshSettingsActivity).apply {
 				hint = getString(R.string.dsh_chat_key_hint)
 				setText(current.orEmpty())
 				setSingleLine()
+				// Hidden by default: the dialog is often open with someone else looking at the screen.
+				inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+				textSize = 14f
 			}
-			AlertDialog.Builder(this@DshSettingsActivity)
+			val show = android.widget.CheckBox(this@DshSettingsActivity).apply {
+				text = "显示 Key"
+				textSize = 12.5f
+				setTextColor(0xFF6B7280.toInt())
+				setPadding(0, 8, 0, 0)
+				setOnCheckedChangeListener { _, checked ->
+					field.inputType = if (checked) {
+						android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+					} else {
+						android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+					}
+					field.setSelection(field.text?.length ?: 0)
+				}
+			}
+			val box = LinearLayout(this@DshSettingsActivity).apply {
+				orientation = LinearLayout.VERTICAL
+				setPadding(24, 8, 24, 0)
+				addView(field)
+				addView(show)
+			}
+			val dialog = AlertDialog.Builder(this@DshSettingsActivity)
 				.setTitle(R.string.dsh_chat_key_title)
-				.setView(field)
+				.setView(box)
 				.setPositiveButton(R.string.dsh_chat_key_save) { _, _ ->
 					val key = field.text?.toString()?.trim().orEmpty()
 					lifecycleScope.launch {
-						kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-							if (key.isEmpty()) secrets.clear() else secrets.write(key)
+						withContext(Dispatchers.IO) {
+							runCatching { if (key.isEmpty()) secrets.clear() else secrets.write(key) }
 						}
 						runCatching { engine.stop() }
 						runCatching { engine.keepAlive() }
 						build()
 					}
 				}
+				.setNeutralButton("获取 Key") { _, _ ->
+					runCatching {
+						startActivity(
+							android.content.Intent(
+								android.content.Intent.ACTION_VIEW,
+								android.net.Uri.parse("https://platform.deepseek.com/api_keys"),
+							),
+						)
+					}
+				}
 				.setNegativeButton(R.string.dsh_chat_key_cancel, null)
-				.show()
+				.create()
+			dialog.show()
 		}
 	}
 }
