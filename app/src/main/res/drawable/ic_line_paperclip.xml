@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- file attachment, drawn at 24dp so it matches the other composer icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:pathData="M18.6,8.6 L9.6,17.6 A3.9,3.9 0 0 1 4.1,12.1 L13.2,3.0 A2.7,2.7 0 0 1 17.0,6.8 L8.3,15.5 A1.4,1.4 0 0 1 6.3,13.5 L13.6,6.2"
+      android:strokeColor="#111418" android:strokeWidth="1.7"
+      android:strokeLineJoin="round" android:strokeLineCap="round" />
+</vector>

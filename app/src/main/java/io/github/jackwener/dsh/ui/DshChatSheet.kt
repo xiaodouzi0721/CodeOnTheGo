@@ -66,6 +66,10 @@ class DshChatSheet : BottomSheetDialogFragment() {
 		view.findViewById<View>(R.id.chat_sessions)?.visibility = View.GONE
 		view.findViewById<View>(R.id.chat_new)?.visibility = View.GONE
 		view.findViewById<View>(R.id.chat_speak)?.visibility = View.GONE
+		// the preset/mode chips and the model picker are not wired here: invisible, not gone, so the
+		// send button keeps its place at the right edge
+		view.findViewById<View>(R.id.chat_chip_row)?.visibility = View.GONE
+		view.findViewById<View>(R.id.chat_model_box)?.visibility = View.INVISIBLE
 		view.findViewById<View>(R.id.chat_settings)?.setOnClickListener { openSettings() }
 		view.findViewById<View>(R.id.chat_send)?.setOnClickListener { submit() }
 		openSession(savedInstanceState?.getString(KEY) ?: prefs()?.getString(KEY, null))

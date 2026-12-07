@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Faithful to the DeepSeek client: nearly empty canvas, centred whale + greeting, and a
-     composer card carrying the Deep Think / Smart Search chips. -->
+<!-- DeepSeek style: bare white canvas, a small header, and a rounded composer card whose
+     chips sit above the input, so the model chip and the send button always fit on screen.
+     Every icon on this screen is unique: menu, speaker, cog, pen on top; plus, clip, mic,
+     model and send in the composer. -->
 <androidx.drawerlayout.widget.DrawerLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/chat_drawer"
@@ -13,7 +15,7 @@
     android:orientation="vertical"
     android:background="#FFFFFFFF">
 
-    <!-- top bar: menu, voice, mute, new chat -->
+    <!-- top bar: menu, read aloud, settings, new conversation -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -28,8 +30,9 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_line_menu"
             android:contentDescription="@string/dsh_chat_sessions"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_line_menu"
             android:tint="#111418" />
 
         <Space
@@ -42,8 +45,9 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_line_volume"
             android:contentDescription="@string/dsh_chat_speak"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_line_volume"
             android:tint="#111418" />
 
         <ImageButton
@@ -51,8 +55,9 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/dsw_settings_outline"
             android:contentDescription="@string/dsh_chat_settings"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_line_settings"
             android:tint="#111418" />
 
         <ImageButton
@@ -61,8 +66,9 @@
             android:layout_height="44dp"
             android:layout_marginEnd="4dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_line_plus"
             android:contentDescription="@string/dsh_chat_new"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_line_pen"
             android:tint="#111418" />
     </LinearLayout>
 
@@ -86,7 +92,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center"
-                android:paddingTop="140dp"
+                android:paddingTop="120dp"
                 android:paddingBottom="40dp">
 
                 <ImageView
@@ -131,6 +137,56 @@
             android:orientation="vertical"
             android:background="@drawable/bg_composer">
 
+            <!-- permission + mode chips, above the input like the upstream composer -->
+            <HorizontalScrollView
+                android:id="@+id/chat_chip_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="10dp"
+                android:clipToPadding="false"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/chat_preset"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_chip"
+                        android:drawablePadding="4dp"
+                        android:gravity="center_vertical"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="@string/dsh_preset_full"
+                        android:textColor="#4D6BFE"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/chat_mode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip"
+                        android:drawablePadding="4dp"
+                        android:gravity="center_vertical"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="@string/dsh_mode_title"
+                        android:textColor="#5B6472"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
             <EditText
                 android:id="@+id/chat_input"
                 android:layout_width="match_parent"
@@ -142,109 +198,92 @@
                 android:minHeight="46dp"
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="6dp" />
+                android:paddingTop="12dp"
+                android:paddingBottom="4dp" />
 
+            <!-- toolbar: attach, file, voice, then the model chip and send pinned right -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="10dp">
-
-
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="8dp">
 
                 <ImageButton
                     android:id="@+id/chat_attach"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/dsh_chat_attach"
+                    android:scaleType="centerInside"
                     android:src="@drawable/ic_line_plus"
                     android:tint="#5B6472" />
 
                 <ImageButton
                     android:id="@+id/chat_file"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/dsh_file_hint"
-                    android:src="@drawable/dsw_paperclip_outline"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_line_paperclip"
                     android:tint="#5B6472" />
 
                 <ImageButton
                     android:id="@+id/chat_voice"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/dsh_voice_hint"
-                    android:src="@drawable/ic_line_volume"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_line_mic"
                     android:tint="#5B6472" />
 
-                <TextView
-                    android:id="@+id/chat_preset"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
-                    android:text="@string/dsh_preset_full"
-                    android:textColor="#5B6472"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/chat_mode"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
-                    android:text=""
-                    android:textColor="#5B6472"
-                    android:textSize="13sp"
-                    android:visibility="gone" />
-
-                <Space
+                <LinearLayout
+                    android:id="@+id/chat_model_box"
                     android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/chat_model_label"
-                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:ellipsize="end"
-                    android:maxWidth="110dp"
-                    android:singleLine="true"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="2dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
-                    android:text="@string/dsh_chat_model_default"
-                    android:textColor="#5B6472"
-                    android:textSize="12.5sp" />
+                    android:layout_weight="1"
+                    android:orientation="horizontal"
+                    android:gravity="end|center_vertical"
+                    android:paddingStart="4dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:text="▾"
-                    android:textColor="#9AA1AA"
-                    android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/chat_model_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:ellipsize="end"
+                        android:gravity="end"
+                        android:maxWidth="170dp"
+                        android:singleLine="true"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="2dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
+                        android:text="@string/dsh_chat_model_default"
+                        android:textColor="#5B6472"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="6dp"
+                        android:text="▾"
+                        android:textColor="#9AA1AA"
+                        android:textSize="11sp" />
+                </LinearLayout>
 
                 <ImageButton
                     android:id="@+id/chat_send"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:background="@drawable/bg_chat_send_round"
                     android:contentDescription="@string/dsh_chat_send"
+                    android:scaleType="centerInside"
                     android:src="@drawable/dsw_send_outline"
                     android:tint="#FFFFFF" />
             </LinearLayout>

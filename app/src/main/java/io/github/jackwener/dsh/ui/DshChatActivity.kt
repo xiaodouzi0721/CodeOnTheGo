@@ -86,6 +86,8 @@ open class DshChatActivity : AppCompatActivity() {
 			startActivity(Intent(this, DshSettingsActivity::class.java))
 		}
 		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
+		// the whole chip area (label + chevron) opens the same menu, so nothing is a dead zone
+		findViewById<View>(R.id.chat_model_box).setOnClickListener { showModelMenu() }
 
 		findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { pickImages() }
 		findViewById<ImageButton>(R.id.chat_voice).setOnClickListener { startVoice() }
@@ -366,6 +368,27 @@ open class DshChatActivity : AppCompatActivity() {
 		io.github.jackwener.dsh.core.model.PermissionPreset.Full -> getString(R.string.dsh_preset_full)
 	}
 
+	/** Upstream PresetUi: each preset has its own glyph, full access wears the warn tone. */
+	private fun presetIcon(preset: io.github.jackwener.dsh.core.model.PermissionPreset): Int = when (preset) {
+		io.github.jackwener.dsh.core.model.PermissionPreset.ReadOnly -> R.drawable.dsw_perm_read_only
+		io.github.jackwener.dsh.core.model.PermissionPreset.Ask -> R.drawable.dsw_perm_workspace_write
+		io.github.jackwener.dsh.core.model.PermissionPreset.Full -> R.drawable.dsw_perm_full_access
+	}
+
+	/** Built-in modes ship with an empty name, so the id is named here in Chinese. */
+	private fun modeLabel(mode: io.github.jackwener.dsh.core.model.SessionMode): String = when (mode.id) {
+		io.github.jackwener.dsh.core.model.SessionModes.DEFAULT_ID -> "默认"
+		io.github.jackwener.dsh.core.model.SessionModes.PHONE_ID -> "手机"
+		io.github.jackwener.dsh.core.model.SessionModes.CODE_ID -> "编程"
+		io.github.jackwener.dsh.core.model.SessionModes.CHAT_ID -> "只聊"
+		else -> mode.name.ifBlank { mode.id }
+	}
+
+	private fun chipDrawable(id: Int, color: Int): android.graphics.drawable.Drawable? =
+		androidx.core.content.ContextCompat.getDrawable(this, id)?.mutate()?.apply {
+			androidx.core.graphics.drawable.DrawableCompat.setTint(this, color)
+		}
+
 	private fun showPresetMenu() {
 		val id = sessionId ?: return
 		lifecycleScope.launch {
@@ -390,7 +413,7 @@ open class DshChatActivity : AppCompatActivity() {
 			io.github.jackwener.dsh.core.model.SessionModes.Chat,
 		)
 		val rows = modes.map { mode ->
-			(mode.name.ifBlank { mode.id }) to {
+			modeLabel(mode) to {
 				lifecycleScope.launch { runCatching { sessions.setMode(id, mode.id) }; refreshPresetChip() }
 				Unit
 			}
@@ -403,15 +426,23 @@ open class DshChatActivity : AppCompatActivity() {
 		lifecycleScope.launch {
 			runCatching {
 				val live = sessions.state(id).value
-				findViewById<TextView>(R.id.chat_preset)?.text = presetLabel(live.preset)
+				val preset = live.preset
+				// Full access is marked by the warn tone; the other presets stay blue.
+				val full = preset == io.github.jackwener.dsh.core.model.PermissionPreset.Full
+				val tint = if (full) 0xFFB45309.toInt() else 0xFF4D6BFE.toInt()
+				findViewById<TextView>(R.id.chat_preset)?.apply {
+					text = presetLabel(preset)
+					setTextColor(tint)
+					setBackgroundResource(if (full) R.drawable.bg_chip_warn else R.drawable.bg_chip)
+					setCompoundDrawablesRelativeWithIntrinsicBounds(chipDrawable(presetIcon(preset), tint), null, null, null)
+					compoundDrawablePadding = (4 * resources.displayMetrics.density).toInt()
+				}
 				val modeChip = findViewById<TextView>(R.id.chat_mode)
-				val mode = listOf(
-			io.github.jackwener.dsh.core.model.SessionModes.Default,
-			io.github.jackwener.dsh.core.model.SessionModes.Phone,
-			io.github.jackwener.dsh.core.model.SessionModes.Code,
-			io.github.jackwener.dsh.core.model.SessionModes.Chat,
-		).firstOrNull { it.id == live.modeId }
-				modeChip.text = mode?.let { it.name.ifBlank { it.id } } ?: getString(R.string.dsh_mode_title)
+				val mode = io.github.jackwener.dsh.core.model.SessionModes
+					.all(emptyList())
+					.firstOrNull { it.id == live.modeId }
+					?: io.github.jackwener.dsh.core.model.SessionModes.Default
+				modeChip.text = modeLabel(mode)
 				modeChip.visibility = View.VISIBLE
 			}
 		}
@@ -533,7 +564,7 @@ open class DshChatActivity : AppCompatActivity() {
 		lastRendered = stamp
 		lastRunning = running
 		(findViewById<ImageButton>(R.id.chat_send))?.apply {
-			setImageResource(if (running) android.R.drawable.ic_media_pause else R.drawable.dsw_send_outline)
+			setImageResource(if (running) R.drawable.dsw_stop_fill else R.drawable.dsw_send_outline)
 			contentDescription = getString(if (running) R.string.dsh_chat_stop else R.string.dsh_chat_send)
 		}
 		messages.removeAllViews()
