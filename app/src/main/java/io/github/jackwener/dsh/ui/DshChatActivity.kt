@@ -100,6 +100,13 @@ open class DshChatActivity : AppCompatActivity() {
 		findViewById<TextView>(R.id.chat_preset).setOnClickListener { showPresetMenu() }
 		findViewById<TextView>(R.id.chat_mode).setOnClickListener { showModeMenu() }
 		findViewById<View>(R.id.chat_context).setOnClickListener { showContextPanel() }
+		// upstream rule: the button stops only while a turn runs AND the composer is empty; typing
+		// something turns it back into send, which steers into the run (or queues behind it)
+		input.addTextChangedListener(object : android.text.TextWatcher {
+			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = refreshSendButton()
+			override fun afterTextChanged(s: android.text.Editable?) = Unit
+		})
 
 		// reopen the last conversation; a new one only when nothing is stored
 		val stored = savedInstanceState?.getString(KEY_SESSION)
@@ -754,11 +761,12 @@ open class DshChatActivity : AppCompatActivity() {
 
 	private fun submit() {
 		val id = sessionId ?: return
-		if (lastRunning) {
+		val text = input.text?.toString()?.trim().orEmpty()
+		// stop only when there is nothing to send (upstream: stop = running && empty)
+		if (lastRunning && text.isEmpty() && pendingImages.isEmpty()) {
 			lifecycleScope.launch { runCatching { sessions.stop(id) } }
 			return
 		}
-		val text = input.text?.toString()?.trim().orEmpty()
 		// images alone are a message too (upstream sends them without text)
 		if (text.isEmpty() && pendingImages.isEmpty()) return
 		input.setText("")
@@ -768,6 +776,15 @@ open class DshChatActivity : AppCompatActivity() {
 		lifecycleScope.launch {
 			runCatching { sessions.send(id, text, images) }
 				.onFailure { addLine("发送失败：" + (it.message ?: ""), assistant = true, dim = true) }
+		}
+	}
+
+	/** Send arrow, or the stop square while a turn runs and the composer is empty (upstream rule). */
+	private fun refreshSendButton() {
+		val stop = lastRunning && (input.text?.toString()?.trim().isNullOrEmpty())
+		(findViewById<ImageButton>(R.id.chat_send))?.apply {
+			setImageResource(if (stop) R.drawable.dsw_stop_fill else R.drawable.dsw_send_outline)
+			contentDescription = getString(if (stop) R.string.dsh_chat_stop else R.string.dsh_chat_send)
 		}
 	}
 
@@ -784,10 +801,7 @@ open class DshChatActivity : AppCompatActivity() {
 		if (stamp == lastRendered) return
 		lastRendered = stamp
 		lastRunning = running
-		(findViewById<ImageButton>(R.id.chat_send))?.apply {
-			setImageResource(if (running) R.drawable.dsw_stop_fill else R.drawable.dsw_send_outline)
-			contentDescription = getString(if (running) R.string.dsh_chat_stop else R.string.dsh_chat_send)
-		}
+		refreshSendButton()
 		messages.removeAllViews()
 		greeting.visibility = if (conversation.turns.isEmpty()) View.VISIBLE else View.GONE
 		lastAssistantText = conversation.turns.asReversed().asSequence()
