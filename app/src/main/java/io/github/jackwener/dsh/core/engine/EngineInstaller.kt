@@ -28,8 +28,37 @@ object EngineInstaller {
             }
             marker.writeText(sha)
         }
+        patchHardlinkFallback(dir)
         linkTools(context)
         return dir
+    }
+
+    /**
+     * dsh publishes a *newly created* file with a hard link (`link(2)`) when the fs-observation
+     * policy asks for "create if absent". Some OEM SELinux policies — MIUI's among them — deny
+     * `link(2)` for app data, so `write` of a new file failed with EACCES and the model had to fall
+     * back to shell redirection. This teaches that one function to publish with an exclusive create
+     * (`wx`) instead, which keeps both the no-clobber guarantee and the read-before-overwrite policy.
+     *
+     * Idempotent, and a silent no-op when a future engine changes that line.
+     */
+    private fun patchHardlinkFallback(dir: File) {
+        val f = File(dir, "node_modules/@deepseek-ai/dsh-fs-local/lib/index.js")
+        if (!f.isFile) return
+        val text = runCatching { f.readText() }.getOrNull() ?: return
+        if (text.contains(MARKER)) return
+        val from = "\tconst linkFile = internals.linkFile ?? link;"
+        if (!text.contains(from)) return
+        val js = "\t// " + MARKER + ": OEM SELinux policies can deny link(2) in app data; publish a new\n" +
+            "\t// file with an exclusive create instead, which cannot clobber a concurrent writer.\n" +
+            "\tconst linkFile = internals.linkFile ?? ((from, to) => link(from, to).catch(async (error) => {\n" +
+            "\t\tconst code = error && error.code ? error.code : '';\n" +
+            "\t\tif (code !== 'EACCES' && code !== 'EPERM' && code !== 'ENOTSUP' && code !== 'ENOSYS') throw error;\n" +
+            "\t\tconst target = await open(to, 'wx', 384);\n" +
+            "\t\ttry { await target.writeFile(await readFile(from)); await target.sync(); } finally { await target.close(); }\n" +
+            "\t}));"
+        runCatching { f.writeText(text.replace(from, js)) }
+            .onFailure { android.util.Log.w("EngineInstaller", "hardlink fallback patch skipped", it) }
     }
 
     /** files/bin holds symlinks to executables shipped as lib*.so (the only exec-allowed location). */
@@ -45,4 +74,6 @@ object EngineInstaller {
             Os.symlink(target.path, link.path)
         }
     }
+
+    private const val MARKER = "dsh-android:hardlink-fallback"
 }

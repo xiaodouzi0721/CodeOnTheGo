@@ -794,21 +794,41 @@ open class DshChatActivity : AppCompatActivity() {
 	private var todoOpen = false
 	private var lastTodos: List<io.github.jackwener.dsh.core.session.TodoItem>? = null
 	private var lastTodosWritten = false
+	/** The turn just ended: keep the finished checklist up for [TODO_DOCK_GRACE_MS] (our addition). */
+	private var todoGrace = false
+	private var todoWasRunning = false
+	private val hideTodoDock = Runnable {
+		todoGrace = false
+		findViewById<View>(R.id.chat_todo)?.visibility = View.GONE
+	}
 
 	/**
 	 * Upstream TodoPanel: the running turn's checklist sits above the composer while the turn runs.
 	 * [refreshTodoDock] remembers the list, [rebuildTodoDock] draws it, so the header tap does not
-	 * need the conversation again.
+	 * need the conversation again. After the turn the finished list stays for a moment, so 全部完成
+	 * is readable without scrolling the stream.
 	 */
 	private fun refreshTodoDock(conversation: Conversation, running: Boolean) {
+		val box = findViewById<View>(R.id.chat_todo) ?: return
 		lastTodos = conversation.todos
 		lastTodosWritten = conversation.turns.lastOrNull()
 			?.let { it.status == io.github.jackwener.dsh.core.session.TurnStatus.Running && it.todos != null } == true
-		if (!running) {
-			findViewById<View>(R.id.chat_todo)?.visibility = View.GONE
+		if (running) {
+			todoWasRunning = true
+			todoGrace = false
+			box.removeCallbacks(hideTodoDock)
+			rebuildTodoDock()
 			return
 		}
+		if (!todoWasRunning) return
+		todoWasRunning = false
+		todoOpen = false
+		todoGrace = true
 		rebuildTodoDock()
+		if (box.visibility == View.VISIBLE) {
+			box.removeCallbacks(hideTodoDock)
+			box.postDelayed(hideTodoDock, TODO_DOCK_GRACE_MS)
+		}
 	}
 
 	private fun rebuildTodoDock() {
@@ -822,7 +842,7 @@ open class DshChatActivity : AppCompatActivity() {
 			return
 		}
 		val allDone = todos.all { it.status == "completed" }
-		if (allDone && !lastTodosWritten) {
+		if (allDone && !lastTodosWritten && !todoGrace) {
 			box.visibility = View.GONE
 			return
 		}
@@ -1551,5 +1571,7 @@ open class DshChatActivity : AppCompatActivity() {
 		const val REQ_VOICE = 0x12
 		const val REQ_FILE = 0x13
 		const val REQ_MIC = 0x14
+		/** How long the finished todo list stays above the composer after a turn ends. */
+		const val TODO_DOCK_GRACE_MS = 20_000L
 	}
 }
