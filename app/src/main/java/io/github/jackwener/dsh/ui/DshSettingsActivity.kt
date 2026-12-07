@@ -99,6 +99,25 @@ class DshSettingsActivity : AppCompatActivity() {
 		lifecycleScope.launch {
 			updater.state.collect { st -> renderUpdateState(st, updateRow) }
 		}
+		// A manual check that finds nothing must still say so ("已是最新"), otherwise the row looks dead.
+		lifecycleScope.launch {
+			updater.lastCheck.collect { last ->
+				val at = last?.let {
+					java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it.at))
+				}
+				val text = when (val r = last?.result) {
+					null -> null
+					io.github.jackwener.dsh.core.update.CheckResult.UpToDate -> "已是最新版本 · $at"
+					is io.github.jackwener.dsh.core.update.CheckResult.Found -> "发现新版本 ${r.versionName} · $at"
+					is io.github.jackwener.dsh.core.update.CheckResult.Unsupported -> "${r.versionName} 需要 Android API ${r.minSdk}+"
+					is io.github.jackwener.dsh.core.update.CheckResult.Skipped -> "${r.versionName} 已跳过"
+					is io.github.jackwener.dsh.core.update.CheckResult.Failed -> "检查失败：${r.detail}"
+				}
+				if (text != null && updateDialog?.isShowing != true) {
+					(updateRow.getChildAt(1) as? TextView)?.text = text
+				}
+			}
+		}
 		row(getString(R.string.dsh_settings_trajectory), "") {
 			startActivity(android.content.Intent(this, DshTrajectoryActivity::class.java))
 		}

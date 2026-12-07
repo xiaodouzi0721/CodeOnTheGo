@@ -130,6 +130,49 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release delete dsh-latest --yes --cleanup-tag
 
+      - name: Make update.json (in-app updater manifest)
+        if: always()
+        run: |
+          APK=app/build/outputs/apk/v8/debug/app-v8-debug.apk
+          META=app/build/outputs/apk/v8/debug/output-metadata.json
+          if [ ! -s "$APK" ] || [ ! -s "$META" ]; then
+            echo "no APK/metadata — skipping the update manifest"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import hashlib, json, os, datetime
+          apk = 'app/build/outputs/apk/v8/debug/app-v8-debug.apk'
+          meta = json.load(open('app/build/outputs/apk/v8/debug/output-metadata.json'))
+          element = meta['elements'][0]
+          data = open(apk, 'rb').read()
+          name = os.path.basename(apk)
+          manifest = {
+              'format': 1,
+              # The updater refuses a manifest naming another package, and ApkCheck re-checks the APK itself.
+              'packageName': meta['applicationId'],
+              'versionCode': element['versionCode'],
+              'versionName': element['versionName'],
+              'minSdk': 28,
+              'apk': {
+                  'name': name,
+                  'size': len(data),
+                  'sha256': hashlib.sha256(data).hexdigest(),
+                  'urls': ['https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-latest/' + name],
+              },
+              # SHA-256 of the certificate in app/dsh-debug.keystore: with another signer the app shows
+              # "manual download only" instead of offering an install that Android would refuse.
+              'signerSha256': '8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020',
+              'notes': {
+                  'zh': '自动构建的 DSH Studio（' + str(element['versionName']) + '）。',
+                  'en': 'Automatically built DSH Studio (' + str(element['versionName']) + ').',
+              },
+              'publishedAt': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z'),
+          }
+          with open('update.json', 'w') as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          print('update.json:', manifest['versionCode'], manifest['versionName'], manifest['apk']['size'], manifest['apk']['sha256'][:16])
+          PY
+
       - name: Publish to GitHub Release (public direct link)
         if: always()
         uses: softprops/action-gh-release@v2
@@ -137,5 +180,22 @@ jobs:
           tag_name: dsh-latest
           name: "DSH Studio (latest build)"
           body: "Self-contained DSH Studio build."
-          files: app/build/outputs/apk/v8/debug/app-v8-debug.apk
+          # update.json is what 设置 → 检查更新 reads (releases/latest/download/update.json).
+          files: |
+            app/build/outputs/apk/v8/debug/app-v8-debug.apk
+            update.json
           make_latest: true
+
+      - name: Mirror the update manifest in the repository
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -s update.json ] || exit 0
+          mkdir -p update
+          cp update.json update/latest.json
+          git config user.name "dsh-build"
+          git config user.email "dsh-build@users.noreply.github.com"
+          git add update/latest.json
+          if git diff --cached --quiet; then echo "manifest unchanged"; exit 0; fi
+          git commit -m "update: manifest for the latest build [skip ci]"
+          git push origin HEAD:stage

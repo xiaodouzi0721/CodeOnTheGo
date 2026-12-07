@@ -38,7 +38,14 @@ data class UpdateManifest(
 
     companion object {
         const val FORMAT = 1L
-        private const val REPO = "jackwener/DSH-Android"
+        /**
+         * This fork's repository: the app updates from its own releases. Upstream's value pointed at
+         * jackwener/DSH-Android, which ships a different app — its manifest would be refused by the
+         * package check, and no update would ever be offered.
+         */
+        private const val REPO = "xiaodouzi0721/CodeOnTheGo"
+        /** The branch the build mirrors update.json to (see .github/workflows/build-apk.yml). */
+        private const val BRANCH = "stage"
 
         /**
          * Where `update.json` is fetched from, in order (first valid one wins, the next starts a few
@@ -48,11 +55,12 @@ data class UpdateManifest(
          */
         val SOURCES = listOf(
             "https://github.com/$REPO/releases/latest/download/update.json",
-            "https://raw.githubusercontent.com/$REPO/main/update/latest.json",
-            "https://cdn.jsdelivr.net/gh/$REPO@main/update/latest.json",
-            "https://fastly.jsdelivr.net/gh/$REPO@main/update/latest.json",
-            "https://gcore.jsdelivr.net/gh/$REPO@main/update/latest.json",
-            "https://testingcf.jsdelivr.net/gh/$REPO@main/update/latest.json",
+            "https://github.com/$REPO/releases/download/dsh-latest/update.json",
+            "https://raw.githubusercontent.com/$REPO/$BRANCH/update/latest.json",
+            "https://cdn.jsdelivr.net/gh/$REPO@$BRANCH/update/latest.json",
+            "https://fastly.jsdelivr.net/gh/$REPO@$BRANCH/update/latest.json",
+            "https://gcore.jsdelivr.net/gh/$REPO@$BRANCH/update/latest.json",
+            "https://testingcf.jsdelivr.net/gh/$REPO@$BRANCH/update/latest.json",
         )
         const val RELEASES_PAGE = "https://github.com/$REPO/releases/latest"
 
