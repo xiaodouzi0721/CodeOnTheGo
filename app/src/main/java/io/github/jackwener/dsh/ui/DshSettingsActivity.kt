@@ -123,6 +123,11 @@ class DshSettingsActivity : AppCompatActivity() {
 		)
 	}
 
+	private fun usageLabel(): String = "点开查看各日用量"
+
+	private fun workspaceLabel(): String =
+		runCatching { java.io.File(filesDir, "home").path }.getOrDefault("")
+
 	/** Model picker with the DeepSeek models (the engine catalog is empty on this build). */
 	private fun showModelPicker() {
 		val route = engine.currentRoute
