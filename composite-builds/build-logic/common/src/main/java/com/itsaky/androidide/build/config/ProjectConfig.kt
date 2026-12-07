@@ -119,15 +119,12 @@ val Project.releaseVersion: String
 private var shouldPrintVersionCode = true
 val Project.projectVersionCode: Int
 	get() {
-		val calendar = java.util.Calendar.getInstance()
-		val year = calendar.get(java.util.Calendar.YEAR) % 100 // Just last two digits of year
-		val month = calendar.get(java.util.Calendar.MONTH) + 1
-		val day = calendar.get(java.util.Calendar.DAY_OF_MONTH)
-		val hour = calendar.get(java.util.Calendar.HOUR_OF_DAY)
-		val minute = calendar.get(java.util.Calendar.MINUTE)
-
-		// Format: YYMMDDHH (Year + Month + Day + Hour) - keeps increasing over time
-		val versionCode = year * 1000000 + month * 10000 + day * 100 + hour
+		// YYMMDDHH alone made two builds started in the same hour share a versionCode, so the second
+		// looked "not newer" to the in-app updater and was never offered. Minutes since a fixed base is
+		// strictly increasing per build and still fits an Int (26,000,000 + ~1.8M today).
+		val base = java.time.LocalDate.of(2025, 1, 1)
+			.atStartOfDay(java.time.ZoneId.of("UTC")).toInstant().toEpochMilli()
+		val versionCode = 26_000_000 + ((System.currentTimeMillis() - base) / 60_000L).toInt()
 
 		if (shouldPrintVersionCode) {
 			logger.warn("Version code is '$versionCode' (generated from current date/time).")
