@@ -127,7 +127,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 				text = "·  $line"
 				textSize = 12.5f
 				setTextColor(0xFF374151.toInt())
-				lineSpacingExtra = 2f
+				setLineSpacing(2f, 1f)
 				setPadding(12, 7, 12, 7)
 			})
 		}
