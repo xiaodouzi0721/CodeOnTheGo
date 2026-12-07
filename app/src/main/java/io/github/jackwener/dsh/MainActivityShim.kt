@@ -14,7 +14,7 @@ import dagger.hilt.components.SingletonComponent
 import io.github.jackwener.dsh.core.account.AccountRepository
 import io.github.jackwener.dsh.core.data.SettingsRepository
 import io.github.jackwener.dsh.core.extensions.McpCandidate
-import io.github.jackwener.dsh.core.extensions.McpConfig
+import io.github.jackwener.dsh.core.extensions.McpImport
 import io.github.jackwener.dsh.core.extensions.McpServer
 import io.github.jackwener.dsh.ui.DshAccountActivity
 import io.github.jackwener.dsh.ui.DshExtensionsActivity
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
 	/** 分享 → 安装为扩展: MCP JSON is added directly, everything else goes through the paste box. */
 	private fun acceptShared(shared: String) {
 		val candidates = if (shared.startsWith("{")) {
-			runCatching { McpConfig.parse(shared) }.getOrNull().orEmpty()
+			runCatching { McpImport.parse(shared) }.getOrNull().orEmpty()
 		} else {
 			emptyList()
 		}
