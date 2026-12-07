@@ -147,6 +147,15 @@ open class DshChatActivity : AppCompatActivity() {
 		sessionId?.let { outState.putString(KEY_SESSION, it) }
 	}
 
+	override fun onDestroy() {
+		// the todo dock hides through a delayed runnable on its own view: drop it with the window
+		findViewById<View>(R.id.chat_todo)?.removeCallbacks(hideTodoDock)
+		runCatching { tts?.stop(); tts?.shutdown() }
+		tts = null
+		observing?.cancel()
+		super.onDestroy()
+	}
+
 	private fun openSession(existing: String?) {
 		val id = existing ?: sessions.newSessionId()
 		sessionId = id
@@ -206,15 +215,22 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 		lifecycleScope.launch {
 			uris.forEach { uri ->
-				// Raw bytes, straight from the provider: no decode, no resize, no re-encode.
+				// Raw bytes, straight from the provider: no decode, no resize, no re-encode. Reading and
+				// base64-encoding a photo is real work, so it happens off the main thread, with a cap: a
+				// handful of 12 MP originals would otherwise freeze the screen or run the app out of memory.
 				try {
-					val resolver = contentResolver
-					val mime = resolver.getType(uri) ?: "image/png"
-					val bytes = resolver.openInputStream(uri)?.use { input -> input.readBytes() }
-					if (bytes == null) {
+					val image = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+						val resolver = contentResolver
+						val mime = resolver.getType(uri) ?: "image/png"
+						val bytes = resolver.openInputStream(uri)?.use { input -> readCapped(input, MAX_IMAGE_BYTES) }
+						bytes?.let { mime to android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }
+					}
+					if (image == null) {
 						addLine("读不到这张图片（$uri）", assistant = true, dim = true)
+					} else if (pendingImages.size >= MAX_IMAGES) {
+						addLine("一条消息最多带 ${MAX_IMAGES} 张图片，这张没有加进去", assistant = true, dim = true)
 					} else {
-						pendingImages += mime to android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+						pendingImages += image
 					}
 				} catch (e: Throwable) {
 					addLine("图片读取失败：" + (e.message ?: e.javaClass.simpleName), assistant = true, dim = true)
@@ -223,6 +239,24 @@ open class DshChatActivity : AppCompatActivity() {
 			// the thumbnails above the input are the confirmation; no extra line in the conversation
 			refreshAttachStrip()
 		}
+	}
+
+	/**
+	 * Reads at most [cap] bytes: the picked file is sent as-is, so the point is to refuse a huge one with a
+	 * clear message instead of reading gigabytes into memory first.
+	 */
+	private fun readCapped(input: java.io.InputStream, cap: Int): ByteArray {
+		val out = java.io.ByteArrayOutputStream()
+		val buffer = ByteArray(64 * 1024)
+		var total = 0
+		while (true) {
+			val n = input.read(buffer)
+			if (n <= 0) break
+			total += n
+			if (total > cap) throw java.io.IOException("图片超过 ${cap / (1024 * 1024)} MB，太大了")
+			out.write(buffer, 0, n)
+		}
+		return out.toByteArray()
 	}
 
 	/** Small anchored menu (same surface as the model menu) for chips with a short list. */
@@ -321,7 +355,9 @@ open class DshChatActivity : AppCompatActivity() {
 
 	private fun applyInline(out: android.text.SpannableStringBuilder, from: Int, to: Int) {
 		var i = from
-		while (i < to) {
+		// Removing a marker pair shortens the line before `to`, so the bound has to follow it.
+		var end = to
+		while (i < end) {
 			val boldStart = out.indexOf("**", i)
 			val codeStart = out.indexOf("`", i)
 			val next = when {
@@ -330,12 +366,12 @@ open class DshChatActivity : AppCompatActivity() {
 				else -> break
 			}
 			val (pos, marker) = next
-			if (pos >= to) break
-			val endPos = if (marker == 2) out.indexOf("**", pos + 2) else out.indexOf("`", pos + 1)
-			if (endPos < 0 || endPos > to) break
-			out.delete(endPos, endPos + marker)
+			if (pos >= end) break
+			val closePos = if (marker == 2) out.indexOf("**", pos + 2) else out.indexOf("`", pos + 1)
+			if (closePos < 0 || closePos > end) break
+			out.delete(closePos, closePos + marker)
 			out.delete(pos, pos + marker)
-			val spanEnd = endPos - marker
+			val spanEnd = closePos - marker
 			if (marker == 2) {
 				out.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), pos, spanEnd, 0)
 			} else {
@@ -346,8 +382,9 @@ open class DshChatActivity : AppCompatActivity() {
 					android.text.style.BackgroundColorSpan(0xFFF1F3F5.toInt()), pos, spanEnd, 0,
 				)
 			}
+			// Keep going: a line may carry several bold/code runs, not only the first one.
 			i = spanEnd
-			break
+			end -= marker * 2
 		}
 	}
 
@@ -391,12 +428,16 @@ open class DshChatActivity : AppCompatActivity() {
 					val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
 					if (c.moveToFirst() && idx >= 0) c.getString(idx) else null
 				} ?: "file"
-				val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching
+				// Only text files make sense here, and 200k characters is the limit: read at most that many
+				// bytes off the main thread instead of pulling a whole (possibly huge) file into memory.
+				val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+					runCatching { contentResolver.openInputStream(uri)?.use { readCapped(it, MAX_FILE_BYTES + 1) } }.getOrNull()
+				} ?: return@runCatching
 				val text = runCatching { String(bytes, Charsets.UTF_8) }.getOrNull()
-				if (text != null && text.none { it.code == 0 } && text.length <= 200_000) {
+				if (text != null && text.none { it.code == 0 } && bytes.size <= MAX_FILE_BYTES) {
 					input.setText(input.text.toString() + "\n\n[文件 $name]\n" + text)
 				} else {
-					addLine("「$name」不是文本文件（${bytes.size} 字节），暂时只能附加文本", assistant = true, dim = true)
+					addLine("「$name」太大了或不是文本文件（${bytes.size} 字节），暂时只能附加 200KB 以内的文本", assistant = true, dim = true)
 				}
 			}
 		}
@@ -1571,17 +1612,41 @@ open class DshChatActivity : AppCompatActivity() {
 
 	// ---- speech -------------------------------------------------------------------------
 
+	/** One engine for the screen: a new TextToSpeech per tap leaked a bound service each time. */
+	private var tts: TextToSpeech? = null
+	private var ttsReady = false
+	private var pendingSpeak: String? = null
+
 	private fun speakLast() {
 		val text = lastAssistantText
 		if (text.isNullOrBlank()) {
 			addLine(getString(R.string.dsh_chat_nothing_to_speak), assistant = true, dim = true)
 			return
 		}
-		runCatching {
-			val tts = TextToSpeech(this) { }
-			tts.language = Locale.CHINA
-			tts.speak(text.take(4000), TextToSpeech.QUEUE_FLUSH, null, "dsh-reply")
-		}.onFailure { addLine(getString(R.string.dsh_chat_tts_failed), assistant = true, dim = true) }
+		val spoken = text.take(4000)
+		if (tts == null) {
+			ttsReady = false
+			pendingSpeak = spoken
+			tts = runCatching {
+				TextToSpeech(this) { status ->
+					ttsReady = status == TextToSpeech.SUCCESS
+					if (ttsReady) {
+						tts?.language = Locale.CHINA
+						pendingSpeak?.let { queued -> speak(queued) }
+						pendingSpeak = null
+					} else {
+						addLine(getString(R.string.dsh_chat_tts_failed), assistant = true, dim = true)
+					}
+				}
+			}.onFailure { addLine(getString(R.string.dsh_chat_tts_failed), assistant = true, dim = true) }.getOrNull()
+			return
+		}
+		if (ttsReady) speak(spoken) else pendingSpeak = spoken
+	}
+
+	private fun speak(text: String) {
+		runCatching { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "dsh-reply") }
+			.onFailure { addLine(getString(R.string.dsh_chat_tts_failed), assistant = true, dim = true) }
 	}
 
 	private companion object {
@@ -1592,5 +1657,10 @@ open class DshChatActivity : AppCompatActivity() {
 		const val REQ_MIC = 0x14
 		/** How long the finished todo list stays above the composer after a turn ends. */
 		const val TODO_DOCK_GRACE_MS = 20_000L
+		/** Picked images are sent as-is (no re-encode), so they get a size and count cap, not compression. */
+		const val MAX_IMAGES = 8
+		const val MAX_IMAGE_BYTES = 12 * 1024 * 1024
+		/** A text file is typed into the composer, so it stays small. */
+		const val MAX_FILE_BYTES = 200_000
 	}
 }

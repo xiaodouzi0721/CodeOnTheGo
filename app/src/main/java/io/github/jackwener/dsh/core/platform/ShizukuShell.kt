@@ -40,8 +40,14 @@ class ShizukuShell @Inject constructor(@ApplicationContext private val context: 
     /** Live check (refreshes [ShellAccess]); true when shell commands can run now. */
     val available: Boolean get() = access.refresh().ready
 
-    private val args = Shizuku.UserServiceArgs(ComponentName(BuildConfig.APPLICATION_ID, ShellUserService::class.java.name))
-        .daemon(false).processNameSuffix("shell").debuggable(BuildConfig.DEBUG).version(BuildConfig.VERSION_CODE)
+    /**
+     * The user service is started as debuggable only in a debuggable install, and its version follows the
+     * real package version: the DSH `BuildConfig` in this merged app is a stand-in with fixed values.
+     */
+    private val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, ShellUserService::class.java.name))
+        .daemon(false).processNameSuffix("shell")
+        .debuggable((context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
+        .version(runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionCode }.getOrDefault(1))
 
     suspend fun service(): IShellService = mutex.withLock {
         service?.takeIf { it.asBinder().pingBinder() }?.let { return it }

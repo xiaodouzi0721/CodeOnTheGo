@@ -117,7 +117,15 @@ class AppUpdater @Inject constructor(
     private var host = WeakReference<Activity>(null)
     private var started = false
 
-    val installedVersionCode: Long get() = BuildConfig.VERSION_CODE.toLong()
+    /**
+     * The version actually installed, read from the package manager: the DSH `BuildConfig` in this merged
+     * app is a stand-in with a fixed versionCode, which would make every update check wrong.
+     */
+    val installedVersionCode: Long get() = runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode
+        else @Suppress("DEPRECATION") info.versionCode.toLong()
+    }.getOrDefault(BuildConfig.VERSION_CODE.toLong())
 
     /** Process start (DshApp): restores a known update, cleans up after an install, and runs the daily check. */
     fun start() {

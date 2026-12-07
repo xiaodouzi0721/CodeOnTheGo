@@ -8,7 +8,7 @@
         android:name="${applicationId}.permission.BIND_LOG_SERVICE"
         android:description="@string/permdesc_bind_logger_service"
         android:label="@string/permlab_bind_logger_service"
-        android:protectionLevel="normal"
+        android:protectionLevel="signature"
         tools:ignore="ManifestOrder" />
 
     <permission android:name="${applicationId}.debug.RECEIVE_WADB_PAIR_RESULT"
@@ -83,9 +83,11 @@
         android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
         tools:replace="android:authorities" />
 
+        <!-- The crash page is started by this app's own crash handler with an implicit intent; with no
+             export, no other app can launch it to close our task (it finishes the activity affinity). -->
         <activity
             android:name=".activities.CrashHandlerActivity"
-            android:exported="true"
+            android:exported="false"
             android:windowSoftInputMode="stateAlwaysHidden">
             <intent-filter>
                 <action android:name="com.itsaky.androidide.REPORT_CRASH" />
@@ -365,10 +367,13 @@
                 tools:node="remove" />
         </provider>
 
+        <!-- Install status for an APK the IDE is installing: sent as an explicit PendingIntent
+             (setClass + setPackage), so it needs no export — an exported one let any app forge a
+             "installed" status and open another package. -->
         <receiver
             android:name=".services.InstallationResultReceiver"
             android:enabled="true"
-            android:exported="true"
+            android:exported="false"
             tools:ignore="ExportedReceiver">
             <intent-filter>
                 <action android:name="com.itsaky.androidide.installer.INSTALL_PACKAGE" />

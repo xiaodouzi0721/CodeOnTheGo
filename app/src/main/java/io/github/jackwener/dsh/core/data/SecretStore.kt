@@ -45,7 +45,14 @@ class SecretStore @Inject constructor(@ApplicationContext context: Context) {
         val c = Cipher.getInstance(TRANSFORM)
         c.init(Cipher.ENCRYPT_MODE, key())
         val enc = c.doFinal(value.toByteArray())
-        file.writeText(Base64.encodeToString(c.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(enc, Base64.NO_WRAP))
+        val text = Base64.encodeToString(c.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(enc, Base64.NO_WRAP)
+        // Atomic: a kill mid-write would otherwise leave a half key file, which read() reports as "no key".
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(text)
+        if (!tmp.renameTo(file)) {
+            tmp.delete()
+            throw java.io.IOException("could not write ${file.path}")
+        }
     }
 
     private fun key(): SecretKey {

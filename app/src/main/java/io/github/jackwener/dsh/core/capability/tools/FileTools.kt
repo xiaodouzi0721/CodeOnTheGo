@@ -55,8 +55,9 @@ class FileTools @Inject constructor(@ApplicationContext private val context: Con
 
     private fun resolve(path: String): File {
         val f = (if (path.startsWith("/")) File(path) else File(root, path)).canonicalFile
+        // A bare prefix would also accept a sibling such as /storageX/…, so require the separator.
         val allowed = listOf(root.canonicalPath, "/storage", "/sdcard")
-        if (allowed.none { f.path.startsWith(it) })
+        if (allowed.none { f.path == it || f.path.startsWith(it + File.separator) })
             throw InvalidArgsException("Path outside shared storage is not accessible: ${f.path}")
         return f
     }

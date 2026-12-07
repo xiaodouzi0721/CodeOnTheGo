@@ -184,7 +184,7 @@ class SessionStore @Inject constructor(
         val entity = dao.get(sessionId)
         if (entity != null && entity.parentId == null) ownedRoots += sessionId
         // Parsing a long log (tool results included) is real work: never on the caller's (often Main) thread.
-        val events = dao.events(sessionId).let { rows -> withContext(Dispatchers.Default) { rows.map { it.toLogged() } } }
+        val events = dao.events(sessionId).let { rows -> withContext(Dispatchers.Default) { rows.mapNotNull { it.toLogged() } } }
         val preset = entity?.preset?.let { PermissionPreset.of(it) } ?: settings.current().defaultPreset
         android.util.Log.i(TAG, "session $sessionId loaded: preset ${preset.id} (${if (entity?.preset != null) "session row" else "settings default"})")
         MutableStateFlow(SessionLive(sessionId, entity?.title ?: "", events, running = false, preset = preset, modeId = entity?.modeId,
@@ -207,7 +207,15 @@ class SessionStore @Inject constructor(
         if (states.values.any { it.value.running && !it.value.hasPendingRequest && !it.value.waitingForUnlock && !it.value.waitingForNetwork }) wakeLock.hold() else wakeLock.release()
     }
 
-    private fun EventEntity.toLogged() = LoggedEvent(seq, type, time, RpcJson.parseToJsonElement(json) as JsonObject)
+    /**
+     * [json] is the engine's own encoding; a truncated or half-written row (a kill mid-write) must not
+     * take the whole conversation — and the next cold start, which reopens it — down: the row is skipped
+     * and logged instead of thrown.
+     */
+    private fun EventEntity.toLogged(): LoggedEvent? =
+        runCatching { RpcJson.parseToJsonElement(json) as JsonObject }
+            .onFailure { android.util.Log.w(TAG, "skipping unreadable event $seq of $type", it) }
+            .getOrNull()?.let { LoggedEvent(seq, type, time, it) }
 
     fun hasRunning() = states.values.any { it.value.running }
 
@@ -238,11 +246,12 @@ class SessionStore @Inject constructor(
     fun topLevelSessions(): kotlinx.coroutines.flow.Flow<List<io.github.jackwener.dsh.core.data.SessionEntity>> =
         dao.observeTopLevel()
 
-    /** Deletes a conversation and its event log. */
-    suspend fun deleteSession(sessionId: String) {
-        dao.deleteEvents(sessionId)
-        dao.delete(sessionId)
-    }
+    /**
+     * Deletes a conversation from the chat screen. Delegates to [delete] so the in-memory state, the
+     * screenshots, the status row, the log sequence cache and the id tombstone go with it — deleting
+     * only the two rows left the whole log alive in memory and the screenshots on disk.
+     */
+    suspend fun deleteSession(sessionId: String) = delete(sessionId)
 
     fun newSessionId(): String = UUID.randomUUID().toString()
 

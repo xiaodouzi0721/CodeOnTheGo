@@ -10,7 +10,14 @@ import java.io.File
  * attachment reference in the event log.
  */
 object ShotStore {
-    private fun dir(context: Context, sessionId: String) = File(context.filesDir, "shots/${sessionId.replace('/', '_')}")
+    /**
+     * One folder per conversation under files/shots. The id comes from the engine, so everything outside
+     * `[A-Za-z0-9_-]` becomes `_`: a sessionId like `..` must not turn the delete path into filesDir.
+     */
+    private fun dir(context: Context, sessionId: String): File {
+        val safeId = sessionId.map { if (it.isLetterOrDigit() || it == '_' || it == '-') it else '_' }.joinToString("")
+        return File(context.filesDir, "shots/" + safeId.ifBlank { "_" })
+    }
 
     fun save(context: Context, sessionId: String, callId: String, images: List<Content.Image>) {
         if (sessionId.isEmpty() || callId.isEmpty() || images.isEmpty()) return

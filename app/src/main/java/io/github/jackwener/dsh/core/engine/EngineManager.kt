@@ -353,6 +353,10 @@ class EngineManager @Inject constructor(
             val tBound = System.currentTimeMillis()
             val fingerprint = profileFingerprint(st, hasKey)
             withContext(Dispatchers.IO) { writeProfilePatch(profilePatch(st, hasKey)) }
+            // Every session gets one paragraph about the app it runs in (dsh reads $DSH_HOME/AGENTS.md as the
+            // user's global instructions): the IDE is called DSH Studio, projects live in
+            // /sdcard/CodeOnTheGoProjects, and the ide_* tools are how the assistant touches them.
+            withContext(Dispatchers.IO) { writeGlobalInstructions() }
             val handles = withContext(Dispatchers.IO) { service.start(environment(secrets.read(), providerKeys(st), st.engineExtraNodeOptions)) }
             val sdkIn = ParcelFileDescriptor.AutoCloseOutputStream(handles.pfd("sdk_in"))
             val sdkOut = ParcelFileDescriptor.AutoCloseInputStream(handles.pfd("sdk_out"))
@@ -593,6 +597,21 @@ class EngineManager @Inject constructor(
         check(tmp.renameTo(f)) { "could not write ${f.path}" }
     }
 
+    /**
+     * What every conversation is told about the app it runs in: dsh reads `$DSH_HOME/AGENTS.md` as the user's
+     * global instructions (dsh-agent-instructions), so this is the one place the assistant learns that the IDE
+     * is called DSH Studio, where its projects live, and which tools touch them. A file the user wrote is left
+     * alone: only our own block (recognised by [IDE_CONTEXT_MARKER]) is refreshed.
+     */
+    private fun writeGlobalInstructions() {
+        val dir = File(context.filesDir, "dsh-home").apply { mkdirs() }
+        val f = File(dir, "AGENTS.md")
+        val existing = if (f.isFile) runCatching { f.readText() }.getOrNull() else null
+        if (existing != null && !existing.startsWith(IDE_CONTEXT_MARKER)) return
+        if (existing == IDE_CONTEXT) return
+        runCatching { f.writeText(IDE_CONTEXT) }.onFailure { Log.w(TAG, "could not write ${f.path}", it) }
+    }
+
     private fun environment(apiKey: String?, providerKeys: Map<String, String>, extraNodeOptions: String) = Bundle().apply {
         startedNodeOptions = extraNodeOptions
         startedTz = TimeZone.getDefault().id
@@ -637,5 +656,34 @@ class EngineManager @Inject constructor(
         const val IDLE_MS = 5 * 60_000L
         /** Native crashes within RestartPolicy.WINDOW_MS that turn 兼容模式 on (#66: they come in bursts of 2–3 at a start). */
         const val JIT_CRASHES = 2
+        /** First line of the block we own in $DSH_HOME/AGENTS.md. */
+        private const val IDE_CONTEXT_MARKER = "<!-- dsh-android:ide-context -->"
+
+        /** Global instructions written to $DSH_HOME/AGENTS.md; dsh reads that file for every session. */
+        private val IDE_CONTEXT: String = """
+            <!-- dsh-android:ide-context -->
+            # 你运行在哪里：DSH Studio
+            
+            - 你在这个 App 里：**DSH Studio**（桌面名；应用内全称 DeepSeek Harness Studio），包名 `com.itsaky.androidide.dshstudio`。
+            - 它把 **AndroidIDE / Code on the Go** 和 **DeepSeek Harness** 合成一个 App：既是完整的 Android 开发环境（编辑器、终端、Gradle 构建、Git），也是可用的 AI 助手。
+            - 称呼：这个 App 叫 **DSH Studio**。不要再把它叫 "Code on the Go" 或 "CodeOnTheGo"。
+              （`/sdcard/CodeOnTheGoProjects` 只是工程目录的历史路径，用来定位文件，不是产品名。）
+            
+            ## 用户的工程在哪
+            - 所有 IDE 工程在 `/sdcard/CodeOnTheGoProjects/<工程名>/`。
+            - 用户说“我有哪些项目 / 打开某个工程 / 看某个文件”时，就是这里。
+            
+            ## 和 IDE 配合的工具
+            - `ide_projects`：列出工程（名字、大小、最后修改、是不是 Gradle 工程）。
+            - `ide_list_files` / `ide_read_file` / `ide_write_file`：在工程目录里看 / 读 / 写文件，路径相对 `/sdcard/CodeOnTheGoProjects`，不能越出这个目录。
+            - 工程目录之外的文件用 `bash`、`read`、`write`（工作目录是 App 私有 home，`/sdcard` 可直接访问）。
+            
+            ## 怎么配合得更好
+            - 问“有哪些项目”就直接 `ide_projects`，不要扫全盘。
+            - 改工程代码前先 `ide_read_file` 读原文，再用 `edit` 或 `ide_write_file` 落盘——写的是真实工程文件，用户在编辑器里重新打开就能看到。
+            - 引擎的 `bash` 环境很干净（`/system/bin/sh` + toybox，PATH 一般只有 `files/bin`、`/system/bin`），**没有 IDE 终端的 JDK/Gradle 环境变量**；要构建时先 `command -v java` / `command -v gradle` 探一下，没有就告诉用户去 IDE 的终端里跑，别硬编。
+            - 读大批文件、跑构建这类耗时的活，先说一句在做什么，再动手。
+            - 用中文回答，简短；代码和路径保持原样。
+        """.trimIndent() + "\n"
     }
 }

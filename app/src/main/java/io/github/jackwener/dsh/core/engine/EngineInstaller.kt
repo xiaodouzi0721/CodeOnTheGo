@@ -55,10 +55,20 @@ object EngineInstaller {
             "\t\tconst code = error && error.code ? error.code : '';\n" +
             "\t\tif (code !== 'EACCES' && code !== 'EPERM' && code !== 'ENOTSUP' && code !== 'ENOSYS') throw error;\n" +
             "\t\tconst target = await open(to, 'wx', 384);\n" +
-            "\t\ttry { await target.writeFile(await readFile(from)); await target.sync(); } finally { await target.close(); }\n" +
+            "\t\ttry { await target.writeFile(await readFile(from)); await target.sync(); }\n" +
+            "\t\tcatch (writeError) { await target.close(); await rm(to, { force: true }); throw writeError; }\n" +
+            "\t\tawait target.close();\n" +
             "\t}));"
-        runCatching { f.writeText(text.replace(from, js)) }
-            .onFailure { android.util.Log.w("EngineInstaller", "hardlink fallback patch skipped", it) }
+        // Atomic replace: a half-written index.js would stop the engine from importing anything, and the
+        // .installed marker would keep it from being unpacked again.
+        val tmp = File(f.parentFile, f.name + ".new")
+        runCatching {
+            tmp.writeText(text.replace(from, js))
+            if (!tmp.renameTo(f)) throw java.io.IOException("could not replace ${f.path}")
+        }.onFailure {
+            runCatching { tmp.delete() }
+            android.util.Log.w("EngineInstaller", "hardlink fallback patch skipped", it)
+        }
     }
 
     /** files/bin holds symlinks to executables shipped as lib*.so (the only exec-allowed location). */
