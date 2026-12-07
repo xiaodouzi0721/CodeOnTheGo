@@ -7,6 +7,7 @@
 	<string name="text_to_search">Text to find</string>
 	<string name="app_name" translatable="false">DeepSeek Harness</string>
 	<string name="about_footer_alternate" translatable="false">DeepSeek Harness v\u2022 %s</string>
+	<string name="press_back_again_to_exit">再按一次退出</string>
 	<string name="about_footer">DeepSeek Harness %1$s for %2$s</string>
 	<string name="about_subtitle">No computer? No Internet? No problem. Code apps anywhere.</string>
 	<string name="msg_get_package_failed">Failed to extract package name.</string>

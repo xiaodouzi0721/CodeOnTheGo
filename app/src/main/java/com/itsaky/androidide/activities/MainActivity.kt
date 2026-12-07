@@ -25,6 +25,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.IntentCompat
@@ -162,28 +163,47 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 	// across a process death lands back in the identical hole.
 	private val unresolvedDeepLinkRequests = ConsumedRequests<DeepLinkRequest>()
 
+	/**
+	 * Back on the menu: the first press only warns, the second within [BACK_EXIT_WINDOW_MS] leaves the
+	 * app. Below the menu the same press walks the screens back (template details → list → main), as
+	 * before; while a project is being created it is ignored.
+	 */
 	private val onBackPressedCallback =
 		object : OnBackPressedCallback(true) {
 			override fun handleOnBackPressed() {
-				viewModel.apply {
-					// Ignore back press if project creating is in progress
-					if (creatingProject.value == true) {
-						return@apply
-					}
-
-					val newScreen =
-						when (currentScreen.value) {
-							SCREEN_TEMPLATE_DETAILS -> SCREEN_TEMPLATE_LIST
-							SCREEN_TEMPLATE_LIST -> SCREEN_MAIN
-							else -> SCREEN_MAIN
-						}
-
-					if (currentScreen.value != newScreen) {
-						setScreen(newScreen)
-					}
+				// Ignore back press if project creating is in progress
+				if (viewModel.creatingProject.value == true) {
+					return
 				}
+
+				val current = viewModel.currentScreen.value
+				val newScreen =
+					when (current) {
+						SCREEN_TEMPLATE_DETAILS -> SCREEN_TEMPLATE_LIST
+						SCREEN_TEMPLATE_LIST -> SCREEN_MAIN
+						else -> SCREEN_MAIN
+					}
+
+				if (current != newScreen) {
+					backExitPending = false
+					viewModel.setScreen(newScreen)
+					return
+				}
+
+				if (backExitPending) {
+					backExitPending = false
+					finishAffinity()
+					return
+				}
+				backExitPending = true
+				Toast.makeText(this@MainActivity, getString(R.string.press_back_again_to_exit), Toast.LENGTH_SHORT).show()
+				binding.root.postDelayed(backExitReset, BACK_EXIT_WINDOW_MS)
 			}
 		}
+
+	/** Set by the first back press on the menu; cleared by [backExitReset] or a second press. */
+	private var backExitPending = false
+	private val backExitReset = Runnable { backExitPending = false }
 
 	private val binding: ActivityMainBinding
 		get() = checkNotNull(_binding)
@@ -245,7 +265,8 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 			}
 
 			onScreenChanged(screen)
-			onBackPressedCallback.isEnabled = screen != SCREEN_MAIN
+			// Always on: on the menu it is the "press twice to exit" guard, below it walks screens back.
+			onBackPressedCallback.isEnabled = true
 		}
 
 		// Data in a ViewModel is kept between activity rebuilds on
@@ -430,7 +451,7 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 			val transition = MaterialSharedAxis(axis, isForward)
 			transition.doOnEnd {
 				viewModel.isTransitionInProgress = false
-				onBackPressedCallback.isEnabled = viewModel.currentScreen.value != SCREEN_MAIN
+				onBackPressedCallback.isEnabled = true
 			}
 
 			viewModel.isTransitionInProgress = true
@@ -807,6 +828,8 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 
 	override fun onDestroy() {
 		webServer?.stop()
+		// Do not keep a pending "press again" armed after this instance is gone.
+		_binding?.root?.removeCallbacks(backExitReset)
 		ITemplateProvider.getInstance().release()
 		// Deliberately does NOT record the request consumed, unlike the supersession dismiss above.
 		// This dismiss is only about not leaking the window; if this is a config-change recreate the
@@ -825,6 +848,8 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 
 	companion object {
 		private const val KEY_CONSUMED_DEEP_LINK_REQUESTS = "consumedDeepLinkRequests"
+		/** How long the first back press on the menu stays armed. */
+		private const val BACK_EXIT_WINDOW_MS = 2_000L
 		private const val KEY_UNRESOLVED_DEEP_LINK_REQUESTS = "unresolvedDeepLinkRequests"
 	}
 }

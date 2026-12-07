@@ -101,6 +101,13 @@
 		<item name="windowSplashScreenAnimatedIcon">@drawable/splash_atom</item>
 		<item name="windowSplashScreenAnimationDuration">200</item>
 		<item name="postSplashScreenTheme">@style/Theme.AndroidIDE</item>
+		<!-- A splash with no title bar and one white colour from the status bar down: the theme
+		     default left a differently coloured strip above the content. -->
+		<item name="android:windowNoTitle">true</item>
+		<item name="android:windowActionBar">false</item>
+		<item name="android:windowBackground">@android:color/white</item>
+		<item name="android:statusBarColor">@android:color/white</item>
+		<item name="android:windowLightStatusBar">true</item>
 		XZ
 	</style>
 
