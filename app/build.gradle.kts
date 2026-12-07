@@ -99,14 +99,21 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 			// real release key can be dropped in without editing this file — CI may write it from secrets.
 			// The fallback is the fixed debug key committed here: without it every CI run generated a new
 			// ~/.android/debug.keystore, so each build needed an uninstall (wiping the toolchain).
-			val props = java.util.Properties().apply {
-				val f = rootProject.file("keystore.properties")
-				if (f.isFile) f.inputStream().use { load(it) }
+			// `java.util` is not reachable from a .kts script (the `java` extension shadows it), so the
+			// file is parsed with plain Kotlin.
+			val propsFile = rootProject.file("keystore.properties")
+			val props: Map<String, String> = if (propsFile.isFile) {
+				propsFile.readLines()
+					.map { it.trim() }
+					.filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('=') }
+					.associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+			} else {
+				emptyMap()
 			}
-			storeFile = file(props.getProperty("storeFile") ?: "dsh-debug.keystore")
-			storePassword = props.getProperty("storePassword") ?: "dshstudio"
-			keyAlias = props.getProperty("keyAlias") ?: "dshdebugkey"
-			keyPassword = props.getProperty("keyPassword") ?: "dshstudio"
+			storeFile = file(props["storeFile"] ?: "dsh-debug.keystore")
+			storePassword = props["storePassword"] ?: "dshstudio"
+			keyAlias = props["keyAlias"] ?: "dshdebugkey"
+			keyPassword = props["keyPassword"] ?: "dshstudio"
 			enableV2Signing = true
 			enableV3Signing = true
 		}
