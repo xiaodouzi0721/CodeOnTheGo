@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash mark for the system splash window. The system scales this drawable up to its icon box, so
-     the mark's on-screen size is the atom relative to the (invisible, white) disc: a 120 dp disc keeps
-     a 26 dp atom small inside the box the system draws. -->
+<!-- Splash mark for the system splash window. The system scales this drawable up to its icon box and
+     clips it, so what is visible is the atom relative to the (invisible, white) disc. A large disc with
+     a small atom keeps the mark modest instead of filling the box. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:width="120dp"
-        android:height="120dp"
+        android:width="240dp"
+        android:height="240dp"
         android:gravity="center">
         <shape android:shape="oval">
             <solid android:color="#FFFFFFFF" />
