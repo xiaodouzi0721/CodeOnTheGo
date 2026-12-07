@@ -99,6 +99,7 @@ open class DshChatActivity : AppCompatActivity() {
 		findViewById<ImageButton>(R.id.chat_file).setOnClickListener { pickFile() }
 		findViewById<TextView>(R.id.chat_preset).setOnClickListener { showPresetMenu() }
 		findViewById<TextView>(R.id.chat_mode).setOnClickListener { showModeMenu() }
+		findViewById<View>(R.id.chat_context).setOnClickListener { showContextPanel() }
 
 		// reopen the last conversation; a new one only when nothing is stored
 		val stored = savedInstanceState?.getString(KEY_SESSION)
@@ -131,6 +132,7 @@ open class DshChatActivity : AppCompatActivity() {
 				addPendingCards(live)
 				refreshModelRow()
 				refreshPresetChip()
+				refreshQueue(live.queue)
 			}
 		}
 	}
@@ -192,9 +194,8 @@ open class DshChatActivity : AppCompatActivity() {
 					addLine("图片读取失败：" + (e.message ?: e.javaClass.simpleName), assistant = true, dim = true)
 				}
 			}
-			if (pendingImages.isNotEmpty()) {
-				addLine(getString(R.string.dsh_chat_image_sent, pendingImages.size), assistant = true, dim = true)
-			}
+			// the thumbnails above the input are the confirmation; no extra line in the conversation
+			refreshAttachStrip()
 		}
 	}
 
@@ -381,6 +382,200 @@ open class DshChatActivity : AppCompatActivity() {
 		io.github.jackwener.dsh.core.model.PermissionPreset.Full -> getString(R.string.dsh_preset_full)
 	}
 
+	// ---- context meter, queue, attachments -------------------------------------------------
+
+	/** Tokens of the latest request, for the ring's detail panel. */
+	private var contextTokens = 0L
+
+	/**
+	 * dsh ContextMeter: ring + percentage next to the model chip, hidden until the conversation has
+	 * a request to measure. The window is the upstream one (DeepSeek: 1M) unless the model says
+	 * otherwise, and the ring fills with the latest prompt's share of it.
+	 */
+	private fun refreshContextRing(tokens: Long) {
+		contextTokens = tokens
+		val box = findViewById<View>(R.id.chat_context) ?: return
+		if (tokens <= 0L) {
+			box.visibility = View.GONE
+			return
+		}
+		val modelId = liveModel?.model ?: engine.currentRoute?.model ?: "deepseek-flash"
+		val window = io.github.jackwener.dsh.core.provider.ModelChoice(null, modelId).contextWindow
+		val fraction = (tokens.toDouble() / window.toDouble()).coerceIn(0.0, 1.0).toFloat()
+		findViewById<ContextRingView>(R.id.chat_context_ring)?.fractionOfWindow = fraction
+		findViewById<TextView>(R.id.chat_context_pct)?.text = "${(fraction * 100f).toInt().coerceAtLeast(1)}%"
+		box.visibility = View.VISIBLE
+	}
+
+	private fun tokenText(value: Long): String = when {
+		value >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", value / 1_000_000.0)
+		value >= 1_000 -> String.format(java.util.Locale.US, "%.1fk", value / 1_000.0)
+		else -> value.toString()
+	}
+
+	/** Tap on the ring: what the percentage is made of, like the upstream occupancy panel. */
+	private fun showContextPanel() {
+		val d = resources.displayMetrics.density
+		val modelId = liveModel?.model ?: engine.currentRoute?.model ?: "deepseek-flash"
+		val window = io.github.jackwener.dsh.core.provider.ModelChoice(null, modelId).contextWindow
+		val card = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			background = GradientDrawable().apply {
+				cornerRadius = 16f * d
+				setColor(0xFFF8F9FA.toInt())
+				setStroke(1, 0xFFE3E5E8.toInt())
+			}
+			elevation = 8f * d
+			setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (6 * d).toInt())
+		}
+		fun line(text: String, size: Float, color: Int, top: Int = 4) = card.addView(TextView(this).apply {
+			this.text = text
+			textSize = size
+			setTextColor(color)
+			setPadding((10 * d).toInt(), (top * d).toInt(), (10 * d).toInt(), (2 * d).toInt())
+		})
+		val pct = ((contextTokens.toDouble() / window.toDouble()).coerceIn(0.0, 1.0) * 100).toInt()
+		line("上下文已用 $pct%", 12.5f, 0xFF111418.toInt(), top = 8)
+		line("~${tokenText(contextTokens)} / ${tokenText(window)} tokens", 12f, 0xFF6B7280.toInt())
+		line("每次请求后更新；压缩后自动回落", 11.5f, 0xFF9AA1AA.toInt(), top = 8)
+
+		val width = (200 * d).toInt()
+		card.measure(
+			android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
+			android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+		)
+		val popup = android.widget.PopupWindow(card, width, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+			isOutsideTouchable = true
+			elevation = 8f * d
+			setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+		}
+		val anchor = findViewById<View>(R.id.chat_context) ?: return
+		val location = IntArray(2)
+		anchor.getLocationOnScreen(location)
+		val metrics = resources.displayMetrics
+		val menuHeight = card.measuredHeight
+		val spaceBelow = metrics.heightPixels - (location[1] + anchor.height)
+		val yoff = if (spaceBelow < menuHeight + (24 * metrics.density).toInt()) {
+			-(anchor.height + menuHeight + (8 * metrics.density).toInt())
+		} else {
+			(6 * metrics.density).toInt()
+		}
+		popup.showAsDropDown(anchor, (anchor.width - width).coerceAtMost(0), yoff)
+	}
+
+	/** Messages waiting behind the running turn: 立即发送 (steer) / 删除, as upstream's queue rows. */
+	private fun refreshQueue(queue: List<io.github.jackwener.dsh.core.session.QueuedMessage>) {
+		val box = findViewById<android.widget.LinearLayout>(R.id.chat_queue) ?: return
+		box.removeAllViews()
+		if (queue.isEmpty()) {
+			box.visibility = View.GONE
+			return
+		}
+		box.visibility = View.VISIBLE
+		val d = resources.displayMetrics.density
+		val id = sessionId
+		queue.forEach { q ->
+			val row = LinearLayout(this).apply {
+				orientation = LinearLayout.HORIZONTAL
+				gravity = Gravity.CENTER_VERTICAL
+			}
+			row.addView(TextView(this).apply {
+				text = "排队中 · " + q.text.replace('\n', ' ')
+				textSize = 12.5f
+				maxLines = 1
+				ellipsize = android.text.TextUtils.TruncateAt.END
+				setTextColor(0xFF5B6472.toInt())
+			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+			row.addView(TextView(this).apply {
+				text = "立即发送"
+				textSize = 12f
+				setTextColor(0xFF4D6BFE.toInt())
+				setPadding((10 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
+				setOnClickListener {
+					val sid = id ?: return@setOnClickListener
+					lifecycleScope.launch { runCatching { sessions.sendQueuedNow(sid, q.id) } }
+				}
+			})
+			row.addView(TextView(this).apply {
+				text = "✕"
+				textSize = 12f
+				setTextColor(0xFF9AA1AA.toInt())
+				setPadding((6 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+				setOnClickListener { id?.let { sid -> sessions.removeQueued(sid, q.id) } }
+			})
+			box.addView(row, LinearLayout.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+			))
+		}
+	}
+
+	/** Picked images, shown before they are sent: a thumbnail each, tap the badge to drop one. */
+	private fun refreshAttachStrip() {
+		val strip = findViewById<View>(R.id.chat_attach_strip) ?: return
+		val list = findViewById<LinearLayout>(R.id.chat_attach_list) ?: return
+		val picked = pendingImages.toList()
+		list.removeAllViews()
+		if (picked.isEmpty()) {
+			strip.visibility = View.GONE
+			return
+		}
+		strip.visibility = View.VISIBLE
+		val d = resources.displayMetrics.density
+		val size = (56 * d).toInt()
+		val badge = (18 * d).toInt()
+		picked.forEachIndexed { index, image ->
+			val cell = android.widget.FrameLayout(this)
+			val thumb = android.widget.ImageView(this).apply {
+				scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+				clipToOutline = true
+				outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+				background = GradientDrawable().apply {
+					cornerRadius = 12f * d
+					setColor(0xFFF1F3F5.toInt())
+				}
+			}
+			cell.addView(thumb, android.widget.FrameLayout.LayoutParams(size, size))
+			cell.addView(TextView(this).apply {
+				text = "✕"
+				textSize = 10f
+				gravity = Gravity.CENTER
+				setTextColor(0xFFFFFFFF.toInt())
+				background = GradientDrawable().apply {
+					shape = GradientDrawable.OVAL
+					setColor(0xCC000000.toInt())
+				}
+				setOnClickListener {
+					if (index < pendingImages.size) pendingImages.removeAt(index)
+					refreshAttachStrip()
+				}
+			}, android.widget.FrameLayout.LayoutParams(badge, badge).apply {
+				gravity = Gravity.TOP or Gravity.END
+				topMargin = (2 * d).toInt()
+				marginEnd = (2 * d).toInt()
+			})
+			list.addView(cell, LinearLayout.LayoutParams(size, size).apply {
+				marginEnd = (8 * d).toInt()
+			})
+			// decode off the main thread: the bytes are the untouched originals, so they can be big
+			lifecycleScope.launch {
+				val bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+					decodeThumbnail(image.second, (size * 2))
+				}
+				if (bitmap != null) thumb.setImageBitmap(bitmap)
+			}
+		}
+	}
+
+	private fun decodeThumbnail(base64: String, targetPx: Int): android.graphics.Bitmap? = runCatching {
+		val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+		val probe = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+		android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, probe)
+		var sample = 1
+		while (probe.outWidth >= targetPx * sample * 2 && probe.outHeight >= targetPx * sample * 2) sample *= 2
+		val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+		android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+	}.getOrNull()
+
 	/** Upstream PresetUi: each preset has its own glyph, full access wears the warn tone. */
 	private fun presetIcon(preset: io.github.jackwener.dsh.core.model.PermissionPreset): Int = when (preset) {
 		io.github.jackwener.dsh.core.model.PermissionPreset.ReadOnly -> R.drawable.dsw_perm_read_only
@@ -555,10 +750,12 @@ open class DshChatActivity : AppCompatActivity() {
 			return
 		}
 		val text = input.text?.toString()?.trim().orEmpty()
-		if (text.isEmpty()) return
+		// images alone are a message too (upstream sends them without text)
+		if (text.isEmpty() && pendingImages.isEmpty()) return
 		input.setText("")
 		val images = pendingImages.toList()
 		pendingImages.clear()
+		refreshAttachStrip()
 		lifecycleScope.launch {
 			runCatching { sessions.send(id, text, images) }
 				.onFailure { addLine("发送失败：" + (it.message ?: ""), assistant = true, dim = true) }
@@ -568,6 +765,8 @@ open class DshChatActivity : AppCompatActivity() {
 	// ---- render -------------------------------------------------------------------------
 
 	private fun render(conversation: Conversation, running: Boolean) {
+		// the context meter follows the conversation even when the message list itself is unchanged
+		refreshContextRing(conversation.contextTokens)
 		val stamp = buildString {
 			append(conversation.turns.size)
 			conversation.turns.forEach { append('|').append(it.key).append(it.blocks.size) }

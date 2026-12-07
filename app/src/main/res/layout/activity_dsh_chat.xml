@@ -137,6 +137,17 @@
             android:orientation="vertical"
             android:background="@drawable/bg_composer">
 
+            <!-- messages queued while a turn runs: send now / drop, filled from code -->
+            <LinearLayout
+                android:id="@+id/chat_queue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="6dp"
+                android:paddingTop="8dp"
+                android:visibility="gone" />
+
             <!-- permission + mode chips, above the input like the upstream composer -->
             <HorizontalScrollView
                 android:id="@+id/chat_chip_row"
@@ -185,6 +196,25 @@
                         android:textColor="#5B6472"
                         android:textSize="12sp" />
                 </LinearLayout>
+            </HorizontalScrollView>
+
+            <!-- picked images waiting for the next message: thumbnail + remove badge -->
+            <HorizontalScrollView
+                android:id="@+id/chat_attach_strip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:clipToPadding="false"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/chat_attach_list"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
             </HorizontalScrollView>
 
             <EditText
@@ -249,6 +279,33 @@
                     android:orientation="horizontal"
                     android:gravity="end|center_vertical"
                     android:paddingStart="4dp">
+
+                    <!-- dsh context meter: ring + percentage, tap for the numbers -->
+                    <LinearLayout
+                        android:id="@+id/chat_context"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="2dp"
+                        android:visibility="gone">
+
+                        <io.github.jackwener.dsh.ui.ContextRingView
+                            android:id="@+id/chat_context_ring"
+                            android:layout_width="14dp"
+                            android:layout_height="14dp" />
+
+                        <TextView
+                            android:id="@+id/chat_context_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:textColor="#9AA1AA"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/chat_model_label"
