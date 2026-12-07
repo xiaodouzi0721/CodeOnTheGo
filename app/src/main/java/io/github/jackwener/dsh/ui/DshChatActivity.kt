@@ -783,16 +783,156 @@ open class DshChatActivity : AppCompatActivity() {
 	private fun refreshSendButton() {
 		val stop = lastRunning && (input.text?.toString()?.trim().isNullOrEmpty())
 		(findViewById<ImageButton>(R.id.chat_send))?.apply {
-			setImageResource(if (stop) R.drawable.dsw_stop_fill else R.drawable.dsw_send_outline)
+			setImageResource(if (stop) R.drawable.ic_line_stop else R.drawable.ic_line_arrow_up)
 			contentDescription = getString(if (stop) R.string.dsh_chat_stop else R.string.dsh_chat_send)
+		}
+	}
+
+	// ---- todo dock ----------------------------------------------------------------------
+
+	/** Which todo rows are open (the upstream dock starts collapsed, header tap expands it). */
+	private var todoOpen = false
+	private var lastTodos: List<io.github.jackwener.dsh.core.session.TodoItem>? = null
+	private var lastTodosWritten = false
+
+	/**
+	 * Upstream TodoPanel: the running turn's checklist sits above the composer while the turn runs.
+	 * [refreshTodoDock] remembers the list, [rebuildTodoDock] draws it, so the header tap does not
+	 * need the conversation again.
+	 */
+	private fun refreshTodoDock(conversation: Conversation, running: Boolean) {
+		lastTodos = conversation.todos
+		lastTodosWritten = conversation.turns.lastOrNull()
+			?.let { it.status == io.github.jackwener.dsh.core.session.TurnStatus.Running && it.todos != null } == true
+		if (!running) {
+			findViewById<View>(R.id.chat_todo)?.visibility = View.GONE
+			return
+		}
+		rebuildTodoDock()
+	}
+
+	private fun rebuildTodoDock() {
+		val box = findViewById<LinearLayout>(R.id.chat_todo) ?: return
+		box.removeAllViews()
+		val todos = lastTodos
+		val d = resources.displayMetrics.density
+		// upstream todoDockMode(): nothing to show, and a finished list only for this very turn
+		if (todos.isNullOrEmpty()) {
+			box.visibility = View.GONE
+			return
+		}
+		val allDone = todos.all { it.status == "completed" }
+		if (allDone && !lastTodosWritten) {
+			box.visibility = View.GONE
+			return
+		}
+		box.visibility = View.VISIBLE
+		val done = todos.count { it.status == "completed" }
+		val active = todos.count { it.status == "in_progress" }
+		val pending = todos.size - done - active
+
+		val header = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			setPadding(0, (5 * d).toInt(), 0, (5 * d).toInt())
+		}
+		header.addView(android.widget.ImageView(this).apply {
+			setImageResource(R.drawable.dsw_checklist_outline)
+			imageTintList = android.content.res.ColorStateList.valueOf(0xFF6B7280.toInt())
+			contentDescription = getString(R.string.todos)
+		}, LinearLayout.LayoutParams((16 * d).toInt(), (16 * d).toInt()).apply { marginEnd = (6 * d).toInt() })
+		header.addView(TextView(this).apply {
+			text = getString(R.string.todos)
+			textSize = 13f
+			setTextColor(0xFF111418.toInt())
+		})
+		header.addView(TextView(this).apply {
+			text = if (allDone) {
+				getString(R.string.todos_all_done) + " · " + todos.size + "/" + todos.size
+			} else {
+				getString(R.string.todo_progress, done, active, pending)
+			}
+			textSize = 11.5f
+			maxLines = 1
+			ellipsize = android.text.TextUtils.TruncateAt.END
+			setTextColor(0xFF9AA1AA.toInt())
+			setPadding((8 * d).toInt(), 0, (4 * d).toInt(), 0)
+		}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+		if (!allDone) {
+			header.addView(android.widget.ImageView(this).apply {
+				setImageResource(R.drawable.ic_line_chevron_down)
+				imageTintList = android.content.res.ColorStateList.valueOf(0xFF9AA1AA.toInt())
+				rotation = if (todoOpen) 180f else 0f
+			}, LinearLayout.LayoutParams((14 * d).toInt(), (14 * d).toInt()))
+			header.isClickable = true
+			header.setOnClickListener {
+				todoOpen = !todoOpen
+				rebuildTodoDock()
+			}
+		}
+		box.addView(header, LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+		))
+
+		if (allDone || !todoOpen) return
+		val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+		todos.forEach { item ->
+			val row = LinearLayout(this).apply {
+				orientation = LinearLayout.HORIZONTAL
+				gravity = Gravity.CENTER_VERTICAL
+				setPadding(0, (3 * d).toInt(), 0, (3 * d).toInt())
+			}
+			row.addView(View(this).apply {
+				background = GradientDrawable().apply {
+					shape = GradientDrawable.OVAL
+					setColor(
+						when (item.status) {
+							"completed" -> 0xFF12B76A.toInt()
+							"in_progress" -> 0xFF4D6BFE.toInt()
+							else -> 0xFFD0D5DD.toInt()
+						},
+					)
+				}
+			}, LinearLayout.LayoutParams((7 * d).toInt(), (7 * d).toInt()).apply {
+				marginStart = (4 * d).toInt()
+				marginEnd = (11 * d).toInt()
+			})
+			row.addView(TextView(this).apply {
+				text = item.content
+				textSize = 12.5f
+				maxLines = 2
+				ellipsize = android.text.TextUtils.TruncateAt.END
+				setTextColor(
+					when (item.status) {
+						"completed" -> 0xFF9AA1AA.toInt()
+						"in_progress" -> 0xFF111418.toInt()
+						else -> 0xFF5B6472.toInt()
+					},
+				)
+			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+			list.addView(row)
+		}
+		val scroll = android.widget.ScrollView(this).apply { addView(list) }
+		box.addView(scroll, LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+		).apply { bottomMargin = (4 * d).toInt() })
+		// upstream caps the checklist at 180 dp; anything longer scrolls inside the dock
+		scroll.post {
+			val cap = (180 * d).toInt()
+			if (scroll.height > cap) {
+				scroll.layoutParams.height = cap
+				scroll.requestLayout()
+			}
 		}
 	}
 
 	// ---- render -------------------------------------------------------------------------
 
 	private fun render(conversation: Conversation, running: Boolean) {
-		// the context meter follows the conversation even when the message list itself is unchanged
+		// the context meter and the todo dock follow the conversation even when the message list
+		// itself is unchanged (dsh logs todo writes without adding a block)
 		refreshContextRing(conversation.contextTokens)
+		refreshTodoDock(conversation, running)
 		val stamp = buildString {
 			append(conversation.turns.size)
 			conversation.turns.forEach { append('|').append(it.key).append(it.blocks.size) }
