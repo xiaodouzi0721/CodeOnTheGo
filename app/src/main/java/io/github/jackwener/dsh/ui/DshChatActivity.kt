@@ -335,6 +335,8 @@ open class DshChatActivity : AppCompatActivity() {
 			val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
 				addCategory(android.content.Intent.CATEGORY_OPENABLE)
 				type = "*/*"
+				// images go through the "+" button; this picker is for documents
+				putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("text/*", "application/*"))
 			}
 			startActivityForResult(intent, REQ_FILE)
 		}

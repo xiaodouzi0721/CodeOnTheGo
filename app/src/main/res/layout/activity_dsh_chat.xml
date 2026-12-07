@@ -221,7 +221,7 @@
                     android:layout_height="wrap_content"
                     android:background="?android:attr/selectableItemBackground"
                     android:ellipsize="end"
-                    android:maxWidth="150dp"
+                    android:maxWidth="110dp"
                     android:singleLine="true"
                     android:paddingStart="6dp"
                     android:paddingEnd="2dp"
