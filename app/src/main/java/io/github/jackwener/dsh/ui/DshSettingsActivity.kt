@@ -147,7 +147,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_settings_workspace), workspaceLabel(), null)
 		// 远程模式 has no implementation yet: say so instead of pretending the row opens something.
 		row(getString(R.string.dsh_settings_remote), "暂未实现（需要电脑端运行 dsh）", null)
-		row(getString(R.string.dsh_settings_about), getString(R.string.app_name)) {
+		row(getString(R.string.dsh_settings_about), getString(R.string.app_full_name)) {
 			startActivity(android.content.Intent(this, com.itsaky.androidide.activities.AboutActivity::class.java))
 		}
 	}

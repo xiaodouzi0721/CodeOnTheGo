@@ -664,13 +664,15 @@ class EngineManager @Inject constructor(
         /** Global instructions written to $DSH_HOME/AGENTS.md; dsh reads that file for every session. */
         private val IDE_CONTEXT: String = """
             <!-- dsh-android:ide-context -->
-            # 你运行在哪里：DSH Studio
-            
-            - 你在这个 App 里：**DSH Studio**（桌面名；应用内全称 DeepSeek Harness Studio），包名 `com.itsaky.androidide.dshstudio`。
+            # 你运行在哪里
+
+            - 你（AI）叫 **DeepSeek Harness**，就是这个 App 里的 AI 助手本身。
+            - 这个 App 叫 **DeepSeek Harness Studio**；它在**手机桌面上的名字是 DSH Studio**。
+            - 包名 `com.itsaky.androidide.dshstudio`。
             - 它把 **AndroidIDE / Code on the Go** 和 **DeepSeek Harness** 合成一个 App：既是完整的 Android 开发环境（编辑器、终端、Gradle 构建、Git），也是可用的 AI 助手。
-            - 称呼：这个 App 叫 **DSH Studio**。不要再把它叫 "Code on the Go" 或 "CodeOnTheGo"。
-              （`/sdcard/CodeOnTheGoProjects` 只是工程目录的历史路径，用来定位文件，不是产品名。）
-            
+            - 称呼规则（用户明确要求）：说自己时用 **DeepSeek Harness**；说这个 App / IDE / 整体时用 **DeepSeek Harness Studio**；只有指“桌面图标/应用名”时才用 **DSH Studio**。
+              不要再把它叫 "Code on the Go" 或 "CodeOnTheGo"（`/sdcard/CodeOnTheGoProjects` 只是工程目录的历史路径，用来定位文件，不是产品名）。
+
             ## 用户的工程在哪
             - 所有 IDE 工程在 `/sdcard/CodeOnTheGoProjects/<工程名>/`。
             - 用户说“我有哪些项目 / 打开某个工程 / 看某个文件”时，就是这里。

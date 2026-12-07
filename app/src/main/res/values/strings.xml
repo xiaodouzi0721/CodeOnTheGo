@@ -1094,7 +1094,10 @@
 <string name="ds_prices">模型价格</string>
 <string name="ds_prices_unset">未设置</string>
 <string name="ds_prices_desc">用于估算对话花费（对话里的“用量”），按官方价格页填写即可；不影响请求，也不会按余额扣费核对。</string>
-<string name="app_name" translatable="false">DSH Studio</string>
+<string name="app_name" translatable="false">DeepSeek Harness Studio</string>
+<string name="app_label" translatable="false">DSH Studio</string>
+<string name="app_full_name" translatable="false">DeepSeek Harness Studio</string>
+<string name="ai_name" translatable="false">DeepSeek Harness</string>
 <string name="pref_use_simple_local_prompt">Use simplified prompt</string>
 <string name="msg_strings_injection_failed">Failed to update generated string resources.</string>
 <string name="msg_strings_injection_file_not_found">Could not find the project string resources file.</string>
@@ -1141,7 +1144,7 @@
 <string name="dsh_settings_engine">引擎状态</string>
 <string name="dsh_settings_restart">重启引擎</string>
 <string name="dsh_settings_restart_hint">修改 Key 后自动重启，也可手动</string>
-<string name="dsh_settings_about">关于 DeepSeek Harness</string>
+<string name="dsh_settings_about">关于 DeepSeek Harness Studio</string>
 <string name="dsh_automation_title">自动化</string>
 <string name="dsh_automation_add">新建</string>
 <string name="dsh_automation_empty">还没有自动化规则。点「新建」加一条：到点让 AI 做一件事。</string>
