@@ -95,12 +95,18 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 
 	signingConfigs {
 		getByName("debug") {
-			// Fixed debug key committed to the repo: without it every CI run generated a new
+			// Keystore details can come from an optional keystore.properties (repo root, not committed) so a
+			// real release key can be dropped in without editing this file — CI may write it from secrets.
+			// The fallback is the fixed debug key committed here: without it every CI run generated a new
 			// ~/.android/debug.keystore, so each build needed an uninstall (wiping the toolchain).
-			storeFile = file("dsh-debug.keystore")
-			storePassword = "dshstudio"
-			keyAlias = "dshdebugkey"
-			keyPassword = "dshstudio"
+			val props = java.util.Properties().apply {
+				val f = rootProject.file("keystore.properties")
+				if (f.isFile) f.inputStream().use { load(it) }
+			}
+			storeFile = file(props.getProperty("storeFile") ?: "dsh-debug.keystore")
+			storePassword = props.getProperty("storePassword") ?: "dshstudio"
+			keyAlias = props.getProperty("keyAlias") ?: "dshdebugkey"
+			keyPassword = props.getProperty("keyPassword") ?: "dshstudio"
 			enableV2Signing = true
 			enableV3Signing = true
 		}
@@ -1641,10 +1647,14 @@ fun signApk(apkFile: File) {
 			"arg"("value" to keystorePath)
 			"arg"("value" to "--ks-key-alias")
 			"arg"("value" to keyAlias)
+			// Passwords go through the child's environment, not argv: `ps` on the build machine shows
+			// every command-line argument (the store is public anyway, but this closes the needless leak).
 			"arg"("value" to "--ks-pass")
-			"arg"("value" to "pass:$keystorePassword")
+			"arg"("value" to "env:DSH_KS_PASS")
 			"arg"("value" to "--key-pass")
-			"arg"("value" to "pass:$keyPassword")
+			"arg"("value" to "env:DSH_KEY_PASS")
+			"env"("key" to "DSH_KS_PASS", "value" to keystorePassword)
+			"env"("key" to "DSH_KEY_PASS", "value" to keyPassword)
 			"arg"("value" to apkFile.absolutePath)
 		}
 	}

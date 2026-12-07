@@ -63,17 +63,31 @@ class RuleMonitorService : Service() {
     /**
      * Bluetooth ACL broadcasts come from the Bluetooth process (its own uid), which a NOT_EXPORTED
      * receiver refuses; they are also protected by BLUETOOTH_CONNECT on Android 12+, so only the
-     * system can send them to us. Hence a separate, exported receiver.
+     * system can send them to us. Hence a separate, exported receiver — and on the versions where the
+     * broadcast is not protected yet (10/11, minSdk 29), any app could send it, so the device must at
+     * least be a currently bonded one.
      */
     private val btReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (i.action != BluetoothDevice.ACTION_ACL_CONNECTED && i.action != BluetoothDevice.ACTION_ACL_DISCONNECTED) return
             @Suppress("DEPRECATION") val d = i.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+            val connected = i.action == BluetoothDevice.ACTION_ACL_CONNECTED
             val canName = Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
             val name = if (canName) runCatching { d?.name }.getOrNull() else null
-            TriggerEvents.emit(DeviceEvent.Bluetooth(i.action == BluetoothDevice.ACTION_ACL_CONNECTED, name))
+            // Older Androids do not protect the ACL broadcast: accept only a device the user really paired.
+            if (Build.VERSION.SDK_INT < 31 && !isBonded(d)) {
+                android.util.Log.w("RuleMonitorService", "ignoring ACL broadcast for a non-bonded device")
+                return
+            }
+            TriggerEvents.emit(DeviceEvent.Bluetooth(connected, name))
         }
     }
+
+    private fun isBonded(d: BluetoothDevice?): Boolean = d != null && runCatching {
+        getSystemService(android.bluetooth.BluetoothManager::class.java)
+            ?.adapter?.bondedDevices?.any { it.address == d.address } == true
+    }.getOrDefault(false)
+
 
     private fun onWifi(caps: NetworkCapabilities) {
         @Suppress("DEPRECATION")
@@ -121,6 +135,12 @@ class RuleMonitorService : Service() {
                 NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), netCallback)
         }.onFailure { android.util.Log.w("RuleMonitorService", "network callback", it) }
     }
+
+    /**
+     * Android re-creates the service after a kill. The default (START_STICKY_COMPATIBILITY) does NOT,
+     * which silently disabled Wi-Fi/Bluetooth/power/screen automations until the app was opened again.
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
         running = false

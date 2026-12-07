@@ -69,7 +69,7 @@
         android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.AndroidIDE"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         tools:ignore="DiscouragedApi,MediaCapabilities,UnusedAttribute"
         tools:replace="android:supportsRtl,android:theme">
 

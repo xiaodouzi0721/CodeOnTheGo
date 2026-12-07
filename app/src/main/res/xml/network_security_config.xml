@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cleartext is permitted: users may point a model service at an http:// gateway on their own LAN
-     (#5), whose address is not known in advance; the settings page warns when http is used.
-     The engine's loopback sign-in callback (http://127.0.0.1:<port>/oauth/callback) also needs it. -->
+<!--
+  No cleartext by default. The one exception is loopback: the engine's sign-in callback
+  (http://127.0.0.1:<port>/oauth/callback) and the IDE's local documentation server both run there.
+  A model service pointed at an http:// gateway would now fail to connect — that is deliberate
+  (the API key and the whole conversation would otherwise cross the network in plain text); use
+  https, or a loopback tunnel.
+-->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">::1</domain>
+    </domain-config>
 </network-security-config>

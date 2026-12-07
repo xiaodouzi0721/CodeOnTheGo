@@ -103,9 +103,11 @@ class EngineManager @Inject constructor(
     private val _state = MutableStateFlow<EngineState>(EngineState.Stopped)
     val state: StateFlow<EngineState> = _state.asStateFlow()
 
-    private var sdk: JsonRpcPeer? = null
-    private var bridge: JsonRpcPeer? = null
-    private var connection: ServiceConnection? = null
+    // Read from more than one thread (sdkIfReady() runs on any caller, teardown on the engine's own):
+    // volatile so a half-published engine generation is never observed.
+    @Volatile private var sdk: JsonRpcPeer? = null
+    @Volatile private var bridge: JsonRpcPeer? = null
+    @Volatile private var connection: ServiceConnection? = null
     private var idleJob: Job? = null
     var startupMillis: Long = 0; private set
 

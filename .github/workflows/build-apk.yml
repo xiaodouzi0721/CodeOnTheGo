@@ -59,27 +59,30 @@ jobs:
       - name: Generate assets zip (skipped)
         run: echo "skipping assets zip"
 
-      - name: Fetch engine runtime (libnode.so)
+      - name: Fetch engine runtime (libnode.so, engine.zip)
         run: |
+          # Pinned sha256 of the two binaries the release APK loads/shows: a compromised or swapped
+          # release asset (a re-uploaded tag) fails the build instead of silently shipping.
+          LIBNODE_SHA=8d440bc2d34b852d7386db11c1fb2c534aba7d1024737e8fdd671f00aa308bc1
+          ENGINE_SHA=fa69da248e0fd3059ed2c63b225801126576d2f4076b4fa4fe392c93d35aae93
+          BASE=https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-runtime
           DEST=app/src/main/jniLibs/arm64-v8a
           mkdir -p "$DEST"
           if [ ! -s "$DEST/libnode.so" ]; then
-            curl -sL --retry 3 -o "$DEST/libnode.so" \
-              https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-runtime/libnode.so
+            curl -sSfL --retry 3 --proto '=https' -o "$DEST/libnode.so" "$BASE/libnode.so"
           fi
-          ls -la "$DEST/libnode.so"
           # DSH engine JS bundle (EngineInstaller reads assets/engine.zip + engine.sha256)
           ASSETS=app/src/main/assets
           mkdir -p "$ASSETS"
           if [ ! -s "$ASSETS/engine.zip" ]; then
-            curl -sL --retry 3 -o "$ASSETS/engine.zip" \
-              https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-runtime/engine.zip
+            curl -sSfL --retry 3 --proto '=https' -o "$ASSETS/engine.zip" "$BASE/engine.zip"
           fi
           if [ ! -s "$ASSETS/engine.sha256" ]; then
-            curl -sL --retry 3 -o "$ASSETS/engine.sha256" \
-              https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-runtime/engine.sha256
+            curl -sSfL --retry 3 --proto '=https' -o "$ASSETS/engine.sha256" "$BASE/engine.sha256"
           fi
-          ls -la "$ASSETS/engine.zip" "$ASSETS/engine.sha256"
+          echo "$LIBNODE_SHA  $DEST/libnode.so" | sha256sum -c -
+          echo "$ENGINE_SHA  $ASSETS/engine.zip" | sha256sum -c -
+          ls -la "$DEST/libnode.so" "$ASSETS/engine.zip" "$ASSETS/engine.sha256"
 
       - name: Build debug APK
         run: |

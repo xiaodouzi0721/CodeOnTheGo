@@ -1,23 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-  ~  This file is part of AndroidIDE.
-  ~
-  ~  AndroidIDE is free software: you can redistribute it and/or modify
-  ~  it under the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation, either version 3 of the License, or
-  ~  (at your option) any later version.
-  ~
-  ~  AndroidIDE is distributed in the hope that it will be useful,
-  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~  GNU General Public License for more details.
-  ~
-  ~  You should have received a copy of the GNU General Public License
-  ~   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
-  -->
-
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Paths handed to other apps through IDEFileProvider (.providers.fileprovider). Only the places the
+  IDE actually shares from: the user's shared storage, the app's own files and cache. The old
+  <root-path name="root" path="."/> mapped the WHOLE filesystem (including /data/data) into the
+  provider, so any granted URI could point at private app data.
+-->
 <paths>
-  <root-path name="root" path="." />
   <external-path name="external" path="." />
   <external-files-path name="external_files" path="." />
   <files-path name="files" path="." />
+  <cache-path name="cache" path="." />
 </paths>

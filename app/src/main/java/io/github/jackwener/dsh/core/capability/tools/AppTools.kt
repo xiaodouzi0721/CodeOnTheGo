@@ -147,8 +147,11 @@ class AppTools @Inject constructor(
                 val root = Environment.getExternalStorageDirectory()
                 val files = args.strs("paths").map { p -> (if (p.startsWith("/")) File(p) else File(root, p)).canonicalFile }
                 files.firstOrNull { !it.isFile }?.let { throw InvalidArgsException("Not a file: ${it.path}") }
+                // The provider declared in the manifest (IDEFileProvider); the old "${packageName}.files"
+                // authority does not exist, so every share failed with a misleading "cannot share".
+                val authority = "${context.packageName}.providers.fileprovider"
                 val uris = ArrayList(files.map { f ->
-                    try { FileProvider.getUriForFile(context, "${context.packageName}.files", f) }
+                    try { FileProvider.getUriForFile(context, authority, f) }
                     catch (e: IllegalArgumentException) { throw InvalidArgsException("Cannot share ${f.path}: only shared storage and SD cards can be shared") }
                 })
                 // The real MIME type: several targets (WeChat among them) mishandle */*.

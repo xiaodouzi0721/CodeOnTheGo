@@ -13,6 +13,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.jackwener.dsh.core.data.SecretStore
 import io.github.jackwener.dsh.core.data.SettingsRepository
 import io.github.jackwener.dsh.core.engine.EngineManager
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,10 +40,17 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	private fun build() {
 		list.removeAllViews()
-		row(
+		// SecretStore reads and decrypts through AndroidKeyStore: never on the main thread. The row is
+		// created with a placeholder and filled once the value arrives.
+		val keyRow = row(
 			getString(R.string.dsh_settings_key),
-			secrets.read()?.let { mask(it) } ?: getString(R.string.dsh_settings_key_empty),
+			getString(R.string.dsh_settings_key_empty),
 		) { editKey() }
+		lifecycleScope.launch {
+			val key = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { secrets.read() }.getOrNull() }
+			if (!isFinishing) (keyRow.getChildAt(1) as? TextView)?.text =
+				key?.let { mask(it) } ?: getString(R.string.dsh_settings_key_empty)
+		}
 		val st = engine.state.value.toString()
 		row(getString(R.string.dsh_settings_engine), st, null)
 		row(getString(R.string.dsh_settings_restart), getString(R.string.dsh_settings_restart_hint)) {
@@ -64,8 +72,8 @@ class DshSettingsActivity : AppCompatActivity() {
 			} ?: getString(R.string.dsh_chat_model_default)
 			(modelRow.getChildAt(1) as? TextView)?.text = label
 		}
-		row(getString(R.string.dsh_settings_usage), usageLabel()) { }
-		row(getString(R.string.dsh_settings_workspace), workspaceLabel()) { }
+		row(getString(R.string.dsh_settings_usage), usageLabel()) { showUsage() }
+		row(getString(R.string.dsh_settings_workspace), workspaceLabel(), null)
 		row(getString(R.string.dsh_settings_web_search), getString(R.string.dsh_settings_web_search_hint)) { toggleWebSearch() }
 		row(getString(R.string.dsh_account_title), getString(R.string.dsh_account_hint)) {
 			startActivity(android.content.Intent(this, DshAccountActivity::class.java))
@@ -77,7 +85,12 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_settings_trajectory), "") {
 			startActivity(android.content.Intent(this, DshTrajectoryActivity::class.java))
 		}
-		row(getString(R.string.dsh_settings_remote), getString(R.string.dsh_settings_remote_hint)) { }
+		// 远程模式 has no implementation yet: say so instead of pretending the row opens something.
+		row(
+			getString(R.string.dsh_settings_remote),
+			getString(R.string.dsh_settings_remote_hint) + "（暂未实现，需要电脑端运行 dsh）",
+			null,
+		)
 		row(getString(R.string.dsh_settings_about), getString(R.string.app_name)) {
 			startActivity(android.content.Intent(this, com.itsaky.androidide.activities.AboutActivity::class.java))
 		}
@@ -150,6 +163,39 @@ class DshSettingsActivity : AppCompatActivity() {
 			.show()
 	}
 
+	/** Per-day token usage from the local table (the key rows are the engine's own meter). */
+	private fun showUsage() {
+		lifecycleScope.launch {
+			val days = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+				runCatching { usage.observe().first() }.getOrNull().orEmpty()
+			}
+			val total = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+				runCatching { usage.observeTotal().first() }.getOrNull()
+			}
+			val lines = buildList {
+				total?.let {
+					add("合计：输入 ${fmtTokens(it.inputTokens)} · 输出 ${fmtTokens(it.outputTokens)} · 缓存命中 ${fmtTokens(it.cachedTokens)}")
+					add("")
+				}
+				if (days.isEmpty()) add("还没有用量记录") else days.forEach { d ->
+					add("${d.day}：输入 ${fmtTokens(d.inputTokens)} · 输出 ${fmtTokens(d.outputTokens)} · 缓存 ${fmtTokens(d.cachedTokens)}")
+				}
+			}
+			if (isFinishing) return@launch
+			androidx.appcompat.app.AlertDialog.Builder(this@DshSettingsActivity)
+				.setTitle(R.string.dsh_settings_usage)
+				.setMessage(lines.joinToString("\n"))
+				.setPositiveButton(android.R.string.ok, null)
+				.show()
+		}
+	}
+
+	private fun fmtTokens(v: Long): String = when {
+		v >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", v / 1_000_000.0)
+		v >= 1_000 -> String.format(java.util.Locale.US, "%.1fk", v / 1_000.0)
+		else -> v.toString()
+	}
+
 	private fun toggleWebSearch() {
 		lifecycleScope.launch {
 			val st = settings.current()
@@ -162,24 +208,33 @@ class DshSettingsActivity : AppCompatActivity() {
 		if (key.length <= 8) "••••" else key.take(4) + "••••" + key.takeLast(4)
 
 	private fun editKey() {
-		val field = EditText(this).apply {
-			hint = getString(R.string.dsh_chat_key_hint)
-			setText(secrets.read().orEmpty())
-			setSingleLine()
-		}
-		AlertDialog.Builder(this)
-			.setTitle(R.string.dsh_chat_key_title)
-			.setView(field)
-			.setPositiveButton(R.string.dsh_chat_key_save) { _, _ ->
-				val key = field.text?.toString()?.trim().orEmpty()
-				if (key.isEmpty()) secrets.clear() else secrets.write(key)
-				lifecycleScope.launch {
-					runCatching { engine.stop() }
-					runCatching { engine.keepAlive() }
-					build()
-				}
+		// Read the stored key off the main thread, then open the editor with what is there.
+		lifecycleScope.launch {
+			val current = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+				runCatching { secrets.read() }.getOrNull()
 			}
-			.setNegativeButton(R.string.dsh_chat_key_cancel, null)
-			.show()
+			if (isFinishing) return@launch
+			val field = EditText(this@DshSettingsActivity).apply {
+				hint = getString(R.string.dsh_chat_key_hint)
+				setText(current.orEmpty())
+				setSingleLine()
+			}
+			AlertDialog.Builder(this@DshSettingsActivity)
+				.setTitle(R.string.dsh_chat_key_title)
+				.setView(field)
+				.setPositiveButton(R.string.dsh_chat_key_save) { _, _ ->
+					val key = field.text?.toString()?.trim().orEmpty()
+					lifecycleScope.launch {
+						kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+							if (key.isEmpty()) secrets.clear() else secrets.write(key)
+						}
+						runCatching { engine.stop() }
+						runCatching { engine.keepAlive() }
+						build()
+					}
+				}
+				.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+				.show()
+		}
 	}
 }
