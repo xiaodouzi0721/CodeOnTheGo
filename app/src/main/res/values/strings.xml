@@ -1126,7 +1126,7 @@
 <string name="dsh_chat_new">新会话</string>
 <string name="dsh_chat_thinking">💭 思考（点击展开）</string>
 <string name="dsh_chat_thinking_open">💭 思考（点击收起）</string>
-<string name="dsh_chat_no_storage">读不到共享存储：请在系统设置里给 DeepSeek Harness 开启「所有文件访问」，否则 AI 看不到项目。</string>
+<string name="dsh_chat_no_storage">读不到共享存储：请在系统设置里给 DSH Studio 开启「所有文件访问」（设置 → 应用 → DSH Studio → 特殊权限），否则 AI 看不到项目。</string>
 <string name="dsh_chat_subtitle">本地 AI 引擎 · 可操作手机与项目</string>
 <string name="about_tagline">AI 与 IDE 融合的工作台：本地运行 DeepSeek Harness 引擎，同时是完整的 Android 开发环境。</string>
 <string name="about_thanks_title">感谢开源</string>
