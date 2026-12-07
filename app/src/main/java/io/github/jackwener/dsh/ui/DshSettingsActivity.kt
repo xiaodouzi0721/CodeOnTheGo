@@ -172,7 +172,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		is UpdateState.Failed -> "上次失败，点这里重试"
 	}
 
-	private fun renderUpdateState(st: UpdateState, row: android.view.View) {
+	private fun renderUpdateState(st: UpdateState, row: LinearLayout) {
 		if (isFinishing) return
 		(row.getChildAt(1) as? TextView)?.text = updateDetail(st)
 		when (st) {

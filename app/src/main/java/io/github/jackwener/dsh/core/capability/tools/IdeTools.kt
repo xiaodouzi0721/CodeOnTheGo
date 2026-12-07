@@ -6,7 +6,9 @@ import io.github.jackwener.dsh.core.capability.CallContext
 import io.github.jackwener.dsh.core.capability.Tool
 import io.github.jackwener.dsh.core.capability.ToolResult
 import io.github.jackwener.dsh.core.capability.ToolSet
+import io.github.jackwener.dsh.core.capability.int
 import io.github.jackwener.dsh.core.capability.reqStr
+import io.github.jackwener.dsh.core.capability.str
 import io.github.jackwener.dsh.core.model.Risk
 import io.github.jackwener.dsh.core.model.ToolGroup
 import kotlinx.coroutines.Dispatchers
