@@ -55,7 +55,15 @@ open class DshChatActivity : AppCompatActivity() {
 	private lateinit var input: EditText
 	private lateinit var greeting: View
 	private lateinit var drawer: androidx.drawerlayout.widget.DrawerLayout
-	private var lastRendered = ""
+	/** Per-turn stamps of what is on screen, and where the last turn's views start in [messages]. */
+	private var lastTurnStamps: List<String> = emptyList()
+	private var lastTurnStart = 0
+	/** Forget what is on screen so the next state renders from scratch (after switching session). */
+	private fun resetRenderState() {
+		lastTurnStamps = emptyList()
+		lastTurnStart = 0
+		messages.removeAllViews()
+	}
 	/** The newest state's running flag; the send button becomes a stop button while a turn runs. */
 	private var lastRunning = false
 	/**
@@ -179,6 +187,9 @@ open class DshChatActivity : AppCompatActivity() {
 		val id = existing ?: sessions.newSessionId()
 		sessionId = id
 		getSharedPreferences("dsh_chat", MODE_PRIVATE).edit().putString(KEY_SESSION, id).apply()
+		// A different conversation is on screen from here on: the turn stamps of the previous one must not
+		// be diffed against it.
+		resetRenderState()
 		observing?.cancel()
 		observing = lifecycleScope.launch {
 			sessions.state(id).collect { live ->
@@ -1036,57 +1047,76 @@ open class DshChatActivity : AppCompatActivity() {
 		// itself is unchanged (dsh logs todo writes without adding a block)
 		refreshContextRing(conversation.contextTokens)
 		refreshTodoDock(conversation, running)
-		val stamp = buildString {
-			append(conversation.turns.size)
-			conversation.turns.forEach { append('|').append(it.key).append(it.blocks.size) }
-			append(running)
-		}
-		if (stamp == lastRendered) return
-		lastRendered = stamp
+		// Per-turn stamps instead of one big string: while a turn streams only its own stamp changes,
+		// so only that turn is rebuilt. Rebuilding every turn on every delta made long conversations
+		// stutter and jump while the answer arrived.
+		val stamps = conversation.turns.map { it.key + "|" + it.blocks.size }
+		val runningChanged = running != lastRunning
+		if (!runningChanged && stamps == lastTurnStamps) return
 		lastRunning = running
-		// Every new state is progress: the stuck-turn check below counts from here.
+		// Every new state is progress: the stuck-turn check counts from here.
 		lastProgressAt = android.os.SystemClock.elapsedRealtime()
 		stuckNoticed = false
 		refreshSendButton()
-		messages.removeAllViews()
 		greeting.visibility = if (conversation.turns.isEmpty()) View.VISIBLE else View.GONE
 		lastAssistantText = conversation.turns.asReversed().asSequence()
 			.flatMap { it.blocks.asReversed().asSequence() }
 			.filterIsInstance<Block.Text>()
 			.map { it.text }
 			.firstOrNull { it.isNotBlank() }
-		conversation.turns.forEachIndexed { index, turn ->
-			turn.user?.let { user ->
-				// upstream shows the attachments inside the user's message; the log only carries
-				// counts, so the bubble names them (an image-only message is a bubble too)
-				val label = buildString {
-					append(user.text)
-					if (user.images > 0) {
-						if (isNotEmpty()) append(' ')
-						append(getString(R.string.images_n, user.images))
-					}
-					if (user.files > 0) {
-						if (isNotEmpty()) append(' ')
-						append("📎 文件 ×" + user.files)
-					}
-				}
-				if (label.isNotBlank()) addLine(label, assistant = false)
+
+		val tailOnly = !runningChanged && stamps.isNotEmpty() && stamps.size == lastTurnStamps.size &&
+			stamps.subList(0, stamps.size - 1) == lastTurnStamps.subList(0, lastTurnStamps.size - 1)
+		if (tailOnly && lastTurnStart in 0..messages.childCount) {
+			// Only the last turn changed: drop its views and build them again.
+			while (messages.childCount > lastTurnStart) messages.removeViewAt(messages.childCount - 1)
+			renderTurn(conversation, conversation.turns.lastIndex, running)
+		} else {
+			messages.removeAllViews()
+			lastTurnStart = 0
+			conversation.turns.forEachIndexed { index, _ ->
+				lastTurnStart = messages.childCount
+				renderTurn(conversation, index, running)
 			}
-			val process = turn.blocks.filter { it is Block.Reasoning || it is Block.Tool }
-			val texts = turn.blocks.filterIsInstance<Block.Text>()
-			val notices = turn.blocks.filter { it is Block.Notice || it is Block.Compaction }
-			if (process.isNotEmpty()) addProcessBlocks(index, process, running && index == conversation.turns.lastIndex)
-			texts.forEach { if (it.text.isNotBlank()) addMarkdown(it.text) }
-			notices.forEach { b ->
-				when (b) {
-					is Block.Notice -> addLine(b.text, assistant = true, dim = true)
-					is Block.Compaction -> addLine("上下文已压缩", assistant = true, dim = true)
-					else -> Unit
-				}
+			if (running && conversation.turns.isEmpty()) {
+				addLine(getString(R.string.dsh_thinking_now), assistant = true, dim = true)
 			}
 		}
-		if (running && conversation.turns.isEmpty()) addLine(getString(R.string.dsh_thinking_now), assistant = true, dim = true)
+		lastTurnStamps = stamps
 		scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+	}
+
+	/** Renders one turn (user bubble, process rows, texts, notices) at the end of [messages]. */
+	private fun renderTurn(conversation: Conversation, index: Int, running: Boolean) {
+		val turn = conversation.turns.getOrNull(index) ?: return
+		turn.user?.let { user ->
+			// upstream shows the attachments inside the user's message; the log only carries
+			// counts, so the bubble names them (an image-only message is a bubble too)
+			val label = buildString {
+				append(user.text)
+				if (user.images > 0) {
+					if (isNotEmpty()) append(' ')
+					append(getString(R.string.images_n, user.images))
+				}
+				if (user.files > 0) {
+					if (isNotEmpty()) append(' ')
+					append("📎 文件 ×" + user.files)
+				}
+			}
+			if (label.isNotBlank()) addLine(label, assistant = false)
+		}
+		val process = turn.blocks.filter { it is Block.Reasoning || it is Block.Tool }
+		val texts = turn.blocks.filterIsInstance<Block.Text>()
+		val notices = turn.blocks.filter { it is Block.Notice || it is Block.Compaction }
+		if (process.isNotEmpty()) addProcessBlocks(index, process, running && index == conversation.turns.lastIndex)
+		texts.forEach { if (it.text.isNotBlank()) addMarkdown(it.text) }
+		notices.forEach { b ->
+			when (b) {
+				is Block.Notice -> addLine(b.text, assistant = true, dim = true)
+				is Block.Compaction -> addLine("上下文已压缩", assistant = true, dim = true)
+				else -> Unit
+			}
+		}
 	}
 
 	/** Thinking row, as upstream: icon + 思考 + first-line preview, tap to expand the full text. */
@@ -1264,7 +1294,7 @@ open class DshChatActivity : AppCompatActivity() {
 					ellipsize = android.text.TextUtils.TruncateAt.END
 					setPadding(14, 14, 14, 14)
 					setOnClickListener {
-						lastRendered = ""
+						resetRenderState()
 						messages.removeAllViews()
 						openSession(row.id)
 						drawer.closeDrawers()
@@ -1316,7 +1346,7 @@ open class DshChatActivity : AppCompatActivity() {
 							setColor(0x00FFFFFF)
 						}
 						setOnClickListener {
-							lastRendered = ""
+							resetRenderState()
 							messages.removeAllViews()
 							openSession(row.id)
 							dialog.dismiss()

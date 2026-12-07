@@ -170,6 +170,13 @@ class IdeBuildServiceImpl private constructor() : IdeBuildService {
 		outputCaptures.forEach { it.append(line.removeSuffix("\n")) }
 	}
 
+	/**
+	 * Same as [startTasks], for the host app itself: the assistant builds a project on the user's behalf and
+	 * needs this run's output (a build that cannot be inspected is one the model cannot fix).
+	 */
+	fun startTaskRun(tasks: List<String>, arguments: List<String> = emptyList()): GradleRunHandle =
+		GradleRunHandle(startTasks(tasks, arguments))
+
 	/** Runs [tasks] like [executeTasks], and also gives the caller this run's output and a cancel for it. */
 	internal fun startTasks(
 		tasks: List<String>,

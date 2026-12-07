@@ -64,6 +64,9 @@ class EditorProviderImpl(
 		// Content changes reach us via the editor's existing DocumentChangeEvent (posted to the
 		// global EventBus on every edit); we fan them out to plugin-registered callbacks.
 		EventBus.getDefault().register(this)
+		// The assistant's IDE tools (ide_editor_state / ide_open_file) read the editor through this:
+		// which file is in front, the cursor/selection, and a way to reveal a file at a line.
+		io.github.jackwener.dsh.core.capability.tools.IdeEditorBridge.provider = this
 	}
 
 	/**
@@ -73,6 +76,10 @@ class EditorProviderImpl(
 	fun dispose() {
 		EditorEvents.removeFileChangeListener(internalListener)
 		EventBus.getDefault().unregister(this)
+		// Do not leave the assistant's tools holding a disposed editor bridge.
+		if (io.github.jackwener.dsh.core.capability.tools.IdeEditorBridge.provider === this) {
+			io.github.jackwener.dsh.core.capability.tools.IdeEditorBridge.provider = null
+		}
 		fileCallbacks.clear()
 		contentCallbacks.clear()
 		onMain {

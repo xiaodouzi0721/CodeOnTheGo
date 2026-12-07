@@ -13,6 +13,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.jackwener.dsh.core.data.SecretStore
 import io.github.jackwener.dsh.core.data.SettingsRepository
 import io.github.jackwener.dsh.core.engine.EngineManager
+import io.github.jackwener.dsh.core.update.UpdateFailure
+import io.github.jackwener.dsh.core.update.UpdateState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -28,8 +30,12 @@ class DshSettingsActivity : AppCompatActivity() {
 	@Inject lateinit var engine: EngineManager
 	@Inject lateinit var settings: SettingsRepository
 	@Inject lateinit var usage: io.github.jackwener.dsh.core.data.UsageDao
+	@Inject lateinit var updater: io.github.jackwener.dsh.core.update.AppUpdater
 
 	private lateinit var list: LinearLayout
+	/** The updater's dialog is a single window: its state emits repeatedly while downloading. */
+	private var updateDialog: AlertDialog? = null
+	private var updatePromptKey: String? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -81,7 +87,18 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_extensions_title), getString(R.string.dsh_extensions_empty)) {
 			startActivity(android.content.Intent(this, DshExtensionsActivity::class.java))
 		}
-		row(getString(R.string.dsh_settings_update), getString(R.string.dsh_settings_update_hint)) { checkUpdate() }
+		// 检查更新 goes through the in-app updater (download, SHA-256 + signer check, then install).
+		// It used to open the GitHub release page, which meant a manual APK download every time.
+		val updateRow = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") {
+			updater.checkNow()
+		}
+		updateRow.setOnLongClickListener {
+			openReleasePage()
+			true
+		}
+		lifecycleScope.launch {
+			updater.state.collect { st -> renderUpdateState(st, updateRow) }
+		}
 		row(getString(R.string.dsh_settings_trajectory), "") {
 			startActivity(android.content.Intent(this, DshTrajectoryActivity::class.java))
 		}
@@ -127,13 +144,97 @@ class DshSettingsActivity : AppCompatActivity() {
 	}
 
 	/** Opens the release page: the APK ships from there, so that is the canonical update source. */
-	private fun checkUpdate() {
-		startActivity(
-			android.content.Intent(
-				android.content.Intent.ACTION_VIEW,
-				android.net.Uri.parse("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/tag/dsh-latest"),
+	/** The release page stays reachable (long-press the row) for a manual download. */
+	/** The release page stays reachable (long-press the update row) for a manual download. */
+	private fun openReleasePage() {
+		runCatching {
+			startActivity(
+				android.content.Intent(
+					android.content.Intent.ACTION_VIEW,
+					android.net.Uri.parse("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/tag/dsh-latest"),
+				),
 			)
-		)
+		}
+	}
+
+	/** One line for the row: what the updater is doing right now. */
+	private fun updateDetail(st: UpdateState): String = when (st) {
+		UpdateState.None -> "点这里检查并安装更新"
+		is UpdateState.Available -> "发现新版本 ${st.m.versionName}，点这里下载"
+		is UpdateState.Downloading -> {
+			val pct = if (st.total > 0) st.done * 100 / st.total else 0
+			"正在下载 ${st.m.versionName}… $pct%"
+		}
+		is UpdateState.Verifying -> "正在校验 ${st.m.versionName}…"
+		is UpdateState.Ready -> "${st.m.versionName} 已下载，点这里安装"
+		is UpdateState.AwaitingUnknownSources -> "允许「安装未知应用」后会自动继续"
+		is UpdateState.Installing -> "正在安装…"
+		is UpdateState.Failed -> "上次失败，点这里重试"
+	}
+
+	private fun renderUpdateState(st: UpdateState, row: android.view.View) {
+		if (isFinishing) return
+		(row.getChildAt(1) as? TextView)?.text = updateDetail(st)
+		when (st) {
+			is UpdateState.Available -> if (!st.signerOk) {
+				prompt(
+					"available-${st.m.versionCode}",
+					"发现新版本 ${st.m.versionName}",
+					"这个发布包的签名和当前安装的不一致（自己编译的包会这样），不能覆盖安装，只能手动下载。",
+					"打开发布页" to { openReleasePage() },
+					"稍后" to null,
+				)
+			} else {
+				prompt(
+					"available-${st.m.versionCode}",
+					"发现新版本 ${st.m.versionName}",
+					"下载会接着上次的进度继续；装包前会校验 SHA-256 和签名。",
+					"下载" to { updater.startDownload() },
+					"跳过此版本" to { updater.skip() },
+					"稍后" to { updater.later() },
+				)
+			}
+			is UpdateState.Ready -> prompt(
+				"ready-${st.m.versionCode}",
+				"${st.m.versionName} 已下载",
+				"安装会替换当前应用，正在进行的对话会被结束。" +
+					if (updater.agentBusy()) "\n\n（现在有一条任务正在跑，安装会中断它。）" else "",
+				"安装" to { updater.install(this, updater.agentBusy()) },
+				"稍后" to { updater.later() },
+			)
+			is UpdateState.Failed -> prompt(
+				"failed-${System.currentTimeMillis() / 60_000}",
+				"更新失败",
+				when (val f = st.failure) {
+					is UpdateFailure.Network -> f.detail
+					is UpdateFailure.NoSpace -> "空间不足，需要 ${f.needed / (1024 * 1024)} MB"
+					is UpdateFailure.Apk -> f.problem.toString()
+					UpdateFailure.UnknownSourcesDenied -> "没有允许「安装未知应用」"
+					is UpdateFailure.Install -> "安装失败：${f.message ?: f.status}"
+				},
+				"知道了" to null,
+			)
+			else -> Unit
+		}
+	}
+
+	/**
+	 * One updater dialog at a time. [key] keeps a state that keeps emitting (download progress) from
+	 * reopening a dialog the user already dismissed.
+	 */
+	private fun prompt(key: String, title: String, message: String, vararg buttons: Pair<String, (() -> Unit)?>) {
+		if (updatePromptKey == key) return
+		updateDialog?.dismiss()
+		updatePromptKey = key
+		val builder = AlertDialog.Builder(this).setTitle(title).setMessage(message)
+		buttons.getOrNull(0)?.let { b -> builder.setPositiveButton(b.first) { _, _ -> b.second?.invoke() } }
+		buttons.getOrNull(1)?.let { b -> builder.setNeutralButton(b.first) { _, _ -> b.second?.invoke() } }
+		buttons.getOrNull(2)?.let { b -> builder.setNegativeButton(b.first) { _, _ -> b.second?.invoke() } }
+		builder.setOnDismissListener {
+			updateDialog = null
+			if (updatePromptKey == key) updatePromptKey = null
+		}
+		updateDialog = builder.show()
 	}
 
 	private fun usageLabel(): String = "点开查看各日用量"

@@ -254,6 +254,7 @@ class IDEApplication :
 				CredentialProtectedApplicationLoader.load(instance)
 				// DSH: bring the AI engine up (its own process) once the IDE is initialised.
 				startDshEngine()
+				startDshUpdater()
 
 			} else {
 				logger.info("Device in Direct Boot Mode: postponing initialization...")
@@ -326,6 +327,17 @@ class IDEApplication :
 					.onFailure { android.util.Log.w("DSHStudio", "engine keepAlive failed", it) }
 			}
 		}.onFailure { android.util.Log.w("DSHStudio", "engine scope failed", it) }
+	}
+
+	/**
+	 * Starts DSH's in-app updater: restores an update found by an earlier run, cleans up after an
+	 * install, and runs the daily check. Without this call the whole updater (download, SHA-256 and
+	 * signer verification, PackageInstaller install) was dead code and 设置 → 检查更新 only opened
+	 * the release page.
+	 */
+	private fun startDshUpdater() {
+		runCatching { dshUpdater.get().start() }
+			.onFailure { android.util.Log.w("DSHStudio", "updater start failed", it) }
 	}
 
 	/** True in the default process; false in DSH's ":engine" helper process. */

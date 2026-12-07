@@ -38,3 +38,21 @@ internal class BuildOutputCapture(
 	@Synchronized
 	fun text(): String = lines.joinToString("\n")
 }
+
+/**
+ * One Gradle run, as the host app's own tools start it (the assistant's `ide_build`): the app module
+ * needs this run's Gradle output to turn compiler errors into something it can fix, which the plugin
+ * facing [com.itsaky.androidide.plugins.services.IdeBuildService] API deliberately does not expose.
+ */
+class GradleRunHandle internal constructor(
+	private val run: GradleTaskRun,
+) {
+	/** Completes when the run finished, failed, was refused or cancelled. */
+	val result: CompletableFuture<GradleTaskResult> get() = run.result
+
+	/** What this run printed (tail-bounded); complete once [result] completes. */
+	fun output(): String = run.output()
+
+	/** Cancels the run while it still holds the build slot; completes false otherwise. */
+	fun cancel(): CompletableFuture<Boolean> = run.cancel()
+}

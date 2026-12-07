@@ -152,5 +152,141 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				})
 			}
 		},
+
+		// ---- 构建：让助手真正"跑"一次，而不是猜 -----------------------------------------------------------------
+		object : Tool(
+			"ide_build", ToolGroup.Ide, Risk.write, false,
+			"Build the project that is open in the IDE (DSH Studio) with Gradle and return the compiler " +
+				"errors in the form file:line: message, so a build failure can be fixed right away. " +
+				"DEFAULT TASK: ':app:assembleDebug'. A quicker syntax check is ':app:compileDebugKotlin'. " +
+				"Requires the project to be open in the IDE (it runs the build server); if it is not, the " +
+				"error says so. A full build takes minutes — say so before running it.",
+			{ string("task", "Gradle task (default :app:assembleDebug)", required = false) },
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				val task = args.str("task")?.trim()?.takeIf { it.isNotEmpty() } ?: ":app:assembleDebug"
+				val service = runCatching { com.itsaky.androidide.plugins.manager.services.IdeBuildServiceImpl.getInstance() }
+					.getOrNull()
+					?: return@withContext ToolResult.error("unsupported", "This build has no IDE build service.")
+				if (!service.isToolingServerStarted()) {
+					return@withContext ToolResult.error(
+						"ide_not_open",
+						"The IDE's build server is not running, so nothing can be built from here. Open the project " +
+							"in DSH Studio and start a build once (so its Gradle tooling server comes up), then retry.",
+					)
+				}
+				if (service.isBuildInProgress()) {
+					return@withContext ToolResult.error("build_in_progress", "The IDE is already building. Wait for it to finish.")
+				}
+				val handle = runCatching { service.startTaskRun(listOf(task)) }
+					.getOrElse { return@withContext ToolResult.error("build_failed", "Could not start $task: ${it.message}") }
+				val result = runCatching { handle.result.get(BUILD_TIMEOUT_MIN, java.util.concurrent.TimeUnit.MINUTES) }
+					.getOrElse { e ->
+						runCatching { handle.cancel() }
+						return@withContext ToolResult.error("build_timeout", "$task did not finish in $BUILD_TIMEOUT_MIN min (${e.message})")
+					}
+				val output = runCatching { handle.output() }.getOrDefault("")
+				val head = when (result) {
+					is com.itsaky.androidide.plugins.services.GradleTaskResult.Success -> "Build OK: $task"
+					is com.itsaky.androidide.plugins.services.GradleTaskResult.Failed -> "Build FAILED ($task): ${result.reason}"
+					is com.itsaky.androidide.plugins.services.GradleTaskResult.Refused -> "Build refused ($task): ${result.reason}"
+					else -> "Build cancelled ($task)"
+				}
+				val errors = buildErrors(output)
+				val tail = if (errors.isEmpty()) output.lines().takeLast(LAST_LINES).joinToString("\n") else ""
+				ToolResult.text(
+					buildString {
+						append(head)
+						if (errors.isNotEmpty()) {
+							append("\n\nErrors (").append(errors.size).append("):\n")
+							append(errors.take(MAX_ERRORS).joinToString("\n"))
+						}
+						if (tail.isNotBlank()) append("\n\nLast output lines:\n").append(tail)
+					},
+				)
+			}
+		},
+
+		// ---- 编辑器：让助手看见"你正在看的那个文件/那一行" -------------------------------------------------------
+		object : Tool(
+			"ide_editor_state", ToolGroup.Ide, Risk.read, false,
+			"What the user is doing in the IDE editor right now: the file in front, the files opened, the " +
+				"cursor line/column and any selected text. Use it when the user says \"this file\", \"this " +
+				"error\" or \"what I selected\", instead of guessing.",
+			{},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				val provider = IdeEditorBridge.provider
+					?: return@withContext ToolResult.error("ide_not_open", "The IDE editor is not open right now.")
+				val current = runCatching { provider.getCurrentFile() }.getOrNull()
+				val open = runCatching { provider.getOpenFiles() }.getOrDefault(emptyList())
+				val pos = runCatching { provider.getCurrentCursorPosition() }.getOrNull()
+				val selection = runCatching { provider.getCurrentSelection() }.getOrNull()
+				ToolResult.text(
+					buildString {
+						append(header())
+						append("\nfront: ").append(current?.path ?: "（none）")
+						if (pos != null) append("\ncursor: line ").append(pos.line + 1).append(", column ").append(pos.column + 1)
+						if (!selection.isNullOrBlank()) {
+							append("\nselection (").append(selection.length).append(" chars):\n")
+							append(selection.take(MAX_SELECTION))
+							if (selection.length > MAX_SELECTION) append("\n…（truncated）")
+						}
+						if (open.isNotEmpty()) {
+							append("\nopen files (").append(open.size).append("):")
+							open.take(MAX_OPEN).forEach { append("\n- ").append(it.path) }
+						}
+					},
+				)
+			}
+		},
+
+		object : Tool(
+			"ide_open_file", ToolGroup.Ide, Risk.write, false,
+			"Open a file of the open project in the IDE editor, optionally at a line — e.g. right after " +
+				"reporting build errors, so the user lands on the line. Requires an open editor.",
+			{
+				string("path", "File path (project-relative or absolute)", required = true)
+				int("line", "1-based line to reveal", required = false)
+			},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				val provider = IdeEditorBridge.provider
+					?: return@withContext ToolResult.error("ide_not_open", "The IDE editor is not open right now.")
+				val f = resolve(args.reqStr("path"))
+				if (!f.isFile) return@withContext ToolResult.error("not_found", "No such file: ${f.path}")
+				val line = (args.int("line") ?: 1).coerceAtLeast(1) - 1
+				val opened = runCatching { provider.openFileAt(f, line, 0) }.getOrDefault(false)
+				if (!opened) ToolResult.error("not_opened", "The editor did not open ${f.path}（工程可能没打开）")
+				else ToolResult.text("Opened ${f.path} at line ${line + 1} in the DSH Studio editor.")
+			}
+		},
 	)
+
+	/** Build log lines that name a source position: kotlinc (`e: file://…`) and javac (`File.java:12: error:`). */
+	private fun buildErrors(output: String): List<String> = output.lines()
+		.map { it.trim() }
+		.filter { line ->
+			line.startsWith("e: ") || line.contains(": error: ") || line.contains(": error; ") ||
+				line.matches(Regex(""".*\.(kt|java|xml):\d+:.*"""))
+		}
+		.distinct()
+		.toList()
+
+	private companion object {
+		const val BUILD_TIMEOUT_MIN = 20L
+		const val MAX_ERRORS = 40
+		const val LAST_LINES = 30
+		const val MAX_SELECTION = 4_000
+		const val MAX_OPEN = 15
+	}
+}
+
+/**
+ * The editor the IDE publishes while an editor screen is alive (set by `EditorProviderImpl`). The
+ * assistant tools read it to see what the user is looking at and to reveal a file/line.
+ */
+object IdeEditorBridge {
+	@Volatile
+	var provider: com.itsaky.androidide.plugins.manager.services.IdeEditorServiceImpl.EditorProvider? = null
 }
