@@ -36,11 +36,16 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 	private val folderLabel: String get() = "DSH Studio projects"
 
 	/**
-	 * All-files access, the same requirement FileTools has for shared storage. The READ/WRITE_EXTERNAL
-	 * fallback is gone: on a modern targetSdk it is never granted anyway, and trusting it turned an
-	 * unreadable folder into "empty" instead of a clear permission error.
+	 * All-files access, the same requirement FileTools has for shared storage. This app still runs with
+	 * targetSdk 28, where the legacy READ_EXTERNAL_STORAGE grant also covers shared storage, so it is
+	 * accepted there as well — but only when legacy storage is really in force (targetSdk < 29), otherwise
+	 * an unreadable folder would look "empty" instead of reporting a missing permission.
 	 */
-	private fun hasAllFilesAccess(): Boolean = android.os.Environment.isExternalStorageManager()
+	private fun hasAllFilesAccess(): Boolean =
+		android.os.Environment.isExternalStorageManager() ||
+			(context.applicationInfo.targetSdkVersion < 29 &&
+				context.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
+				android.content.pm.PackageManager.PERMISSION_GRANTED)
 
 	/** One message for every tool: the same text the projects list has always shown. */
 	private fun permissionMissing(): ToolResult = ToolResult.error(

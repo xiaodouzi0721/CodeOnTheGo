@@ -231,7 +231,7 @@ class TriggerHub @Inject constructor(
         if (s.dailyLimit > 0 && rules.runsSince(e.id, now - 86_400_000L) >= s.dailyLimit) return
         rules.get(e.id)?.let { rules.upsert(it.copy(lastFiredAt = now)) }
         val sessionId = "$AUTO_SESSION_PREFIX${e.id}_${UUID.randomUUID()}"
-        Log.i(TAG, "rule ${e.id} '${s.name}' fired by $events")
+        Log.i(TAG, "rule ${e.id} '${s.name}' fired by ${events.map(::logLabel)}")
         val outcome = try {
             when (val a = s.action) {
                 is RuleAction.Steps -> {
@@ -373,6 +373,16 @@ class TriggerHub @Inject constructor(
         const val TAG = "TriggerHub"
         /** A stuck agent run stops holding back the rule's next run after this long. */
         const val AGENT_RUN_MAX_MS = 30 * 60_000L
+
+        /**
+         * Event label for logs. A [DeviceEvent.Notification] carries the notification's title and text
+         * (one-time codes, private messages), so only its package is logged — the compare step hides
+         * the body too, and logcat ends up in bug reports.
+         */
+        fun logLabel(e: DeviceEvent): String = when (e) {
+            is DeviceEvent.Notification -> "Notification(${e.packageName})"
+            else -> e.javaClass.simpleName
+        }
     }
 }
 

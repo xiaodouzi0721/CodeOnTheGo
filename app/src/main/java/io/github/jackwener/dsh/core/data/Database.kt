@@ -241,12 +241,39 @@ object Migrations {
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
     @Provides @Singleton
-    fun db(@ApplicationContext c: Context): DshDatabase = Room.databaseBuilder(c, DshDatabase::class.java, "dsh.db")
-        .addMigrations(*Migrations.ALL)
-        .fallbackToDestructiveMigrationFrom(true, *Migrations.DESTRUCTIVE_FROM)
-        // Installing an older build over a newer one (sideloaded test builds) cannot read the newer schema.
-        .fallbackToDestructiveMigrationOnDowngrade(true)
-        .build()
+    fun db(@ApplicationContext c: Context): DshDatabase {
+        backupBeforeDowngrade(c)
+        return Room.databaseBuilder(c, DshDatabase::class.java, "dsh.db")
+            .addMigrations(*Migrations.ALL)
+            .fallbackToDestructiveMigrationFrom(true, *Migrations.DESTRUCTIVE_FROM)
+            // Installing an older build over a newer one (sideloaded test builds) cannot read the newer schema.
+            .fallbackToDestructiveMigrationOnDowngrade(true)
+            .build()
+    }
+
+    /**
+     * That destructive downgrade wipes every conversation, so the file is copied to `dsh.db.bak` first
+     * (same directory). A no-op on the normal path: same or older schema is migrated by [Migrations].
+     */
+    private fun backupBeforeDowngrade(c: Context) {
+        runCatching {
+            val dir = c.getDatabasePath("dsh.db").parentFile ?: return
+            val live = java.io.File(dir, "dsh.db")
+            if (!live.isFile || live.length() == 0L) return
+            val installed = installedSchema(live)
+            if (installed <= DB_VERSION) return
+            val bak = java.io.File(dir, "dsh.db.bak")
+            if (bak.exists() && bak.length() >= live.length()) return
+            live.copyTo(bak, overwrite = true)
+            android.util.Log.w("DatabaseModule", "dsh.db is v$installed, this build is v$DB_VERSION: backed up to ${bak.name}")
+        }.onFailure { android.util.Log.w("DatabaseModule", "downgrade backup failed", it) }
+    }
+
+    /** `PRAGMA user_version` of the file on disk; -1 when it cannot be read yet. */
+    private fun installedSchema(db: java.io.File): Int = runCatching {
+        android.database.sqlite.SQLiteDatabase.openDatabase(db.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { it.version }
+    }.getOrDefault(-1)
+
     @Provides fun sessions(db: DshDatabase) = db.sessions()
     @Provides fun rules(db: DshDatabase) = db.rules()
     @Provides fun usage(db: DshDatabase) = db.usage()
