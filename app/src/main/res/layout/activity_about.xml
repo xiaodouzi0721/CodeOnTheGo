@@ -1,16 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- About: identity first, then the facts a user may need (build, engine, features, credits,
+     contact) and the licence footer. Content starts below the status bar (fitsSystemWindows) and
+     gets its own breathing room at the top. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#FAFBFC"
-    android:fillViewport="true">
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true"
+    tools:ignore="HardcodedText">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="28dp">
 
         <!-- product head -->
         <LinearLayout
@@ -18,52 +27,89 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center"
-            android:paddingTop="24dp"
-            android:paddingBottom="24dp">
+            android:paddingTop="28dp"
+            android:paddingBottom="4dp">
 
             <ImageView
-                android:layout_width="88dp"
-                android:layout_height="88dp"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_launcher_atom" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:text="@string/app_name"
                 android:textColor="#0B1F3A"
-                android:textSize="24sp"
+                android:textSize="23sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/about_version"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
                 android:textColor="#6B7280"
-                android:textSize="13sp"
-                tools:text="1.0.0" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:text="@string/about_tagline"
-                android:textColor="#374151"
-                android:textSize="14sp" />
+                android:textSize="12.5sp"
+                tools:text="C-d-1207-0801" />
         </LinearLayout>
 
-        <!-- thanks -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="10dp"
+            android:layout_marginTop="18dp"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/about_tagline"
+            android:textColor="#374151"
+            android:textSize="13.5sp" />
+
+        <!-- 本机信息 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:layout_marginBottom="8dp"
+            android:text="本机信息"
+            android:textColor="#0B1F3A"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/about_info_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="4dp" />
+
+        <!-- 功能一览 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="8dp"
+            android:text="功能一览"
+            android:textColor="#0B1F3A"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/about_features_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="4dp" />
+
+        <!-- 感谢开源 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="8dp"
             android:text="@string/about_thanks_title"
             android:textColor="#0B1F3A"
-            android:textSize="16sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -72,24 +118,53 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
+        <!-- 联系与反馈 -->
         <TextView
-            android:id="@+id/about_contact"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="@string/about_contact"
-            android:textColor="#4D6BFE"
-            android:textSize="13sp" />
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="8dp"
+            android:text="联系与反馈"
+            android:textColor="#0B1F3A"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-        <!-- licence footer -->
+        <LinearLayout
+            android:id="@+id/about_contact_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="4dp" />
+
+        <!-- 开源许可 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="6dp"
+            android:text="开源许可"
+            android:textColor="#0B1F3A"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
         <TextView
             android:id="@+id/about_licence"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
+            android:lineSpacingExtra="3dp"
             android:text="@string/about_licence"
             android:textColor="#6B7280"
-            android:textSize="12sp" />
+            android:textSize="11.5sp" />
+
+        <TextView
+            android:id="@+id/about_copyright"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center"
+            android:text="© 2026 DSH Studio 项目"
+            android:textColor="#9AA1AA"
+            android:textSize="11.5sp" />
 
     </LinearLayout>
 </ScrollView>

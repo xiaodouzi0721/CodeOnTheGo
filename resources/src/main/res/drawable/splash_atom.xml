@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash mark: white disc with the atom at a modest size (the system scales the icon up a lot). -->
+<!-- Splash mark: white disc with the atom; the system draws the icon large, so the mark itself
+     stays small (56 dp) and keeps a generous white margin. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
@@ -9,6 +10,6 @@
     <item
         android:drawable="@drawable/ic_launcher_atom"
         android:gravity="center"
-        android:width="88dp"
-        android:height="88dp" />
+        android:width="56dp"
+        android:height="56dp" />
 </layer-list>
