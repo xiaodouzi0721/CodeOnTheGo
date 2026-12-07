@@ -77,6 +77,25 @@ open class DshChatActivity : AppCompatActivity() {
 
 		findViewById<ImageButton>(R.id.chat_send).setOnClickListener { submit() }
 		drawer = findViewById(R.id.chat_drawer)
+		// Back: close the drawer first, then go to the IDE menu. The assistant belongs to the menu,
+		// and a chat that is its own task root (app shortcut, notification, a restored task) would
+		// otherwise drop the user straight onto the launcher.
+		onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+			override fun handleOnBackPressed() {
+				if (drawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) {
+					drawer.closeDrawers()
+					return
+				}
+				if (isTaskRoot) {
+					startActivity(
+						Intent(this@DshChatActivity, com.itsaky.androidide.activities.MainActivity::class.java).apply {
+							addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+						},
+					)
+				}
+				finish()
+			}
+		})
 		findViewById<ImageButton>(R.id.chat_sessions).setOnClickListener {
 			buildDrawerSessions()
 			drawer.openDrawer(androidx.core.view.GravityCompat.START)
