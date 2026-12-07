@@ -114,7 +114,8 @@ object DshDialogs {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
         }
-    }
+		return dialog
+	}
     /** A single-choice list with the current entry marked; [picked] gets the index. */
     fun choose(
         context: Context,
