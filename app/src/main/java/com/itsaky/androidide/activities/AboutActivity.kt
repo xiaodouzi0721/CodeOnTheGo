@@ -82,7 +82,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		infoRow(container, "设备", deviceLabel)
 		infoRow(container, "架构", abi)
 		infoRow(container, "AI 引擎", engineVersion)
-		infoRow(container, "AI 模型", "DeepSeek-V4.1-Flash / V4-Pro（会话内切换）", last = true)
+		infoRow(container, "AI 模型", "V4.1-Flash / V4-Pro（可切换）", last = true)
 	}
 
 	private fun infoRow(container: LinearLayout, label: String, value: String, last: Boolean = false) {
