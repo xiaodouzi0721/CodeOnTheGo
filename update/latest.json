@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "packageName": "com.itsaky.androidide.dshstudio",
+  "versionCode": 26120713,
+  "versionName": "C-d-1207-1351",
+  "minSdk": 28,
+  "apk": {
+    "name": "app-v8-debug.apk",
+    "size": 168489714,
+    "sha256": "09ccac89ff5c2bdf8f3cad9a860e8a143f3e4d1f2d8f12d4d1d5c84d5730b1bd",
+    "urls": [
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-latest/app-v8-debug.apk"
+    ]
+  },
+  "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
+  "notes": {
+    "zh": "自动构建的 DSH Studio（C-d-1207-1351）。",
+    "en": "Automatically built DSH Studio (C-d-1207-1351)."
+  },
+  "publishedAt": "2026-12-07T14:03:27Z"
+}
