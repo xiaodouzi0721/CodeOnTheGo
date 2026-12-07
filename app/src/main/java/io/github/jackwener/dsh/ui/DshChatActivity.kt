@@ -864,7 +864,9 @@ open class DshChatActivity : AppCompatActivity() {
 		val provider = route?.provider ?: "deepseek-official"
 		val currentModel = route?.model ?: "deepseek-flash"
 		val currentEffort = route?.effort.orEmpty()
-		val dialog = android.app.Dialog(this)
+		// ComponentDialog supplies a ViewTreeLifecycleOwner, without which a ComposeView inside a
+		// plain Dialog cannot create its recomposer.
+		val dialog = androidx.activity.ComponentDialog(this)
 		val compose = androidx.compose.ui.platform.ComposeView(this).apply {
 			setContent {
 				io.github.jackwener.dsh.designsystem.DshTheme {
