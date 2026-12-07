@@ -199,6 +199,17 @@
             </HorizontalScrollView>
 
             <!-- picked images waiting for the next message: thumbnail + remove badge -->
+            <TextView
+                android:id="@+id/chat_attach_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="8dp"
+                android:textColor="#B45309"
+                android:textSize="11.5sp"
+                android:visibility="gone" />
+
             <HorizontalScrollView
                 android:id="@+id/chat_attach_strip"
                 android:layout_width="match_parent"

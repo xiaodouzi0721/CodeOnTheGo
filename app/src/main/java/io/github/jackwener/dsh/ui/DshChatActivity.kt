@@ -513,7 +513,16 @@ open class DshChatActivity : AppCompatActivity() {
 	private fun refreshAttachStrip() {
 		val strip = findViewById<View>(R.id.chat_attach_strip) ?: return
 		val list = findViewById<LinearLayout>(R.id.chat_attach_list) ?: return
+		val hint = findViewById<TextView>(R.id.chat_attach_hint)
 		val picked = pendingImages.toList()
+		// a text-only model never receives the bytes: say so before the message goes out
+		val modelId = liveModel?.model ?: engine.currentRoute?.model ?: "deepseek-flash"
+		val seesImages = runCatching {
+			io.github.jackwener.dsh.core.provider.ModelChoice(null, modelId).acceptsImages
+		}.getOrDefault(true)
+		val warn = picked.isNotEmpty() && !seesImages
+		hint?.visibility = if (warn) View.VISIBLE else View.GONE
+		hint?.text = getString(R.string.images_text_only_deepseek, modelDisplayName(modelId))
 		list.removeAllViews()
 		if (picked.isEmpty()) {
 			strip.visibility = View.GONE
@@ -787,7 +796,22 @@ open class DshChatActivity : AppCompatActivity() {
 			.map { it.text }
 			.firstOrNull { it.isNotBlank() }
 		conversation.turns.forEachIndexed { index, turn ->
-			turn.user?.let { addLine(it.text, assistant = false) }
+			turn.user?.let { user ->
+				// upstream shows the attachments inside the user's message; the log only carries
+				// counts, so the bubble names them (an image-only message is a bubble too)
+				val label = buildString {
+					append(user.text)
+					if (user.images > 0) {
+						if (isNotEmpty()) append(' ')
+						append(getString(R.string.images_n, user.images))
+					}
+					if (user.files > 0) {
+						if (isNotEmpty()) append(' ')
+						append("📎 文件 ×" + user.files)
+					}
+				}
+				if (label.isNotBlank()) addLine(label, assistant = false)
+			}
 			val process = turn.blocks.filter { it is Block.Reasoning || it is Block.Tool }
 			val texts = turn.blocks.filterIsInstance<Block.Text>()
 			val notices = turn.blocks.filter { it is Block.Notice || it is Block.Compaction }
@@ -1110,14 +1134,20 @@ open class DshChatActivity : AppCompatActivity() {
 			liveModel = sessionModel
 			val modelId = sessionModel?.model ?: engine.currentRoute?.model ?: "deepseek-flash"
 			val effort = sessionModel?.effort ?: engine.currentRoute?.effort.orEmpty()
-			val label = when (modelId) {
-				null -> getString(R.string.dsh_chat_model_default)
-				"deepseek-flash" -> "DeepSeek-V4.1-Flash"
-				"deepseek-v4-pro" -> "DeepSeek-V4-Pro"
-				else -> modelId
-			}.removePrefix("DeepSeek-").removePrefix("deepseek-") + if (!effort.isNullOrBlank()) " · " + effort else ""
+			val label = modelDisplayName(modelId).removePrefix("DeepSeek-").removePrefix("deepseek-") +
+				if (!effort.isNullOrBlank()) " · " + effort else ""
 			findViewById<TextView>(R.id.chat_model_label)?.text = label
+			// the attachment warning names the model, so refresh it when the model changes
+			refreshAttachStrip()
 		}
+	}
+
+	/** The full name this app shows for a model id (the chip drops the vendor prefix). */
+	private fun modelDisplayName(modelId: String?): String = when (modelId) {
+		null -> getString(R.string.dsh_chat_model_default)
+		"deepseek-flash" -> "DeepSeek-V4.1-Flash"
+		"deepseek-v4-pro" -> "DeepSeek-V4-Pro"
+		else -> modelId
 	}
 
 	/**
