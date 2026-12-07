@@ -14,6 +14,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.jackwener.dsh.core.account.AccountRepository
 import io.github.jackwener.dsh.core.account.Loaded
 import io.github.jackwener.dsh.core.account.formatBalance
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -139,7 +140,7 @@ class DshAccountActivity : AppCompatActivity() {
 		lifecycleScope.launch {
 			account.avatar.collect { bitmap -> showAvatar(bitmap) }
 		}
-		account.refresh()
+		// render() asks for the wallet once it sees the signed-in state without a balance.
 		reload()
 	}
 
@@ -152,56 +153,75 @@ class DshAccountActivity : AppCompatActivity() {
 		}
 	}
 
+	/**
+	 * Renders the engine's account state and keeps following it: the wallet arrives a moment after
+	 * `account/details` answers, so a one-shot read left the card on "读取中…" forever.
+	 */
+	private var observing: Job? = null
+	private var refreshAsked = false
+
 	private fun reload() {
-		lifecycleScope.launch {
-			val st = account.state.value
-			val signedIn = st.signedIn
-			val profile = st.displayProfile
-			name.text = profile?.name ?: if (signedIn) "DeepSeek 账号" else "未登录"
-			contact.text = profile?.contact.orEmpty()
-			contact.visibility = if (contact.text.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
-			status.text = when {
-				signedIn -> "已登录 · 可用账号额度"
-				else -> "登录后可查看余额，也可以在设置里用 API Key"
-			}
-			status.setTextColor(if (signedIn) 0xFF22A06B.toInt() else 0xFF8A9099.toInt())
+		observing?.cancel()
+		observing = lifecycleScope.launch {
+			account.state.collect { st -> render(st) }
+		}
+	}
 
-			// wallet: only meaningful when signed in
-			val bal = st.balance
-			wallet.text = when {
-				!signedIn -> "—"
-				bal is Loaded.Ready -> bal.value.wallets.joinToString("  ") {
-					formatBalance(it.balance, it.symbol)
-				}.ifBlank { "0.00" }
-				bal is Loaded.Failed -> "读取失败"
-				else -> "读取中…"
-			}
+	private fun render(st: io.github.jackwener.dsh.core.account.AccountUi) {
+		if (isFinishing) return
+		val signedIn = st.signedIn
+		val profile = st.displayProfile
+		name.text = profile?.name ?: if (signedIn) "DeepSeek 账号" else "未登录"
+		contact.text = profile?.contact.orEmpty()
+		contact.visibility = if (contact.text.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+		status.text = when {
+			signedIn -> "已登录 · 可用账号额度"
+			else -> "登录后可查看余额，也可以在设置里用 API Key"
+		}
+		status.setTextColor(if (signedIn) 0xFF22A06B.toInt() else 0xFF8A9099.toInt())
 
-			body.removeAllViews()
-			if (signedIn) {
-				actionRow("退出登录", profile?.name ?: "DeepSeek", primary = false) {
-					lifecycleScope.launch {
-						runCatching { account.signOut() }
-						reload()
-					}
+		// wallet: only meaningful when signed in
+		val bal = st.balance
+		wallet.text = when {
+			!signedIn -> "—"
+			bal is Loaded.Ready -> bal.value.wallets.joinToString("  ") {
+				formatBalance(it.balance, it.symbol)
+			}.ifBlank { "0.00" }
+			bal is Loaded.Failed -> "读取失败"
+			else -> "读取中…"
+		}
+		// Ask once for the wallet when it is still unknown (signed in, nothing loaded yet).
+		if (signedIn && bal == null && !refreshAsked) {
+			refreshAsked = true
+			runCatching { account.refresh() }
+		}
+
+		body.removeAllViews()
+		if (signedIn) {
+			actionRow("退出登录", profile?.name ?: "DeepSeek", primary = false) {
+				lifecycleScope.launch {
+					runCatching { account.signOut() }
+					refreshAsked = false
+					reload()
 				}
-			} else {
-				actionRow("登录 DeepSeek 账号", "用浏览器完成登录，回来后自动刷新", primary = true) {
-					lifecycleScope.launch {
-						runCatching { account.startSignIn() }
-						runCatching {
-							account.authorizeUrl()?.let { url ->
-								startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-							}
+			}
+		} else {
+			actionRow("登录 DeepSeek 账号", "用浏览器完成登录，回来后自动刷新", primary = true) {
+				lifecycleScope.launch {
+					runCatching { account.startSignIn() }
+					runCatching {
+						account.authorizeUrl()?.let { url ->
+							startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
 						}
-						reload()
 					}
+					refreshAsked = false
+					reload()
 				}
 			}
-			actionRow("刷新", "重新读取头像和余额", primary = false) {
-				account.refresh()
-				reload()
-			}
+		}
+		actionRow("刷新", "重新读取头像和余额", primary = false) {
+			refreshAsked = true
+			runCatching { account.refresh() }
 		}
 	}
 
