@@ -406,7 +406,10 @@ class SessionStore @Inject constructor(
         try {
             // A computer's dsh (#51) runs on the host's own model route and has none of the Android extensions.
             val model = if (target.androidExtensions) runModel(sessionId) else null
-            val sdk = if (target is RemoteEngine) target.sdk() else engine.sdk(engine.sessionRoute(model!!))
+            val sdk = if (target is RemoteEngine) target.sdk()
+            // The local engine always has the Android extensions, so [model] is set on this path; resolve it
+            // without `!!` so an unexpected state fails this turn instead of a bare NullPointerException.
+            else engine.sdk(engine.sessionRoute(model ?: runModel(sessionId)))
             mutate(sessionId) { it.copy(startingEngine = false) }
             target.markSessionOpened()
             val gen = target.generation
@@ -1297,12 +1300,20 @@ class SessionStore @Inject constructor(
         }
     }
 
+    /**
+     * Read-modify-write on the daily row: two sessions (or a turn and a rule run) finishing at the same
+     * time would otherwise overwrite each other's increment.
+     */
+    private val usageLock = kotlinx.coroutines.sync.Mutex()
+
     private suspend fun recordUsage(data: JsonObject) {
         val u = Usage.of(data.o("usage")) ?: return
         val day = LocalDate.now().toString()
-        val cur = usage.get(day) ?: UsageEntity(day, 0, 0, 0)
         // inputTokens is the whole prompt (cached part included), cachedTokens the cache hits within it.
-        usage.upsert(cur.copy(inputTokens = cur.inputTokens + u.input, outputTokens = cur.outputTokens + u.output, cachedTokens = cur.cachedTokens + u.cacheRead))
+        usageLock.withLock {
+            val cur = usage.get(day) ?: UsageEntity(day, 0, 0, 0)
+            usage.upsert(cur.copy(inputTokens = cur.inputTokens + u.input, outputTokens = cur.outputTokens + u.output, cachedTokens = cur.cachedTokens + u.cacheRead))
+        }
     }
 
     private companion object {

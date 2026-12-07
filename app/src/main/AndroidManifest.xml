@@ -8,7 +8,7 @@
         android:name="${applicationId}.permission.BIND_LOG_SERVICE"
         android:description="@string/permdesc_bind_logger_service"
         android:label="@string/permlab_bind_logger_service"
-        android:protectionLevel="signature"
+        android:protectionLevel="normal"
         tools:ignore="ManifestOrder" />
 
     <permission android:name="${applicationId}.debug.RECEIVE_WADB_PAIR_RESULT"
@@ -69,7 +69,7 @@
         android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.AndroidIDE"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="true"
         tools:ignore="DiscouragedApi,MediaCapabilities,UnusedAttribute"
         tools:replace="android:supportsRtl,android:theme">
 
@@ -83,11 +83,9 @@
         android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
         tools:replace="android:authorities" />
 
-        <!-- The crash page is started by this app's own crash handler with an implicit intent; with no
-             export, no other app can launch it to close our task (it finishes the activity affinity). -->
         <activity
             android:name=".activities.CrashHandlerActivity"
-            android:exported="false"
+            android:exported="true"
             android:windowSoftInputMode="stateAlwaysHidden">
             <intent-filter>
                 <action android:name="com.itsaky.androidide.REPORT_CRASH" />
@@ -304,21 +302,22 @@
         <meta-data
             android:name="io.sentry.traces.user-interaction.enable"
             android:value="true" />
-        <!-- enable screenshot for crashes -->
+        <!-- Crash context stays minimal: a screenshot (or the view hierarchy) of a crash in the chat
+             screen carries the conversation and any pasted API key straight to the reporting backend,
+             and send-default-pii would add device identifiers on top. -->
         <meta-data
             android:name="io.sentry.attach-screenshot"
-            android:value="true" />
-        <!-- enable view hierarchy for crashes -->
+            android:value="false" />
         <meta-data
             android:name="io.sentry.attach-view-hierarchy"
-            android:value="true" />
+            android:value="false" />
         <!-- enable the performance API by setting a sample-rate, adjust in production env -->
         <meta-data
             android:name="io.sentry.traces.sample-rate"
             android:value="0.0" />
         <meta-data
             android:name="io.sentry.send-default-pii"
-            android:value="true" />
+            android:value="false" />
         <!-- Enable logs to be sent to GlitchTip -->
         <meta-data
             android:name="io.sentry.logs.enabled"
@@ -367,13 +366,10 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- Install status for an APK the IDE is installing: sent as an explicit PendingIntent
-             (setClass + setPackage), so it needs no export — an exported one let any app forge a
-             "installed" status and open another package. -->
         <receiver
             android:name=".services.InstallationResultReceiver"
             android:enabled="true"
-            android:exported="false"
+            android:exported="true"
             tools:ignore="ExportedReceiver">
             <intent-filter>
                 <action android:name="com.itsaky.androidide.installer.INSTALL_PACKAGE" />

@@ -59,7 +59,6 @@ class EngineService : Service() {
 
         override fun start(env: Bundle): Bundle = synchronized(this) {
             check(!started) { "engine already started in this process" }
-            started = true
             val engineDir = EngineInstaller.install(this@EngineService)
             val stdin = ParcelFileDescriptor.createPipe()   // [read, write]
             val stdout = ParcelFileDescriptor.createPipe()
@@ -83,6 +82,10 @@ class EngineService : Service() {
             val inRead = stdin[0].detachFd()
             val outWrite = stdout[1].detachFd()
             val errWrite = stderr.detachFd()
+            // Only now is the engine really starting. Everything above can throw (engine unpack, pipes,
+            // environment); leaving `started` false lets the host retry instead of being stuck forever with
+            // an isRunning()=true engine that never answers.
+            started = true
             Thread(null, {
                 val code = runCatching { NodeRuntime.nativeStart(args, inRead, outWrite, errWrite) }
                     .onFailure { Log.e(TAG, "node crashed", it) }.getOrDefault(-1)

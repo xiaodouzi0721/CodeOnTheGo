@@ -58,6 +58,24 @@ open class DshChatActivity : AppCompatActivity() {
 	private var lastRendered = ""
 	/** The newest state's running flag; the send button becomes a stop button while a turn runs. */
 	private var lastRunning = false
+	/**
+	 * Watchdog for a turn that keeps "running" without any new state: the engine keeps the process alive
+	 * but stops answering, which has no timeout of its own (a long prompt is legitimately slow). Instead of
+	 * guessing a timeout, the screen notices ten quiet minutes, logs it once, and tells the user.
+	 */
+	private var lastProgressAt = 0L
+	private var stuckNoticed = false
+	private val stuckCheck = object : Runnable {
+		override fun run() {
+			val quietFor = android.os.SystemClock.elapsedRealtime() - lastProgressAt
+			if (lastRunning && lastProgressAt > 0 && quietFor > STUCK_TURN_MS && !stuckNoticed) {
+				stuckNoticed = true
+				android.util.Log.w("DshChat", "turn has been running for ${quietFor / 1000}s with no new events")
+				addLine("已经 ${STUCK_TURN_MS / 60_000} 分钟没有新进展。如果看着像卡住了，可以点「停止」再重发。", assistant = true, dim = true)
+			}
+			scroll.postDelayed(this, 60_000)
+		}
+	}
 	/** Picked images, raw and uncompressed: (mime, base64) as the engine takes them. */
 	private val pendingImages = mutableListOf<Pair<String, String>>()
 	private var lastAssistantText: String? = null
@@ -150,6 +168,7 @@ open class DshChatActivity : AppCompatActivity() {
 	override fun onDestroy() {
 		// the todo dock hides through a delayed runnable on its own view: drop it with the window
 		findViewById<View>(R.id.chat_todo)?.removeCallbacks(hideTodoDock)
+		scroll.removeCallbacks(stuckCheck)
 		runCatching { tts?.stop(); tts?.shutdown() }
 		tts = null
 		observing?.cancel()
@@ -170,6 +189,10 @@ open class DshChatActivity : AppCompatActivity() {
 				refreshQueue(live.queue)
 			}
 		}
+		lastProgressAt = android.os.SystemClock.elapsedRealtime()
+		stuckNoticed = false
+		scroll.removeCallbacks(stuckCheck)
+		scroll.postDelayed(stuckCheck, 60_000)
 	}
 
 	private fun startNewSession() = openSession(null)
@@ -1021,6 +1044,9 @@ open class DshChatActivity : AppCompatActivity() {
 		if (stamp == lastRendered) return
 		lastRendered = stamp
 		lastRunning = running
+		// Every new state is progress: the stuck-turn check below counts from here.
+		lastProgressAt = android.os.SystemClock.elapsedRealtime()
+		stuckNoticed = false
 		refreshSendButton()
 		messages.removeAllViews()
 		greeting.visibility = if (conversation.turns.isEmpty()) View.VISIBLE else View.GONE
@@ -1662,5 +1688,7 @@ open class DshChatActivity : AppCompatActivity() {
 		const val MAX_IMAGE_BYTES = 12 * 1024 * 1024
 		/** A text file is typed into the composer, so it stays small. */
 		const val MAX_FILE_BYTES = 200_000
+		/** How long a turn may run without any new state before the screen says it looks stuck. */
+		const val STUCK_TURN_MS = 10 * 60_000L
 	}
 }

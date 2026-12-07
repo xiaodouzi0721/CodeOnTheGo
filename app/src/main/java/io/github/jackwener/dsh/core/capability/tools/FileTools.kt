@@ -465,8 +465,25 @@ class FileTools @Inject constructor(@ApplicationContext private val context: Con
                             }
                         }
                     }
-                    if (out.exists()) out.delete()
-                    if (!tmp.renameTo(out)) throw IllegalStateException("cannot write ${out.path}")
+                    // Replace atomically where the filesystem allows it; the old archive is never deleted
+                    // before the new one is in place (a failed rename used to lose both).
+                    runCatching {
+                        java.nio.file.Files.move(
+                            tmp.toPath(), out.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                            java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        )
+                    }.getOrElse {
+                        // SD cards (FUSE) refuse ATOMIC_MOVE: move the old file aside, then swap.
+                        val old = File(out.parentFile, ".${out.name}.old")
+                        old.delete()
+                        if (out.exists() && !out.renameTo(old)) throw IllegalStateException("cannot replace ${out.path}")
+                        if (!tmp.renameTo(out)) {
+                            runCatching { old.renameTo(out) }
+                            throw IllegalStateException("cannot write ${out.path}")
+                        }
+                        old.delete()
+                    }
                 } finally { tmp.delete() }
                 ToolResult.text("Created ${out.describe()} ($files files)")
             }
