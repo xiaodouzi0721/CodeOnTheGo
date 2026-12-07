@@ -124,7 +124,7 @@ public class LogSenderService extends Service {
 		}
 
 		if (!result) {
-			Toast.makeText(this, getString(R.string.msg_bind_service_failed), Toast.LENGTH_SHORT).show();
+			// Bind failure is logged only: the toast would land on top of whatever the user is doing.
 			actionStopService();
 		}
 	}

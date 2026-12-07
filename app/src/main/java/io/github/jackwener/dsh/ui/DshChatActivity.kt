@@ -85,7 +85,7 @@ open class DshChatActivity : AppCompatActivity() {
 		findViewById<ImageButton>(R.id.chat_settings).setOnClickListener {
 			startActivity(Intent(this, DshSettingsActivity::class.java))
 		}
-		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showComposeModelMenu() }
+		findViewById<TextView>(R.id.chat_model_label).setOnClickListener { showModelMenu() }
 
 		findViewById<ImageButton>(R.id.chat_attach).setOnClickListener { pickImages() }
 		findViewById<ImageButton>(R.id.chat_voice).setOnClickListener { startVoice() }
@@ -862,7 +862,7 @@ open class DshChatActivity : AppCompatActivity() {
 		val id = sessionId
 		lifecycleScope.launch {
 			val sessionModel = id?.let { runCatching { sessions.state(it).value.model }.getOrNull() }
-			val modelId = sessionModel?.model ?: engine.currentRoute?.model
+			val modelId = sessionModel?.model ?: engine.currentRoute?.model ?: "deepseek-flash"
 			val effort = sessionModel?.effort ?: engine.currentRoute?.effort.orEmpty()
 			val label = when (modelId) {
 				null -> getString(R.string.dsh_chat_model_default)
