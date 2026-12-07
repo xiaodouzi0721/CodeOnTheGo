@@ -62,7 +62,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		// 余额: one tap asks DeepSeek what is left (needs the key above).
 		val balance = row("账户余额", "点这里查询", null)
 		balance.setOnClickListener { showBalance(balance) }
-		row(getString(R.string.dsh_settings_engine), engine.state.value.toString(), null)
+		row(getString(R.string.dsh_settings_engine), engineLabel(), null)
 		row(getString(R.string.dsh_settings_restart), getString(R.string.dsh_settings_restart_hint)) {
 			lifecycleScope.launch {
 				runCatching { engine.stop() }
@@ -73,16 +73,21 @@ class DshSettingsActivity : AppCompatActivity() {
 
 		// ---- 模型 ------------------------------------------------------------------------------
 		section("模型")
-		val modelRow = row(getString(R.string.dsh_settings_model), "") { showModelPicker() }
+		// The detail line is a placeholder, not "": row() only creates the second TextView when the text
+		// is non-blank, and these two rows are filled once the engine/settings state is read.
+		val modelRow = row(getString(R.string.dsh_settings_model), "读取中…") { showModelPicker() }
 		lifecycleScope.launch {
-			val route = engine.currentRoute
-			val label = route?.let {
-				it.model.removePrefix("deepseek-").removePrefix("DeepSeek-") +
-					(if (it.effort.isNotBlank()) " · " + it.effort else "")
-			} ?: getString(R.string.dsh_chat_model_default)
-			(modelRow.getChildAt(1) as? TextView)?.text = label
+			val st = runCatching { settings.current() }.getOrNull()
+			val route = runCatching { engine.currentRoute }.getOrNull()
+			val label = when {
+				route != null -> route.model.removePrefix("deepseek-").removePrefix("DeepSeek-") +
+					(if (route.effort.isNotBlank()) " · " + route.effort else "")
+				st != null && st.model.isNotBlank() -> st.model.removePrefix("deepseek-").removePrefix("DeepSeek-")
+				else -> getString(R.string.dsh_chat_model_default)
+			}
+			if (!isFinishing) (modelRow.getChildAt(1) as? TextView)?.text = label
 		}
-		val webRow = row(getString(R.string.dsh_settings_web_search), "", null)
+		val webRow = row(getString(R.string.dsh_settings_web_search), "读取中…", null)
 		lifecycleScope.launch {
 			runCatching { settings.current() }.getOrNull()?.let { st ->
 				if (!isFinishing) (webRow.getChildAt(1) as? TextView)?.text =
@@ -285,6 +290,14 @@ class DshSettingsActivity : AppCompatActivity() {
 	}
 
 	private fun usageLabel(): String = "点开查看各日用量"
+
+	/** The engine state in words (it is an enum, and "Stopped" next to Chinese rows reads wrong). */
+	private fun engineLabel(): String = when (engine.state.value.toString()) {
+		"Ready" -> "运行中"
+		"Stopped" -> "已停止（打开聊天会自动启动）"
+		"Starting" -> "启动中…"
+		else -> engine.state.value.toString()
+	}
 
 	private fun workspaceLabel(): String =
 		runCatching { java.io.File(filesDir, "home").path }.getOrDefault("")

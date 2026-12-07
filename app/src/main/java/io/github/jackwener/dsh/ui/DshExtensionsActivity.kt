@@ -45,14 +45,14 @@ class DshExtensionsActivity : AppCompatActivity() {
 		}
 		header.addView(TextView(this).apply {
 			text = getString(R.string.dsh_extensions_title)
-			textSize = 17f
+			textSize = 16f
 			setTextColor(0xFFFFFFFF.toInt())
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 			setPadding(18, 18, 8, 18)
 		}, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 		addButton = TextView(this).apply {
 			text = getString(R.string.dsh_automation_add)
-			textSize = 14f
+			textSize = 13f
 			setTextColor(0xFF5AC8FA.toInt())
 			setPadding(8, 18, 18, 18)
 		}
@@ -71,7 +71,7 @@ class DshExtensionsActivity : AppCompatActivity() {
 			if (servers.isEmpty()) {
 				list.addView(TextView(this@DshExtensionsActivity).apply {
 					text = getString(R.string.dsh_extensions_empty)
-					textSize = 14f
+					textSize = 13f
 					setTextColor(0xFF6B7280.toInt())
 					setPadding(8, 24, 8, 24)
 				})
@@ -97,14 +97,14 @@ class DshExtensionsActivity : AppCompatActivity() {
 		}
 		box.addView(TextView(this).apply {
 			text = server.name
-			textSize = 15.5f
+			textSize = 14.5f
 			setTextColor(0xFF0B1F3A.toInt())
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 		})
 		box.addView(TextView(this).apply {
 			text = (server.url ?: server.`package` ?: getString(R.string.dsh_extensions_local)) +
 				" · " + if (server.enabled) getString(R.string.dsh_extensions_on) else getString(R.string.dsh_extensions_off)
-			textSize = 12.5f
+			textSize = 12f
 			setTextColor(0xFF6B7280.toInt())
 			setPadding(0, 4, 0, 0)
 		})
