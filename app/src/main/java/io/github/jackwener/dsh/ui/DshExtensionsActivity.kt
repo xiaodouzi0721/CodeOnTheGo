@@ -77,7 +77,11 @@ class DshExtensionsActivity : AppCompatActivity() {
 				})
 				return@launch
 			}
-			servers.forEach { s -> list.addView(serverRow(s)) }
+			servers.forEach { s ->
+				list.addView(serverRow(s), LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+				).apply { bottomMargin = 12 })
+			}
 		}
 	}
 
@@ -104,9 +108,23 @@ class DshExtensionsActivity : AppCompatActivity() {
 			setTextColor(0xFF6B7280.toInt())
 			setPadding(0, 4, 0, 0)
 		})
-		list.addView(box, LinearLayout.LayoutParams(
-			LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-		).apply { bottomMargin = 12 })
+		// Long press removes it. Without this a server added by mistake (or by 分享) could never go away.
+		// (The row used to be added to the list here AND by the caller, which crashed this screen with
+		// "The specified child already has a parent" as soon as any server existed.)
+		box.setOnLongClickListener {
+			AlertDialog.Builder(this)
+				.setTitle(server.name)
+				.setMessage(server.url ?: server.`package` ?: getString(R.string.dsh_extensions_local))
+				.setPositiveButton(R.string.dsh_automation_delete) { _, _ ->
+					lifecycleScope.launch {
+						runCatching { settings.deleteMcpServer(server.id) }
+						reload()
+					}
+				}
+				.setNegativeButton(R.string.dsh_chat_key_cancel, null)
+				.show()
+			true
+		}
 		return box
 	}
 
