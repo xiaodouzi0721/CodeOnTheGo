@@ -61,6 +61,11 @@ open class DshChatActivity : AppCompatActivity() {
 	/** Picked images, raw and uncompressed: (mime, base64) as the engine takes them. */
 	private val pendingImages = mutableListOf<Pair<String, String>>()
 	private var lastAssistantText: String? = null
+	/**
+	 * The conversation's own model, as last seen on its state: the model menu marks the same model
+	 * and effort the chip shows (the engine route can lag behind a switch made in this chat).
+	 */
+	private var liveModel: SessionModel? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -895,6 +900,7 @@ open class DshChatActivity : AppCompatActivity() {
 		val id = sessionId
 		lifecycleScope.launch {
 			val sessionModel = id?.let { runCatching { sessions.state(it).value.model }.getOrNull() }
+			liveModel = sessionModel
 			val modelId = sessionModel?.model ?: engine.currentRoute?.model ?: "deepseek-flash"
 			val effort = sessionModel?.effort ?: engine.currentRoute?.effort.orEmpty()
 			val label = when (modelId) {
@@ -989,9 +995,11 @@ open class DshChatActivity : AppCompatActivity() {
 
 	private fun showModelMenu() {
 		val route = engine.currentRoute
-		val provider = route?.provider ?: "deepseek-official"
-		val currentModel = route?.model ?: "deepseek-flash"
-		val currentEffort = route?.effort.orEmpty()
+		// the menu shows (and keeps) what this conversation runs: same values as the chip
+		val sessionModel = liveModel
+		val provider = sessionModel?.provider ?: route?.provider ?: "deepseek-official"
+		val currentModel = sessionModel?.model ?: route?.model ?: "deepseek-flash"
+		val currentEffort = sessionModel?.effort ?: route?.effort.orEmpty()
 		val models = listOf(
 			"deepseek-flash" to "DeepSeek-V4.1-Flash",
 			"deepseek-v4-pro" to "DeepSeek-V4-Pro",
