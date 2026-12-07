@@ -56,6 +56,8 @@ open class DshChatActivity : AppCompatActivity() {
 	private lateinit var greeting: View
 	private lateinit var drawer: androidx.drawerlayout.widget.DrawerLayout
 	private var lastRendered = ""
+	/** The newest state's running flag; the send button becomes a stop button while a turn runs. */
+	private var lastRunning = false
 	/** Picked images, raw and uncompressed: (mime, base64) as the engine takes them. */
 	private val pendingImages = mutableListOf<Pair<String, String>>()
 	private var lastAssistantText: String? = null
@@ -130,6 +132,13 @@ open class DshChatActivity : AppCompatActivity() {
 			}
 			startActivityForResult(android.content.Intent.createChooser(intent, getString(R.string.dsh_chat_attach)), REQ_IMAGES)
 		}.onFailure { addLine("打不开相册：" + (it.message ?: ""), assistant = true, dim = true) }
+	}
+
+	override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+		super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+		if (requestCode == REQ_MIC && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+			startVoice()
+		}
 	}
 
 	override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
@@ -302,6 +311,15 @@ open class DshChatActivity : AppCompatActivity() {
 
 	/** System speech recognizer fills the composer. */
 	private fun startVoice() {
+		if (androidx.core.content.ContextCompat.checkSelfPermission(
+				this, android.Manifest.permission.RECORD_AUDIO,
+			) != android.content.pm.PackageManager.PERMISSION_GRANTED
+		) {
+			androidx.core.app.ActivityCompat.requestPermissions(
+				this, arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC,
+			)
+			return
+		}
 		runCatching {
 			val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
 				putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -391,12 +409,8 @@ open class DshChatActivity : AppCompatActivity() {
 			io.github.jackwener.dsh.core.model.SessionModes.Code,
 			io.github.jackwener.dsh.core.model.SessionModes.Chat,
 		).firstOrNull { it.id == live.modeId }
-				if (mode != null) {
-					modeChip.text = mode.name.ifBlank { mode.id }
-					modeChip.visibility = View.VISIBLE
-				} else {
-					modeChip.visibility = View.GONE
-				}
+				modeChip.text = mode?.let { it.name.ifBlank { it.id } } ?: getString(R.string.dsh_mode_title)
+				modeChip.visibility = View.VISIBLE
 			}
 		}
 	}
@@ -489,8 +503,12 @@ open class DshChatActivity : AppCompatActivity() {
 	}
 
 	private fun submit() {
-		val text = input.text?.toString()?.trim().orEmpty()
 		val id = sessionId ?: return
+		if (lastRunning) {
+			lifecycleScope.launch { runCatching { sessions.stop(id) } }
+			return
+		}
+		val text = input.text?.toString()?.trim().orEmpty()
 		if (text.isEmpty()) return
 		input.setText("")
 		val images = pendingImages.toList()
@@ -511,6 +529,11 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 		if (stamp == lastRendered) return
 		lastRendered = stamp
+		lastRunning = running
+		(findViewById<ImageButton>(R.id.chat_send))?.apply {
+			setImageResource(if (running) android.R.drawable.ic_media_pause else R.drawable.dsw_send_outline)
+			contentDescription = getString(if (running) R.string.dsh_chat_stop else R.string.dsh_chat_send)
+		}
 		messages.removeAllViews()
 		greeting.visibility = if (conversation.turns.isEmpty()) View.VISIBLE else View.GONE
 		lastAssistantText = conversation.turns.asReversed().asSequence()
@@ -1095,5 +1118,6 @@ open class DshChatActivity : AppCompatActivity() {
 		const val REQ_IMAGES = 0x11
 		const val REQ_VOICE = 0x12
 		const val REQ_FILE = 0x13
+		const val REQ_MIC = 0x14
 	}
 }
