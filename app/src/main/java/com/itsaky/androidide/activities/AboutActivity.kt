@@ -243,7 +243,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 				status.text = "正在下载 ${s.m.versionName}… $pct%（${s.done / 1024 / 1024} / ${s.total / 1024 / 1024} MB）"
 				updateBar?.visibility = View.VISIBLE
 				updateBar?.isIndeterminate = s.total <= 0
-				updateBar?.progress = pct
+				updateBar?.progress = pct.toInt()
 				updateCheck?.visibility = View.GONE
 				updateDownload?.visibility = View.GONE
 				updateInstall?.visibility = View.GONE
