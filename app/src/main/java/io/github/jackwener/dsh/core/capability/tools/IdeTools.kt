@@ -210,8 +210,8 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				"`.dsh-bak`). Use this for edits to code the user is working on; use `ide_write_file` only " +
 				"for brand-new files nobody has looked at yet.",
 			{
-				reqStr("path", "File path relative to /sdcard/CodeOnTheGoProjects")
-				reqStr("content", "The complete new file content")
+				string("path", "File path relative to /sdcard/CodeOnTheGoProjects", required = true)
+				string("content", "The complete new file content", required = true)
 				string("summary", "One line for the card: what changed and why", required = false)
 			},
 		) {
