@@ -13,6 +13,7 @@ import io.github.jackwener.dsh.core.model.Risk
 import io.github.jackwener.dsh.core.model.ToolGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import javax.inject.Inject
@@ -71,6 +72,103 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 
 	override val tools = listOf(
 		object : Tool(
+		// ---- 终端：让助手的命令跑在 IDE 那套工具链环境里 ------------------------------------------------
+		// The engine's own `bash` tool is a bare /system/bin/sh. This one starts the same kind of shell the
+		// IDE terminal does, with the bundled JDK, Android SDK and the usr/ prefix on PATH, so "build it"
+		// works without the user copying commands into the terminal by hand.
+		object : Tool(
+			"ide_terminal", ToolGroup.Ide, Risk.write, false,
+			"Run a shell command with the IDE toolchain environment (bundled OpenJDK 21, Android SDK " +
+				"platform/build-tools, the usr/ prefix on PATH, HOME = the app's home) in a project folder, and " +
+				"return its output and exit code. Use this — not `bash` — for anything that needs java, javac or " +
+				"a project's ./gradlew; `bash` is a bare /system/bin/sh without that environment. Runs without " +
+				"the IDE being open. Default timeout 120 s; a Gradle build needs a longer timeout and usually " +
+				"`./gradlew :app:assembleDebug --offline`.",
+			{
+				reqStr("command", "Shell command to run")
+				string("project", "Project folder (default: the project named by the command's path)", required = false)
+				string("workdir", "Working directory, absolute or relative to the projects folder", required = false)
+				int("timeoutSeconds", "Kill the command after this many seconds (default 120, max 600)", required = false)
+			},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				val command = args.str("command")?.trim().orEmpty()
+				if (command.isEmpty()) return@withContext ToolResult.error("bad_args", "command is required")
+				if (!hasAllFilesAccess()) return@withContext permissionMissing()
+				val timeout = (args.int("timeoutSeconds") ?: 120).coerceIn(5, 600)
+				val cwd = runCatching {
+					args.str("workdir")?.takeIf { it.isNotBlank() }?.let { resolve(it) }
+						?: args.str("project")?.takeIf { it.isNotBlank() }?.let { resolve(it) }
+						?: root
+				}.getOrElse { return@withContext ToolResult.error("bad_args", it.message ?: "bad workdir") }
+				if (!cwd.isDirectory) {
+					return@withContext ToolResult.error("no_project", "Not a folder: ${cwd.path}")
+				}
+
+				val files = context.filesDir
+				val home = File(files, "home")
+				val prefix = File(files, "usr")
+				val tmp = File(files, "tmp").apply { runCatching { mkdirs() } }
+				val env = mapOf(
+					"HOME" to home.path,
+					"PREFIX" to prefix.path,
+					"PATH" to "${prefix.path}/bin:${prefix.path}/bin/applets:/system/bin:/system/xbin:/sbin",
+					"JAVA_HOME" to File(prefix, "lib/jvm/java-21-openjdk").path,
+					"ANDROID_HOME" to File(home, "android-sdk").path,
+					"ANDROID_SDK_ROOT" to File(home, "android-sdk").path,
+					"GRADLE_USER_HOME" to File(home, ".gradle").path,
+					"TMPDIR" to tmp.path,
+					"LANG" to "en_US.UTF-8",
+					"TERM" to "dumb",
+				).filterValues { it.isNotBlank() }
+				val started = System.currentTimeMillis()
+				val process = runCatching {
+					ProcessBuilder("/system/bin/sh", "-c", command)
+						.directory(cwd)
+						.redirectErrorStream(true)
+						.apply { environment().putAll(env) }
+						.start()
+				}.getOrElse { e ->
+					return@withContext ToolResult.error("terminal_failed", e.message ?: e.javaClass.simpleName)
+				}
+				// Drain the pipe on its own thread: waiting for the process first would deadlock once the
+				// child writes more than a pipe buffer (a Gradle build easily does).
+				val text = java.lang.StringBuilder()
+				val pump = Thread {
+					runCatching {
+						process.inputStream.bufferedReader().forEachLine { line ->
+							synchronized(text) {
+								if (text.length < MAX_TERMINAL_CHARS) text.append(line).append('\n')
+							}
+						}
+					}
+				}.apply { isDaemon = true; name = "ide-terminal-pump"; start() }
+				val done = runCatching {
+					process.waitFor(timeout.toLong(), java.util.concurrent.TimeUnit.SECONDS)
+				}.getOrDefault(false)
+				if (!done) {
+					runCatching { process.destroyForcibly() }
+					runCatching { pump.join(500) }
+					val partial = synchronized(text) { text.toString() }.trimEnd()
+					return@withContext ToolResult.text(
+						"exit timeout · ${timeout}s · ${cwd.path}\n" +
+							(if (partial.isBlank()) "（超时前没有输出）" else partial.takeLast(MAX_TERMINAL_CHARS)),
+					)
+				}
+				runCatching { pump.join(1_500) }
+				val code = runCatching { process.exitValue() }.getOrDefault(-1)
+				val body = synchronized(text) { text.toString() }.trimEnd()
+				val took = (System.currentTimeMillis() - started) / 1000
+				ToolResult.text(
+					buildString {
+						append("exit ").append(code).append(" · ").append(took).append("s · ").append(cwd.path)
+						append('\n')
+						append(if (body.isBlank()) "（没有输出）" else body.takeLast(MAX_TERMINAL_CHARS))
+					},
+				)
+			}
+		},
+
 			"ide_projects", ToolGroup.Ide, Risk.read, false,
 			"List the Android projects of this app's IDE (DSH Studio), with their size and last change. " +
 				"They live in the DSH Studio projects folder /sdcard/CodeOnTheGoProjects (that path keeps the " +
@@ -280,6 +378,8 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 		const val MAX_ERRORS = 40
 		const val LAST_LINES = 30
 		const val MAX_SELECTION = 4_000
+		/** Terminal output kept for the model: enough for a stack trace, not enough to flood a turn. */
+		const val MAX_TERMINAL_CHARS = 12_000
 		const val MAX_OPEN = 15
 	}
 }

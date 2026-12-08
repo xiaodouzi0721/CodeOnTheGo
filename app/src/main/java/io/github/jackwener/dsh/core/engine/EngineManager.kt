@@ -681,11 +681,16 @@ class EngineManager @Inject constructor(
             - `ide_projects`：列出工程（名字、大小、最后修改、是不是 Gradle 工程）。
             - `ide_list_files` / `ide_read_file` / `ide_write_file`：在工程目录里看 / 读 / 写文件，路径相对 `/sdcard/CodeOnTheGoProjects`，不能越出这个目录。
             - 工程目录之外的文件用 `bash`、`read`、`write`（工作目录是 App 私有 home，`/sdcard` 可直接访问）。
+            - `ide_terminal`：在 IDE 工具链环境里执行一条 shell 命令并返回输出和退出码（JDK 21 / Android SDK / usr/bin 都在），默认工作目录是工程根。
+            - `ide_build`：让 IDE 自己的 Gradle 构建服务跑一个任务（需要用户在 IDE 里打开过工程）。
+            - `ide_editor_state` / `ide_open_file`：看用户当前在编辑器里看什么、把某个文件跳到某一行。
             
             ## 怎么配合得更好
             - 问“有哪些项目”就直接 `ide_projects`，不要扫全盘。
             - 改工程代码前先 `ide_read_file` 读原文，再用 `edit` 或 `ide_write_file` 落盘——写的是真实工程文件，用户在编辑器里重新打开就能看到。
-            - 引擎的 `bash` 环境很干净（`/system/bin/sh` + toybox，PATH 一般只有 `files/bin`、`/system/bin`），**没有 IDE 终端的 JDK/Gradle 环境变量**；要构建时先 `command -v java` / `command -v gradle` 探一下，没有就告诉用户去 IDE 的终端里跑，别硬编。
+            - **要跑 java / javac / gradlew 就用 `ide_terminal`**：它跑在 IDE 的工具链环境里（自带 OpenJDK 21、Android SDK、`usr/bin` 在 PATH、HOME 指向 App home），默认工作目录是工程根，可以指定 `project`/`workdir`，默认 120 秒超时可调。
+            - `bash` 是裸的 `/system/bin/sh`（toybox，PATH 只有 `files/bin`、`/system/bin`），**没有** JDK/SDK 环境；只有不需要这些的命令才用它。
+            - 构建一个 Gradle 工程：`ide_terminal` + `cd <工程>` 后跑 `./gradlew :app:assembleDebug --offline`（首次可能要联网下依赖，时间给够：`timeoutSeconds` 300+）。
             - 读大批文件、跑构建这类耗时的活，先说一句在做什么，再动手。
             - 用中文回答，简短；代码和路径保持原样。
         """.trimIndent() + "\n"
