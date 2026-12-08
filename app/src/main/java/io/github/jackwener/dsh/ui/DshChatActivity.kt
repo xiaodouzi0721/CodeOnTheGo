@@ -96,6 +96,8 @@ open class DshChatActivity : AppCompatActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.activity_dsh_chat)
+		// The chat draws its own surfaces: give the finished screen the bundled font and night colours.
+		DshPalette.apply(window.decorView)
 		messages = findViewById(R.id.chat_messages)
 		scroll = findViewById(R.id.chat_scroll)
 		input = findViewById(R.id.chat_input)
@@ -180,8 +182,6 @@ open class DshChatActivity : AppCompatActivity() {
 		runCatching { tts?.stop(); tts?.shutdown() }
 		tts = null
 		observing?.cancel()
-		// Left on purpose (back / a new session): the resume note is about the process dying in a chat.
-		if (isFinishing) runCatching { getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_IN_CHAT).apply() }
 		super.onDestroy()
 	}
 
@@ -1259,6 +1259,8 @@ open class DshChatActivity : AppCompatActivity() {
 				setPadding(16, 10, 16, 10)
 			}
 		}
+		// Dynamic content arrives after the one-shot pass, so each new line is recoloured on its own.
+		DshPalette.recolorForNight(tv)
 		messages.addView(tv, LinearLayout.LayoutParams(
 			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
 		).apply {
@@ -1707,27 +1709,8 @@ open class DshChatActivity : AppCompatActivity() {
 			.onFailure { addLine(getString(R.string.dsh_chat_tts_failed), assistant = true, dim = true) }
 	}
 
-	/**
-	 * The process can die while the user is in a chat (the phone is short on RAM). Remembering that the
-	 * chat was the last screen lets the launcher trampoline land back in it instead of dropping the user
-	 * on the menu. Cleared when the chat is left on purpose.
-	 */
-	override fun onStop() {
-		super.onStop()
-		runCatching {
-			getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-				.putBoolean(KEY_IN_CHAT, true)
-				.putLong(KEY_AT, System.currentTimeMillis())
-				.apply()
-		}
-	}
-
-	companion object {
+	private companion object {
 		const val KEY_SESSION = "dsh.chat.session"
-		/** Shared with MainActivity: where the "user was in a chat" note lives. */
-		const val PREFS = "dsh_resume"
-		const val KEY_IN_CHAT = "in_chat"
-		const val KEY_AT = "at"
 		const val REQ_IMAGES = 0x11
 		const val REQ_VOICE = 0x12
 		const val REQ_FILE = 0x13

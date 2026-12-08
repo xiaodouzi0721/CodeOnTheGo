@@ -73,6 +73,8 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			"https://github.com/jackwener/DSH-Android",
 		)
 		binding.aboutContactContainer?.let { fillContact(it) }
+		// Same bundled font and night palette as the AI pages: this screen is built in code too.
+		io.github.jackwener.dsh.ui.DshPalette.apply(binding.root)
 	}
 
 	/** Build/device/engine facts, one row each. */

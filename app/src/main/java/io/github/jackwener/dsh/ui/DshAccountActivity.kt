@@ -136,6 +136,7 @@ class DshAccountActivity : AppCompatActivity() {
 		root.addView(android.widget.ScrollView(this).apply { addView(body) },
 			LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 		setContentView(root)
+		DshPalette.apply(root)
 
 		lifecycleScope.launch {
 			account.avatar.collect { bitmap -> showAvatar(bitmap) }
