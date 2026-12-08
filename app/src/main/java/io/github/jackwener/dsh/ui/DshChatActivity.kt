@@ -182,7 +182,23 @@ open class DshChatActivity : AppCompatActivity() {
 		runCatching { tts?.stop(); tts?.shutdown() }
 		tts = null
 		observing?.cancel()
+		// Left on purpose (back / another screen): the note only says "the process died in a chat".
+		if (isFinishing) runCatching { getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_IN_CHAT).apply() }
 		super.onDestroy()
+	}
+
+	/**
+	 * The phone kills this process when RAM runs out; remembering that the chat was the last screen lets
+	 * the next launch land back in it instead of on the menu.
+	 */
+	override fun onStop() {
+		super.onStop()
+		runCatching {
+			getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+				.putBoolean(KEY_IN_CHAT, true)
+				.putLong(KEY_AT, System.currentTimeMillis())
+				.apply()
+		}
 	}
 
 	private fun openSession(existing: String?) {
@@ -1709,8 +1725,12 @@ open class DshChatActivity : AppCompatActivity() {
 			.onFailure { addLine(getString(R.string.dsh_chat_tts_failed), assistant = true, dim = true) }
 	}
 
-	private companion object {
+	companion object {
 		const val KEY_SESSION = "dsh.chat.session"
+		/** Shared with MainActivity: where the "user was in a chat" note lives. */
+		const val PREFS = "dsh_resume"
+		const val KEY_IN_CHAT = "in_chat"
+		const val KEY_AT = "at"
 		const val REQ_IMAGES = 0x11
 		const val REQ_VOICE = 0x12
 		const val REQ_FILE = 0x13
