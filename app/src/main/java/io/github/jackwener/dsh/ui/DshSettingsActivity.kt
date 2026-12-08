@@ -231,7 +231,7 @@ class DshSettingsActivity : AppCompatActivity() {
 			startActivity(
 				android.content.Intent(
 					android.content.Intent.ACTION_VIEW,
-					android.net.Uri.parse("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/tag/dsh-latest"),
+					android.net.Uri.parse("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest"),
 				),
 			)
 		}
