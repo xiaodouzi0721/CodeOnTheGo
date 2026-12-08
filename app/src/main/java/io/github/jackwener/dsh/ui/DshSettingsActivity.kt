@@ -50,6 +50,8 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	private fun build() {
 		list.removeAllViews()
+		// ---- 账号（最重要，放最上面）----------------------------------------------------------------
+		buildAccountHeader()
 		// ---- 连接 ------------------------------------------------------------------------------
 		section("连接")
 		// SecretStore reads and decrypts through AndroidKeyStore: never on the main thread. The row is
@@ -60,10 +62,25 @@ class DshSettingsActivity : AppCompatActivity() {
 			if (!isFinishing) rowDetail(keyRow)?.text =
 				key?.let { mask(it) } ?: getString(R.string.dsh_settings_key_empty)
 		}
-		// 余额: one tap asks DeepSeek what is left (needs the key above).
-		val balance = row("账户余额", "点这里查询", null)
-		balance.setOnClickListener { showBalance(balance) }
-		row(getString(R.string.dsh_settings_engine), engineLabel(), null)
+		// 引擎 state is informational, but tapping it offers the two things people actually want:重启 or 关闭。
+		val engineRow = row(getString(R.string.dsh_settings_engine), engineLabel(), null)
+		engineRow.setOnClickListener {
+			val actions = listOf("重启引擎", "关闭引擎", "取消")
+			io.github.jackwener.dsh.ui.DshDialogs.choose(this, "AI 引擎 · " + engineLabel(), actions) { index ->
+				when (index) {
+					0 -> lifecycleScope.launch {
+						runCatching { engine.stop() }
+						runCatching { engine.keepAlive() }
+						build()
+					}
+					1 -> lifecycleScope.launch {
+						runCatching { engine.stop() }
+						build()
+					}
+					else -> Unit
+				}
+			}
+		}
 		row(getString(R.string.dsh_settings_restart), getString(R.string.dsh_settings_restart_hint)) {
 			lifecycleScope.launch {
 				runCatching { engine.stop() }
@@ -105,9 +122,6 @@ class DshSettingsActivity : AppCompatActivity() {
 		}
 		row("扩展（MCP 服务器）", "让 AI 调用别的服务的工具") {
 			startActivity(android.content.Intent(this, DshExtensionsActivity::class.java))
-		}
-		row(getString(R.string.dsh_account_title), getString(R.string.dsh_account_hint)) {
-			startActivity(android.content.Intent(this, DshAccountActivity::class.java))
 		}
 
 		// ---- 更新与其它 ------------------------------------------------------------------------
@@ -151,9 +165,25 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_settings_trajectory), "看看这一轮 AI 都做了什么") {
 			startActivity(android.content.Intent(this, DshTrajectoryActivity::class.java))
 		}
-		row(getString(R.string.dsh_settings_workspace), workspaceLabel(), null)
+		val workspaceRow = row(getString(R.string.dsh_settings_workspace), workspaceLabel(), null)
+		workspaceRow.setOnClickListener {
+			val path = workspaceLabel()
+			io.github.jackwener.dsh.ui.DshDialogs.show(
+				this,
+				"工作区",
+				"AI 的 bash/read/write 能直接访问这里：\n\n$path\n\n工程目录是 /sdcard/CodeOnTheGoProjects。",
+			)
+		}
 		// 远程模式 has no implementation yet: say so instead of pretending the row opens something.
-		row(getString(R.string.dsh_settings_remote), "暂未实现（需要电脑端运行 dsh）", null)
+		val remoteRow = row(getString(R.string.dsh_settings_remote), "暂未实现（需要电脑端运行 dsh）", null)
+		remoteRow.setOnClickListener {
+			io.github.jackwener.dsh.ui.DshDialogs.show(
+				this,
+				"远程模式",
+				"还没做。计划是在电脑上跑 dsh，手机通过局域网连过去，用电脑的算力跑引擎和构建。" +
+					"\n\n现在可以先用：手机上的 IDE 终端 + AI 工具（ide_terminal / ide_build）。",
+			)
+		}
 		// 构建环境自检/修复: the Gradle distribution and the toolchain, checked the same way the splash does.
 		var doctorRow: LinearLayout? = null
 		doctorRow = row("构建环境", "检查 Gradle 与开发工具链") {
@@ -197,6 +227,113 @@ class DshSettingsActivity : AppCompatActivity() {
 	}
 
 	/** A small caption above a group of rows: the screen reads as sections instead of one long list. */
+	/**
+	 * The account card at the top: who is signed in, what is left, and the two things people come here
+	 * for (登录/切换账号, 刷新余额). The balance refreshes by itself every time this screen opens.
+	 */
+	private fun buildAccountHeader() {
+		val density = resources.displayMetrics.density
+		fun dp(v: Int) = (v * density).toInt()
+		val card = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(dp(16), dp(14), dp(16), dp(12))
+			background = android.graphics.drawable.GradientDrawable().apply {
+				cornerRadius = 44f * density
+				setColor(0xFFF5F6FA.toInt())
+			}
+		}
+		val head = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = android.view.Gravity.CENTER_VERTICAL
+		}
+		val avatar = android.widget.ImageView(this).apply {
+			setImageResource(com.itsaky.androidide.R.drawable.ic_launcher_atom)
+			scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+			background = android.graphics.drawable.GradientDrawable().apply {
+				shape = android.graphics.drawable.GradientDrawable.OVAL
+				setColor(0xFFFFFFFF.toInt())
+			}
+			clipToOutline = true
+		}
+		head.addView(avatar, LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginEnd = dp(12) })
+		val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+		val nameView = TextView(this).apply {
+			text = "点这里登录 / 切换账号"
+			textSize = 17f
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+			setTextColor(0xFF111418.toInt())
+		}
+		val statusView = TextView(this).apply {
+			text = "登录后可用账号额度，不需要填 API Key"
+			textSize = 12f
+			setTextColor(0xFF6B7280.toInt())
+			setPadding(0, dp(2), 0, 0)
+		}
+		texts.addView(nameView)
+		texts.addView(statusView)
+		head.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+		head.addView(TextView(this).apply {
+			text = "›"
+			textSize = 22f
+			setTextColor(0xFF9CA3AF.toInt())
+			setPadding(dp(6), 0, 0, 0)
+		})
+		card.addView(head)
+		head.setOnClickListener { openAccount() }
+
+		val balanceView = TextView(this).apply {
+			text = "余额 读取中…"
+			textSize = 20f
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+			setTextColor(0xFF0B1F3A.toInt())
+			setPadding(0, dp(12), 0, 0)
+		}
+		card.addView(balanceView)
+		val hint = TextView(this).apply {
+			text = "点卡片看用量 / 充值 / 退出登录"
+			textSize = 11.5f
+			setTextColor(0xFF8A9099.toInt())
+			setPadding(0, dp(2), 0, 0)
+		}
+		card.addView(hint)
+		list.addView(card, LinearLayout.LayoutParams(
+			LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+		).apply { setMargins(dp(14), dp(10), dp(14), dp(4)) })
+
+		// Live: the wallet arrives a moment after account/details, so follow the state instead of reading once.
+		lifecycleScope.launch {
+			account.state.collect { st ->
+				val profile = st.displayProfile
+				nameView.text = profile?.name ?: if (st.signedIn) "DeepSeek 账号" else "点这里登录 / 切换账号"
+				statusView.text = when {
+					st.signedIn -> (profile?.contact ?: "已登录") + " · 可用账号额度"
+					else -> "登录后可用账号额度，不需要填 API Key"
+				}
+				val bal = st.balance
+				balanceView.text = when {
+					!st.signedIn -> "余额 —"
+					bal is io.github.jackwener.dsh.core.account.Loaded.Ready -> {
+						val text = bal.value.wallets.joinToString("  ") { formatBalanceOf(it) }.ifBlank { "0.00" }
+						"余额 $text"
+					}
+					bal is io.github.jackwener.dsh.core.account.Loaded.Failed -> "余额 读取失败"
+					else -> "余额 读取中…"
+				}
+			}
+		}
+		lifecycleScope.launch {
+			account.avatar.collect { bitmap ->
+				if (bitmap != null) runCatching { avatar.setImageBitmap(bitmap) }
+			}
+		}
+		// 进入设置就刷新一次（余额、头像、昵称都跟着更新）。
+		lifecycleScope.launch { runCatching { account.refresh() } }
+	}
+
+	private fun openAccount() {
+		startActivity(android.content.Intent(this, DshAccountActivity::class.java))
+	}
+
 	private fun section(title: String) {
 		list.addView(TextView(this).apply {
 			text = title
