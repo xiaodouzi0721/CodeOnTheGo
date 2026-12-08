@@ -6,6 +6,7 @@ import io.github.jackwener.dsh.core.capability.CallContext
 import io.github.jackwener.dsh.core.capability.Tool
 import io.github.jackwener.dsh.core.capability.ToolResult
 import io.github.jackwener.dsh.core.capability.ToolSet
+import io.github.jackwener.dsh.core.capability.bool
 import io.github.jackwener.dsh.core.capability.int
 import io.github.jackwener.dsh.core.capability.reqStr
 import io.github.jackwener.dsh.core.capability.str
@@ -163,6 +164,39 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 						append("exit ").append(code).append(" · ").append(took).append("s · ").append(cwd.path)
 						append('\n')
 						append(if (body.isBlank()) "（没有输出）" else body.takeLast(MAX_TERMINAL_CHARS))
+					},
+				)
+			}
+		},
+
+		// ---- 构建环境：自检 + 自愈 --------------------------------------------------------------------
+		object : Tool(
+			"ide_toolchain", ToolGroup.Ide, Risk.write, false,
+			"Check (and with repair=true, fix) the Android build environment on this phone: the bundled " +
+				"JDK, the usr/ binaries, and the Gradle distribution the projects' wrappers ask for — a " +
+				"half-downloaded Gradle zip is what makes the IDE report \"Tooling API 服务器不可用\" when a " +
+				"project opens. repair downloads the missing Gradle through mirrors and points the projects' " +
+				"wrappers at the local file (keeping a .bak). Say what you found before repairing.",
+			{ bool("repair", "Download and wire up what is missing (default false: only report)", required = false) },
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				val report = runCatching { io.github.jackwener.dsh.core.ide.ToolchainDoctor.inspect(context) }
+					.getOrElse { return@withContext ToolResult.error("doctor_failed", it.message ?: "inspect failed") }
+				val head = if (report.ok) {
+					"构建环境正常（Gradle: ${report.gradleReady ?: "未知"}）"
+				} else {
+					"发现 ${report.problems.size} 个问题：\n" + report.problems.joinToString("\n") { "· " + it.message }
+				}
+				if (report.ok || args.bool("repair") != true) return@withContext ToolResult.text(head)
+				val logs = mutableListOf<String>()
+				val fixed = runCatching {
+					io.github.jackwener.dsh.core.ide.ToolchainDoctor.repair(context, report) { stage -> logs += stage }
+				}.getOrDefault(false)
+				ToolResult.text(
+					buildString {
+						append(head).append("\n\n修复：").append(if (fixed) "成功" else "失败（网络？）")
+						if (logs.isNotEmpty()) append("\n").append(logs.joinToString("\n"))
+						append("\n\n修复后让用户重新打开工程；`ide_terminal` 里 `sh gradlew --version` 可以验证。")
 					},
 				)
 			}

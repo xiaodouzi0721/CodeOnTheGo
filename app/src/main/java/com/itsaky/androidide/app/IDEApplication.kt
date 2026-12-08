@@ -278,6 +278,10 @@ class IDEApplication :
 		thread: Thread,
 		exception: Throwable,
 	) {
+		// Keep a local copy of every crash before it goes anywhere else: the phone often has no network
+		// when it matters, and "把 files/crash/… 发我" is how a report gets anywhere.
+		runCatching { writeCrashFile(exception) }
+
 		if (isNonFatalGcCleanupFailure(exception)) {
 			logger.warn("Non-fatal: ZipFile GC cleanup failed with I/O error", exception)
 			return
@@ -295,6 +299,27 @@ class IDEApplication :
 		}
 
 		DeviceProtectedApplicationLoader.handleUncaughtException(thread, exception)
+	}
+
+	/** Mirrors fatal crashes into files/crash so the user can send one even without a network. */
+	private fun writeCrashFile(exception: Throwable) {
+		runCatching {
+			val dir = java.io.File(filesDir, "crash").apply { mkdirs() }
+			val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+			val file = java.io.File(dir, "crash-$stamp.txt")
+			file.writeText(
+				buildString {
+					append("time: ").append(stamp).append('\n')
+					append("app: ").append(packageName).append(' ').append(packageManager.getPackageInfo(packageName, 0).versionName).append('\n')
+					append("device: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+					append(" / Android ").append(android.os.Build.VERSION.RELEASE).append('\n')
+					append("thread: ").append(Thread.currentThread().name).append('\n')
+					append(java.io.StringWriter().also { exception.printStackTrace(java.io.PrintWriter(it)) })
+				},
+			)
+			// Keep the newest 10 only: a crash loop must not fill the disk.
+			dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(10)?.forEach { it.delete() }
+		}
 	}
 
 	private fun isNonFatalGcCleanupFailure(exception: Throwable): Boolean {

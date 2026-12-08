@@ -208,29 +208,21 @@ class SplashActivity : Activity() {
 	}
 
 	/**
-	 * The Gradle distribution the IDE's tooling server needs. The wrapper unpacks it into
-	 * files/home/.gradle/wrapper/dists; a `.part` there means an earlier download never finished,
-	 * which is exactly what makes "Tooling API 服务器不可用" appear when a project opens.
+	 * Gradle/toolchain: the same inspection 设置 → 构建环境 offers to repair, so the splash and that
+	 * button never disagree. A half-downloaded wrapper zip is what makes the IDE say
+	 * "Tooling API 服务器不可用" when a project opens.
 	 */
 	private suspend fun checkGradle() = withContext(Dispatchers.IO) {
-		val dists = File(filesDir, "home/.gradle/wrapper/dists")
-		val dirs = dists.listFiles()?.filter { it.isDirectory }.orEmpty()
-		var installed: String? = null
-		var broken: String? = null
-		for (dist in dirs) {
-			val hash = dist.listFiles()?.firstOrNull { it.isDirectory } ?: continue
-			val files = hash.list()
-			val hasPart = files?.any { it.endsWith(".part") || it.endsWith(".lck") } == true
-			val hasDist = files?.any { it.endsWith(".zip") } == true
-			val unpacked = hash.listFiles()?.any { it.isDirectory && File(it, "bin/gradle").exists() } == true
-			if (unpacked) installed = dist.name else if (hasPart && !hasDist) broken = dist.name
+		val report = runCatching { io.github.jackwener.dsh.core.ide.ToolchainDoctor.inspect(this@SplashActivity) }.getOrNull()
+		if (report == null) {
+			state("gradle", "检查失败", false)
+			return@withContext
 		}
 		val text = when {
-			installed != null -> "就绪（$installed）"
-			broken != null -> "未下载完（$broken）→ 首次构建会卡住"
-			else -> "未安装（首次构建需要联网下载）"
+			report.ok -> "就绪（${report.gradleReady ?: "Gradle"}）"
+			else -> report.problems.first().message + "（在 设置 → 构建环境 修复）"
 		}
-		state("gradle", text, installed != null)
+		state("gradle", text, report.ok)
 	}
 
 	/** Whether github is reachable: the update manifest and the engine bundle both come from there. */

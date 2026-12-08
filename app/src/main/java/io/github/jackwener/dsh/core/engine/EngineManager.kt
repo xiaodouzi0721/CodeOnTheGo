@@ -684,11 +684,14 @@ class EngineManager @Inject constructor(
             - `ide_terminal`：在 IDE 工具链环境里执行一条 shell 命令并返回输出和退出码（JDK 21 / Android SDK / usr/bin 都在），默认工作目录是工程根。
             - `ide_build`：让 IDE 自己的 Gradle 构建服务跑一个任务（需要用户在 IDE 里打开过工程）。
             - `ide_editor_state` / `ide_open_file`：看用户当前在编辑器里看什么、把某个文件跳到某一行。
+            - `ide_toolchain`：检查（`repair=true` 时修复）Android 构建环境——内置 JDK、`usr/bin`、工程要求的 Gradle 发行版；Gradle 只下了个残片时，IDE 会报「Tooling API 服务器不可用」，用它能下载并修好。
             
             ## 怎么配合得更好
             - 问“有哪些项目”就直接 `ide_projects`，不要扫全盘。
             - 改工程代码前先 `ide_read_file` 读原文，再用 `edit` 或 `ide_write_file` 落盘——写的是真实工程文件，用户在编辑器里重新打开就能看到。
             - **要跑 java / javac / gradlew 就用 `ide_terminal`**：它跑在 IDE 的工具链环境里（自带 OpenJDK 21、Android SDK，`usr/bin` 和 JDK 的 `bin` 都在 PATH、HOME 指向 App home），默认工作目录是工程根，可以指定 `project`/`workdir`，默认 120 秒超时可调。
+            - **构建失败要闭环**：`ide_build` 或 `ide_terminal` 的报错先读清楚（file:line: message），改代码再构建一次；连续两次同一个错误就停下来告诉用户，别反复试。
+            - **不清楚就先问**：需求含糊、缺参数、或要用户在几个方案里选时，用 `ask_user_question` 一次性问清楚（给选项），别猜着做。
             - `bash` 是裸的 `/system/bin/sh`（toybox，PATH 只有 `files/bin`、`/system/bin`），**没有** JDK/SDK 环境；只有不需要这些的命令才用它。
             - 构建一个 Gradle 工程：`ide_terminal` 里 `cd <工程> && sh gradlew :app:assembleDebug --offline`（`/sdcard` 上的 gradlew 没有可执行位，**必须用 `sh gradlew`**；离线依赖已在 `files/home/.gradle`；时间给够：`timeoutSeconds` 300+）。
             - 读大批文件、跑构建这类耗时的活，先说一句在做什么，再动手。

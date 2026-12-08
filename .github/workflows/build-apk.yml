@@ -84,6 +84,17 @@ jobs:
           echo "$ENGINE_SHA  $ASSETS/engine.zip" | sha256sum -c -
           ls -la "$DEST/libnode.so" "$ASSETS/engine.zip" "$ASSETS/engine.sha256"
 
+      # Quality baseline: run the unit tests the build otherwise skips (`-x test`). Non-blocking for
+      # now — a failing old test must not stop a release — but the result is reported in the run.
+      - name: Unit tests
+        continue-on-error: true
+        run: |
+          ./gradlew :app:testV8DebugUnitTest --no-daemon --console=plain > unit-tests.log 2>&1
+          CODE=$?
+          echo "unit tests exit: $CODE"
+          tail -40 unit-tests.log
+          exit 0
+
       - name: Build debug APK
         run: |
           for i in 1 2 3; do

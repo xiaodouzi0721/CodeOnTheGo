@@ -44,7 +44,6 @@ class DshSettingsActivity : AppCompatActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.activity_dsh_settings)
-		DshPalette.apply(window.decorView)
 		list = findViewById(R.id.settings_list)
 		build()
 	}
@@ -115,7 +114,14 @@ class DshSettingsActivity : AppCompatActivity() {
 		section("更新与其它")
 		// 检查更新 goes through the in-app updater (download, SHA-256 + signer check, then install).
 		// It used to open the GitHub release page, which meant a manual APK download every time.
-		val updateRow = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") { updater.checkNow() }
+		// Tapping the row must react at once: the check can take a few seconds (several sources) and a
+		// row that does nothing meanwhile reads as "broken".
+		var pending: LinearLayout? = null
+		pending = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") {
+			pending?.let { rowDetail(it)?.text = "正在检查更新…" }
+			updater.checkNow()
+		}
+		val updateRow = requireNotNull(pending)
 		updateRow.setOnLongClickListener {
 			openReleasePage()
 			true
@@ -148,8 +154,45 @@ class DshSettingsActivity : AppCompatActivity() {
 		row(getString(R.string.dsh_settings_workspace), workspaceLabel(), null)
 		// 远程模式 has no implementation yet: say so instead of pretending the row opens something.
 		row(getString(R.string.dsh_settings_remote), "暂未实现（需要电脑端运行 dsh）", null)
-		row(getString(R.string.dsh_settings_about), getString(R.string.app_name)) {
+		// 构建环境自检/修复: the Gradle distribution and the toolchain, checked the same way the splash does.
+		var doctorRow: LinearLayout? = null
+		doctorRow = row("构建环境", "检查 Gradle 与开发工具链") {
+			doctorRow?.let { runToolchainRepair(it) }
+		}
+		row(getString(R.string.dsh_settings_about), getString(R.string.app_full_name)) {
 			startActivity(android.content.Intent(this, com.itsaky.androidide.activities.AboutActivity::class.java))
+		}
+	}
+
+	/**
+	 * 构建环境: report what the doctor finds, then repair it in the background (mirror download for the
+	 * Gradle distribution, wrapper pointed at the local file). The row shows the outcome.
+	 */
+	private fun runToolchainRepair(row: LinearLayout) {
+		lifecycleScope.launch {
+			rowDetail(row)?.text = "正在检查…"
+			val report = withContext(kotlinx.coroutines.Dispatchers.IO) {
+				runCatching { io.github.jackwener.dsh.core.ide.ToolchainDoctor.inspect(this@DshSettingsActivity) }.getOrNull()
+			}
+			if (report == null) {
+				rowDetail(row)?.text = "检查失败"
+				return@launch
+			}
+			if (report.ok) {
+				rowDetail(row)?.text = "正常（Gradle ${report.gradleReady ?: "已就绪"}）"
+				return@launch
+			}
+			val first = report.problems.first()
+			rowDetail(row)?.text = first.message
+			if (!first.fixable) return@launch
+			val fixed = withContext(kotlinx.coroutines.Dispatchers.IO) {
+				runCatching {
+					io.github.jackwener.dsh.core.ide.ToolchainDoctor.repair(this@DshSettingsActivity, report) { stage ->
+						lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Main) { rowDetail(row)?.text = stage }
+					}
+				}.getOrDefault(false)
+			}
+			rowDetail(row)?.text = if (fixed) "已修复：重新打开工程试试" else "修复没成功（网络？）"
 		}
 	}
 
@@ -225,7 +268,7 @@ class DshSettingsActivity : AppCompatActivity() {
 			startActivity(
 				android.content.Intent(
 					android.content.Intent.ACTION_VIEW,
-					android.net.Uri.parse("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/tag/dsh-latest"),
+					android.net.Uri.parse("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest"),
 				),
 			)
 		}
@@ -261,8 +304,9 @@ class DshSettingsActivity : AppCompatActivity() {
 			} else {
 				prompt(
 					"available-${st.m.versionCode}",
-					"发现新版本 ${st.m.versionName}",
-					"下载会接着上次的进度继续；装包前会校验 SHA-256 和签名。",
+					"发现新版本 ${st.m.versionName}（versionCode ${st.m.versionCode}）",
+					"更新日志：\n" + (st.m.notesFor("zh")?.takeIf { it.isNotBlank() } ?: "（这个版本没有提供更新说明）") +
+						"\n\n下载会接着上次的进度继续；装包前会校验 SHA-256 和签名。",
 					"下载" to { updater.startDownload() },
 					"跳过此版本" to { updater.skip() },
 					"稍后" to { updater.later() },
