@@ -168,6 +168,8 @@ jobs:
             exit 0
           fi
           TAG="${{ steps.meta.outputs.tag }}"
+          # The changelog the phone shows in 关于 → 检查更新 / 设置 → 检查更新: user-facing commits only.
+          git log --no-merges --pretty='· %s' -40 | grep -v '\[skip ci\]' | head -8 > changelog.txt || true
           python3 - "$TAG" <<'PY'
           import hashlib, json, os, sys, datetime
           tag = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else 'dsh-latest'
@@ -176,6 +178,12 @@ jobs:
           element = meta['elements'][0]
           data = open(apk, 'rb').read()
           name = os.path.basename(apk)
+          # The update log the phone shows (see 'notes' at the end of the manifest).
+          changelog = ''
+          if os.path.exists('changelog.txt'):
+              changelog = open('changelog.txt', encoding='utf-8').read().strip()
+          CHANGELOG_ZH = ('更新内容（%s）：\n' % element['versionName']) + changelog if changelog else 'DeepSeek Harness Studio（%s）' % element['versionName']
+          CHANGELOG_EN = ("What's new (%s):\n" % element['versionName']) + changelog if changelog else 'DeepSeek Harness Studio (%s)' % element['versionName']
           manifest = {
               'format': 1,
               # The updater refuses a manifest naming another package, and ApkCheck re-checks the APK itself.
@@ -196,9 +204,11 @@ jobs:
               # SHA-256 of the certificate in app/dsh-debug.keystore: with another signer the app shows
               # "manual download only" instead of offering an install that Android would refuse.
               'signerSha256': '8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020',
+              # The update log the app shows before downloading: the same bullets as the release notes,
+              # minus the housekeeping commits. Bundled into the manifest so the phone needs no extra fetch.
               'notes': {
-                  'zh': 'DeepSeek Harness Studio（%s）。' % str(element['versionName']),
-                  'en': 'DeepSeek Harness Studio (%s).' % str(element['versionName']),
+                  'zh': CHANGELOG_ZH,
+                  'en': CHANGELOG_EN,
               },
               'publishedAt': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z'),
           }

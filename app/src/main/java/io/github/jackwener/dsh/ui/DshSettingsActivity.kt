@@ -114,10 +114,20 @@ class DshSettingsActivity : AppCompatActivity() {
 		section("更新与其它")
 		// 检查更新 goes through the in-app updater (download, SHA-256 + signer check, then install).
 		// It used to open the GitHub release page, which meant a manual APK download every time.
-		val updateRow = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") { updater.checkNow() }
+		// Tapping the row must react at once: the check can take a few seconds (several sources) and a
+		// row that does nothing meanwhile reads as "broken".
+		val updateRow = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") {
+			rowDetail(updateRow)?.text = "正在检查更新…"
+			updater.checkNow()
+		}
 		updateRow.setOnLongClickListener {
 			openReleasePage()
 			true
+		}
+		lifecycleScope.launch {
+			updater.checking.collect { checking ->
+				if (checking) rowDetail(updateRow)?.text = "正在检查更新…"
+			}
 		}
 		lifecycleScope.launch {
 			updater.state.collect { st -> renderUpdateState(st, updateRow) }
@@ -260,8 +270,9 @@ class DshSettingsActivity : AppCompatActivity() {
 			} else {
 				prompt(
 					"available-${st.m.versionCode}",
-					"发现新版本 ${st.m.versionName}",
-					"下载会接着上次的进度继续；装包前会校验 SHA-256 和签名。",
+					"发现新版本 ${st.m.versionName}（versionCode ${st.m.versionCode}）",
+					"更新日志：\n" + (st.m.notesFor("zh")?.ifBlank { null } ?: "（这个版本没有提供更新说明）") +
+						"\n\n下载会接着上次的进度继续；装包前会校验 SHA-256 和签名。",
 					"下载" to { updater.startDownload() },
 					"跳过此版本" to { updater.skip() },
 					"稍后" to { updater.later() },

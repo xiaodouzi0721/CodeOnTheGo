@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import androidx.lifecycle.lifecycleScope
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -74,8 +75,229 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 	}
 
 	/** Build/device/engine facts, one row each. */
+	// ---- 版本与更新 -----------------------------------------------------------------------
+	// Kept at the top of the info card: 关于 is where people look for "有没有新版" and "这版改了什么".
+
+	private val entryPoint by lazy {
+		runCatching {
+			dagger.hilt.android.EntryPointAccessors.fromApplication(
+				applicationContext,
+				AboutEntryPoint::class.java,
+			)
+		}.getOrNull()
+	}
+
+	@dagger.hilt.EntryPoint
+	@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+	interface AboutEntryPoint {
+		fun updater(): io.github.jackwener.dsh.core.update.AppUpdater
+	}
+
+	private var updateStatus: TextView? = null
+	private var updateNotes: TextView? = null
+	private var updateCheck: TextView? = null
+	private var updateDownload: TextView? = null
+	private var updateInstall: TextView? = null
+	private var updateSkip: TextView? = null
+
+	private val updater: io.github.jackwener.dsh.core.update.AppUpdater? get() = entryPoint?.updater()
+
+	/** 版本与更新: current build, live update state, the release notes, and the actions. */
+	private fun fillUpdate(container: LinearLayout) {
+		val density = resources.displayMetrics.density
+		fun dp(v: Int) = (v * density).toInt()
+
+		container.addView(TextView(this).apply {
+			text = "版本与更新"
+			textSize = 14.5f
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+			setTextColor(0xFF0B1F3A.toInt())
+			setPadding(dp(12), dp(12), dp(12), dp(4))
+		})
+		container.addView(TextView(this).apply {
+			val code = runCatching { updater?.installedVersionCode }.getOrNull()
+			text = "当前版本  $version" + if (code != null) "（versionCode $code）" else ""
+			textSize = 11.5f
+			setTextColor(0xFF6B7280.toInt())
+			setPadding(dp(12), 0, dp(12), dp(6))
+		})
+		updateStatus = TextView(this).apply {
+			text = "点「检查更新」看看有没有新版本"
+			textSize = 12.5f
+			setTextColor(0xFF374151.toInt())
+			setPadding(dp(12), dp(2), dp(12), dp(6))
+		}
+		container.addView(updateStatus)
+
+		// The release notes: what the app shows before it asks to download.
+		updateNotes = TextView(this).apply {
+			textSize = 11.5f
+			setTextColor(0xFF4B5563.toInt())
+			setLineSpacing(dp(2).toFloat(), 1.1f)
+			setPadding(dp(12), dp(2), dp(12), dp(6))
+			visibility = View.GONE
+			setTextIsSelectable(true)
+		}
+		container.addView(updateNotes)
+
+		val buttons = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			setPadding(dp(10), 0, dp(10), dp(10))
+		}
+		updateCheck = pill("检查更新") { checkForUpdate() }
+		updateDownload = pill("下载") { runCatching { updater?.startDownload() } }
+		updateInstall = pill("安装") { installUpdate() }
+		updateSkip = pill("跳过此版本") { runCatching { updater?.skip() }; renderUpdate(null) }
+		listOfNotNull(updateCheck, updateDownload, updateInstall, updateSkip).forEach { buttons.addView(it) }
+		container.addView(buttons)
+
+		val dsh = updater ?: return
+		lifecycleScope.launch {
+			dsh.checking.collect { checking ->
+				if (updateStatus == null) return@collect
+				if (checking) updateStatus?.text = "正在检查更新…"
+			}
+		}
+		lifecycleScope.launch {
+			dsh.lastCheck.collect { last ->
+				if (last == null) return@collect
+				if (dsh.state.value !is io.github.jackwener.dsh.core.update.UpdateState.Available &&
+					dsh.state.value !is io.github.jackwener.dsh.core.update.UpdateState.Downloading &&
+					dsh.state.value !is io.github.jackwener.dsh.core.update.UpdateState.Ready
+				) {
+					updateStatus?.text = describeCheck(last)
+				}
+			}
+		}
+		lifecycleScope.launch {
+			dsh.state.collect { st -> renderUpdate(st) }
+		}
+		renderUpdate(dsh.state.value)
+	}
+
+	private fun checkForUpdate() {
+		val dsh = updater ?: run {
+			toast("这个构建里没有更新组件")
+			return
+		}
+		updateStatus?.text = "正在检查更新…"
+		dsh.checkNow()
+	}
+
+	private fun installUpdate() {
+		val dsh = updater ?: return
+		runCatching { dsh.install(this, dsh.agentBusy()) }
+			.onFailure { toast("安装没有启动：" + (it.message ?: it.javaClass.simpleName)) }
+	}
+
+	private fun renderUpdate(st: io.github.jackwener.dsh.core.update.UpdateState?) {
+		val status = updateStatus ?: return
+		val notes = updateNotes
+		val s = st ?: updater?.state?.value
+		when (s) {
+			null, is io.github.jackwener.dsh.core.update.UpdateState.None -> {
+				updateCheck?.visibility = View.VISIBLE
+				updateDownload?.visibility = View.GONE
+				updateInstall?.visibility = View.GONE
+				updateSkip?.visibility = View.GONE
+			}
+			is io.github.jackwener.dsh.core.update.UpdateState.Available -> {
+				status.text = "发现新版本 ${s.m.versionName}（versionCode ${s.m.versionCode}）" +
+					if (s.signerOk) "" else " · 签名与当前安装不一致，只能手动下载"
+				val body = s.m.notesFor("zh")?.takeIf { it.isNotBlank() } ?: s.m.let { m ->
+					"版本 ${m.versionName}，大小 ${m.apk.size / 1024 / 1024} MB"
+				}
+				notes?.text = "更新日志\n$body"
+				notes?.visibility = View.VISIBLE
+				updateCheck?.visibility = View.GONE
+				updateDownload?.visibility = if (s.signerOk) View.VISIBLE else View.GONE
+				updateInstall?.visibility = View.GONE
+				updateSkip?.visibility = View.VISIBLE
+			}
+			is io.github.jackwener.dsh.core.update.UpdateState.Downloading -> {
+				val pct = if (s.total > 0) (s.done * 100 / s.total) else 0
+				status.text = "正在下载 ${s.m.versionName}… $pct%（${s.done / 1024 / 1024} / ${s.total / 1024 / 1024} MB）"
+				updateCheck?.visibility = View.GONE
+				updateDownload?.visibility = View.GONE
+				updateInstall?.visibility = View.GONE
+				updateSkip?.visibility = View.VISIBLE
+			}
+			is io.github.jackwener.dsh.core.update.UpdateState.Verifying -> {
+				status.text = "正在校验安装包…"
+			}
+			is io.github.jackwener.dsh.core.update.UpdateState.Ready -> {
+				status.text = "${s.m.versionName} 已下载，可以安装（安装会重启 App）"
+				val body = s.m.notesFor("zh")
+				if (!body.isNullOrBlank()) {
+					notes?.text = "更新日志\n$body"
+					notes?.visibility = View.VISIBLE
+				}
+				updateCheck?.visibility = View.GONE
+				updateDownload?.visibility = View.GONE
+				updateInstall?.visibility = View.VISIBLE
+				updateSkip?.visibility = View.GONE
+			}
+			is io.github.jackwener.dsh.core.update.UpdateState.AwaitingUnknownSources -> {
+				status.text = "允许「安装未知应用」后会自动继续"
+			}
+			is io.github.jackwener.dsh.core.update.UpdateState.Installing -> status.text = "正在安装…"
+			is io.github.jackwener.dsh.core.update.UpdateState.Failed -> {
+				status.text = "更新失败：" + failureText(s.failure)
+				updateCheck?.visibility = View.VISIBLE
+				updateDownload?.visibility = View.GONE
+				updateInstall?.visibility = View.GONE
+				updateSkip?.visibility = View.GONE
+			}
+		}
+	}
+
+	private fun failureText(f: io.github.jackwener.dsh.core.update.UpdateFailure): String = when (f) {
+		is io.github.jackwener.dsh.core.update.UpdateFailure.Network -> f.detail
+		is io.github.jackwener.dsh.core.update.UpdateFailure.NoSpace -> "空间不足，需要 ${f.needed / 1024 / 1024} MB"
+		is io.github.jackwener.dsh.core.update.UpdateFailure.Apk -> f.problem.toString()
+		io.github.jackwener.dsh.core.update.UpdateFailure.UnknownSourcesDenied -> "没有允许安装未知应用"
+		is io.github.jackwener.dsh.core.update.UpdateFailure.Install -> "安装失败：${f.message ?: f.status}"
+	}
+
+	private fun describeCheck(last: io.github.jackwener.dsh.core.update.LastCheck): String {
+		val at = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(last.at))
+		return when (val r = last.result) {
+			io.github.jackwener.dsh.core.update.CheckResult.UpToDate -> "已是最新版本 · $at"
+			is io.github.jackwener.dsh.core.update.CheckResult.Found -> "发现新版本 ${r.versionName} · $at"
+			is io.github.jackwener.dsh.core.update.CheckResult.Unsupported -> "${r.versionName} 需要 Android API ${r.minSdk}+"
+			is io.github.jackwener.dsh.core.update.CheckResult.Skipped -> "${r.versionName} 已跳过"
+			is io.github.jackwener.dsh.core.update.CheckResult.Failed -> "检查失败：${r.detail}"
+		}
+	}
+
+	/** A small rounded action used by the update block. */
+	private fun pill(label: String, onClick: () -> Unit): TextView {
+		val density = resources.displayMetrics.density
+		return TextView(this).apply {
+			text = label
+			textSize = 12.5f
+			gravity = Gravity.CENTER
+			setTextColor(0xFF4D6BFE.toInt())
+			setPadding((14 * density).toInt(), (7 * density).toInt(), (14 * density).toInt(), (7 * density).toInt())
+			background = GradientDrawable().apply {
+				cornerRadius = 30f * density
+				setColor(0xFFF1F4FF.toInt())
+			}
+			setOnClickListener { onClick() }
+			layoutParams = LinearLayout.LayoutParams(
+				LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+			).apply { marginEnd = (8 * density).toInt() }
+		}
+	}
+
+	private fun toast(message: String) {
+		runCatching { android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show() }
+	}
+
 	private fun fillInfo(container: LinearLayout) {
 		container.background = cardBackground()
+		fillUpdate(container)
+		container.addView(divider())
 		infoRow(container, "应用版本", version)
 		infoRow(container, "桌面名称", "DSH Studio")
 		infoRow(container, "Android", "${Build.VERSION.RELEASE}（SDK ${Build.VERSION.SDK_INT}）")
@@ -114,12 +336,10 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 	private fun fillFeatures(container: LinearLayout) {
 		container.background = cardBackground()
 		val lines = listOf(
-			"AI 助手 · 多会话抽屉、工具调用、审批/权限/提问卡片、排队插话、上下文环、待办清单",
+			"AI 助手 · 能读工程、跑构建（ide_build）、看你在编辑器里看的文件；对话可排队插话、有上下文环和待办清单",
 			"编辑器 · 语法高亮、LSP 补全与诊断、代码格式化、多标签与文件树",
-			"终端与工具链 · 内置 bash、coreutils、OpenJDK 21，可运行 Gradle",
-			"构建与安装 · Gradle 构建、快速构建、直接安装 APK",
-			"Git · 克隆仓库、提交与分支、工程内 diff",
-			"扩展 · MCP 服务器、自动化规则、屏幕控制（需要 Shizuku）",
+			"构建与运行 · 内置 bash、coreutils、OpenJDK 21，可跑 Gradle、构建并安装 APK",
+			"集成 · Git 克隆/提交/分支、MCP 扩展、自动化规则、屏幕控制（需 Shizuku）",
 			"设置 · 模型与思考强度、权限预设、会话模式、用量与轨迹",
 		)
 		lines.forEach { line ->

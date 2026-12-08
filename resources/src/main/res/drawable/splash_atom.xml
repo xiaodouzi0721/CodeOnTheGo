@@ -1,19 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash mark for the system splash window. The system scales this drawable up to its icon box and
-     clips it, so what is visible is the atom relative to the (invisible, white) disc. A large disc with
-     a small atom keeps the mark modest instead of filling the box. -->
+<!-- The system splash window shows no icon of its own: a white surface for the split second before
+     this activity draws. The app's own start screen immediately shows the small mark and the real
+     loading steps, so nothing big flashes first. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:width="240dp"
-        android:height="240dp"
+        android:width="1dp"
+        android:height="1dp"
         android:gravity="center">
         <shape android:shape="oval">
-            <solid android:color="#FFFFFFFF" />
+            <solid android:color="#00FFFFFF" />
         </shape>
     </item>
-    <item
-        android:drawable="@drawable/ic_launcher_atom"
-        android:gravity="center"
-        android:width="26dp"
-        android:height="26dp" />
 </layer-list>
