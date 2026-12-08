@@ -1,21 +1,22 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27016656,
-  "versionName": "C-d-1207-2357",
+  "versionCode": 27016673,
+  "versionName": "C-d-1208-0028",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
     "size": 168518462,
-    "sha256": "a3caa1b93adbb32e9c14739a2a6e4e2cd18ed4ebe0d3a3bd573bb9f2022434c3",
+    "sha256": "05835f35190b15d9a9a745215237befad94b6adf23eff1c86fe95427d5a8faed",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-latest/app-v8-debug.apk"
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-0047/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "自动构建的 DSH Studio（C-d-1207-2357）。",
-    "en": "Automatically built DSH Studio (C-d-1207-2357)."
+    "zh": "DeepSeek Harness Studio（C-d-1208-0028）。",
+    "en": "DeepSeek Harness Studio (C-d-1208-0028)."
   },
-  "publishedAt": "2026-12-08T00:18:15Z"
+  "publishedAt": "2026-12-08T00:47:01Z"
 }
