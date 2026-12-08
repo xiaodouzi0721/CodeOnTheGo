@@ -1,22 +1,22 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27016709,
-  "versionName": "C-d-1208-0050",
+  "versionCode": 27016799,
+  "versionName": "C-d-1208-0223",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
-    "size": 168518462,
-    "sha256": "2f7f66a9cbb2de7df9499b521aea9615e7cdfc37b5d96794f3ff65eb82afa859",
+    "size": 168526654,
+    "sha256": "3e6da38873364abf9ada799ac1f6a30f16c17d4f62e6568699d445a45b2a92b5",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-0113/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-0241/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "DeepSeek Harness Studio（C-d-1208-0050）。",
-    "en": "DeepSeek Harness Studio (C-d-1208-0050)."
+    "zh": "更新内容（C-d-1208-0223）：\n· settings: notesFor uses takeIf (ifBlank cannot return null)\n· about: update card with changelog (check/download/install) and a trimmed feature list; settings: immediate 正在检查 feedback and the changelog in the prompt; splash: no system icon, progress shows first\n· about: update card with changelog (check/download/install) and a trimmed feature list; settings: immediate 正在检查 feedback and the changelog in the prompt; splash: no system icon, progress shows first\n· release: standard release per build (own tag + changelog notes, history kept), update.json points at its tag; the updater drops the retired dsh-latest source\n· release: standard release per build (own tag + changelog notes, history kept), update.json points at its tag; the updater drops the retired dsh-latest source\n· naming: the IDE library strings and the zh translation say DeepSeek Harness Studio; the storage hint names the launcher label DSH Studio\n· naming: launcher DSH Studio (app_label), in-app DeepSeek Harness Studio, the AI is DeepSeek Harness (AGENTS.md + strings)\n· account: follow the account state so the wallet leaves 读取中 by itself; splash: smaller system splash mark",
+    "en": "What's new (C-d-1208-0223):\n· settings: notesFor uses takeIf (ifBlank cannot return null)\n· about: update card with changelog (check/download/install) and a trimmed feature list; settings: immediate 正在检查 feedback and the changelog in the prompt; splash: no system icon, progress shows first\n· about: update card with changelog (check/download/install) and a trimmed feature list; settings: immediate 正在检查 feedback and the changelog in the prompt; splash: no system icon, progress shows first\n· release: standard release per build (own tag + changelog notes, history kept), update.json points at its tag; the updater drops the retired dsh-latest source\n· release: standard release per build (own tag + changelog notes, history kept), update.json points at its tag; the updater drops the retired dsh-latest source\n· naming: the IDE library strings and the zh translation say DeepSeek Harness Studio; the storage hint names the launcher label DSH Studio\n· naming: launcher DSH Studio (app_label), in-app DeepSeek Harness Studio, the AI is DeepSeek Harness (AGENTS.md + strings)\n· account: follow the account state so the wallet leaves 读取中 by itself; splash: smaller system splash mark"
   },
-  "publishedAt": "2026-12-08T01:13:11Z"
+  "publishedAt": "2026-12-08T02:41:45Z"
 }
