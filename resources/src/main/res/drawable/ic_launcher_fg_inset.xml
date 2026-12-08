@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher foreground: the same atom, drawn smaller inside the adaptive-icon canvas so the desktop
+     icon (and the launch animation the system builds from it) reads as a mark rather than a screenful. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_atom"
+    android:inset="22dp" />

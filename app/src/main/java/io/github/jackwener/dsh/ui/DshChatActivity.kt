@@ -1705,8 +1705,32 @@ open class DshChatActivity : AppCompatActivity() {
 			.onFailure { addLine(getString(R.string.dsh_chat_tts_failed), assistant = true, dim = true) }
 	}
 
-	private companion object {
+	/**
+	 * The process can die while the user is in a chat (the phone is short on RAM). Remembering that the
+	 * chat was the last screen lets the launcher trampoline land back in it instead of dropping the user
+	 * on the menu. Cleared when the chat is left on purpose.
+	 */
+	override fun onStop() {
+		super.onStop()
+		runCatching {
+			getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+				.putBoolean(KEY_IN_CHAT, true)
+				.putLong(KEY_AT, System.currentTimeMillis())
+				.apply()
+		}
+	}
+
+	override fun onDestroy() {
+		if (isFinishing) runCatching { getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_IN_CHAT).apply() }
+		super.onDestroy()
+	}
+
+	companion object {
 		const val KEY_SESSION = "dsh.chat.session"
+		/** Shared with MainActivity: where the "user was in a chat" note lives. */
+		const val PREFS = "dsh_resume"
+		const val KEY_IN_CHAT = "in_chat"
+		const val KEY_AT = "at"
 		const val REQ_IMAGES = 0x11
 		const val REQ_VOICE = 0x12
 		const val REQ_FILE = 0x13

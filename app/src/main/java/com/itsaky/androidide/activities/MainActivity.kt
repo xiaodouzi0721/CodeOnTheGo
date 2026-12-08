@@ -211,6 +211,8 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
+		maybeResumeChat(savedInstanceState)
+		alive = true
 		MainScreenActions.register(this)
 
 		// Start WebServer after installation is complete
@@ -372,6 +374,7 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 
 	override fun onResume() {
 		super.onResume()
+		alive = true
 		MainScreenActions.register(this)
 	}
 
@@ -827,6 +830,7 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 	}
 
 	override fun onDestroy() {
+		alive = false
 		webServer?.stop()
 		// Do not keep a pending "press again" armed after this instance is gone.
 		_binding?.root?.removeCallbacks(backExitReset)
@@ -840,6 +844,25 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 		_binding = null
 	}
 
+	/**
+	 * The phone kills this process when it runs out of RAM (it has ~200 MB free), so "come back to the
+	 * app" used to mean a cold start onto the menu, losing the conversation. If the chat was the last
+	 * screen, the new process reopens it right away; leaving the chat on purpose clears the note.
+	 */
+	private fun maybeResumeChat(savedInstanceState: Bundle?) {
+		if (savedInstanceState != null) return
+		val prefs = getSharedPreferences(io.github.jackwener.dsh.ui.DshChatActivity.PREFS, MODE_PRIVATE)
+		if (!prefs.getBoolean(io.github.jackwener.dsh.ui.DshChatActivity.KEY_IN_CHAT, false)) return
+		val at = prefs.getLong(io.github.jackwener.dsh.ui.DshChatActivity.KEY_AT, 0L)
+		if (System.currentTimeMillis() - at > RESUME_CHAT_WINDOW_MS) return
+		binding.root.postDelayed({
+			runCatching {
+				startActivity(Intent(this, io.github.jackwener.dsh.ui.DshChatActivity::class.java))
+			}
+		}, RESUME_CHAT_DELAY_MS)
+	}
+
+
 	override fun onSaveInstanceState(outState: Bundle) {
 		super.onSaveInstanceState(outState)
 		outState.putParcelableArrayList(KEY_CONSUMED_DEEP_LINK_REQUESTS, consumedDeepLinkRequests.toSavedList())
@@ -847,9 +870,19 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 	}
 
 	companion object {
+		/**
+		 * True while a MainActivity instance exists in this process. The launcher trampoline reads it to
+		 * skip the loading screen when the user is only coming back to a running app.
+		 */
+		@Volatile
+		var alive = false
 		private const val KEY_CONSUMED_DEEP_LINK_REQUESTS = "consumedDeepLinkRequests"
 		/** How long the first back press on the menu stays armed. */
 		private const val BACK_EXIT_WINDOW_MS = 2_000L
+		/** Reopening a chat after the process was killed: no point resuming last week's screen. */
+		private const val RESUME_CHAT_WINDOW_MS = 12 * 60 * 60 * 1000L
+		/** Let the menu draw first, then go to the chat, so the back stack keeps the menu underneath. */
+		private const val RESUME_CHAT_DELAY_MS = 250L
 		private const val KEY_UNRESOLVED_DEEP_LINK_REQUESTS = "unresolvedDeepLinkRequests"
 	}
 }

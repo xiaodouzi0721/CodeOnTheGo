@@ -71,6 +71,18 @@ class SplashActivity : Activity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		// A warm start is not a cold start: the launcher restarts this trampoline whenever the user taps
+		// the icon (the system resets the task to the launcher activity), and replaying the loading screen
+		// there threw the user back to the menu in the middle of a chat. If the main screen is still in
+		// this process, get out of the way instantly -- finishing this activity returns the task, with the
+		// screen it had, to the front.
+		if (MainActivity.alive) {
+			finished = true
+			finish()
+			@Suppress("DEPRECATION")
+			overridePendingTransition(0, 0)
+			return
+		}
 
 		if (!hasEnoughStorageAvailable()) {
 			showLowStorageDialog()
