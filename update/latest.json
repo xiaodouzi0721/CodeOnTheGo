@@ -1,22 +1,22 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27016876,
-  "versionName": "C-d-1208-0351",
+  "versionCode": 27017038,
+  "versionName": "C-d-1208-0634",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
-    "size": 168530833,
-    "sha256": "47ed8e291e5baa601bf9775a70f1d839fb86f0b4815382480f98f871f388ea5a",
+    "size": 168534929,
+    "sha256": "28f7f4af5690e4c834f440dd573e7da1703f203cfdde3c5be5052b23c691746f",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-0411/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-0654/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容（C-d-1208-0351）：\n· resume: merge the resume note into the existing onDestroy (the second one was a conflicting overload)\n· resume: a warm launcher tap skips the loading screen, and a cold start reopens the chat it was on; icon: adaptive, atom inset so the launch animation is a mark not a screenful\n· about: show only the head of the changelog; the release-page link points at releases/latest (the old tag is gone, it 404ed)\n· settings: notesFor uses takeIf (ifBlank cannot return null)\n· about: update card with changelog (check/download/install) and a trimmed feature list; settings: immediate 正在检查 feedback and the changelog in the prompt; splash: no system icon, progress shows first\n· release: standard release per build (own tag + changelog notes, history kept), update.json points at its tag; the updater drops the retired dsh-latest source\n· naming: the IDE library strings and the zh translation say DeepSeek Harness Studio; the storage hint names the launcher label DSH Studio\n· naming: launcher DSH Studio (app_label), in-app DeepSeek Harness Studio, the AI is DeepSeek Harness (AGENTS.md + strings)",
-    "en": "What's new (C-d-1208-0351):\n· resume: merge the resume note into the existing onDestroy (the second one was a conflicting overload)\n· resume: a warm launcher tap skips the loading screen, and a cold start reopens the chat it was on; icon: adaptive, atom inset so the launch animation is a mark not a screenful\n· about: show only the head of the changelog; the release-page link points at releases/latest (the old tag is gone, it 404ed)\n· settings: notesFor uses takeIf (ifBlank cannot return null)\n· about: update card with changelog (check/download/install) and a trimmed feature list; settings: immediate 正在检查 feedback and the changelog in the prompt; splash: no system icon, progress shows first\n· release: standard release per build (own tag + changelog notes, history kept), update.json points at its tag; the updater drops the retired dsh-latest source\n· naming: the IDE library strings and the zh translation say DeepSeek Harness Studio; the storage hint names the launcher label DSH Studio\n· naming: launcher DSH Studio (app_label), in-app DeepSeek Harness Studio, the AI is DeepSeek Harness (AGENTS.md + strings)"
+    "zh": "更新内容（C-d-1208-0634）：\n· ide_terminal: declare the required argument with the schema DSL (string(..., required = true)), not reqStr\n· ide_terminal: restore the ide_projects object header that the splice ate (compile fix)\n· ide_terminal: JDK bin on PATH (java lives at usr/lib/jvm/java-21-openjdk/bin) and sh gradlew, since /sdcard has no exec bit\n· ide_terminal: run commands in the IDE toolchain env (JDK 21, Android SDK, usr/bin) so the assistant can javac/gradlew itself; teach that in AGENTS.md\n· resume: merge the resume note into the existing onDestroy (the second one was a conflicting overload)\n· resume: a warm launcher tap skips the loading screen, and a cold start reopens the chat it was on; icon: adaptive, atom inset so the launch animation is a mark not a screenful\n· about: show only the head of the changelog; the release-page link points at releases/latest (the old tag is gone, it 404ed)\n· settings: notesFor uses takeIf (ifBlank cannot return null)",
+    "en": "What's new (C-d-1208-0634):\n· ide_terminal: declare the required argument with the schema DSL (string(..., required = true)), not reqStr\n· ide_terminal: restore the ide_projects object header that the splice ate (compile fix)\n· ide_terminal: JDK bin on PATH (java lives at usr/lib/jvm/java-21-openjdk/bin) and sh gradlew, since /sdcard has no exec bit\n· ide_terminal: run commands in the IDE toolchain env (JDK 21, Android SDK, usr/bin) so the assistant can javac/gradlew itself; teach that in AGENTS.md\n· resume: merge the resume note into the existing onDestroy (the second one was a conflicting overload)\n· resume: a warm launcher tap skips the loading screen, and a cold start reopens the chat it was on; icon: adaptive, atom inset so the launch animation is a mark not a screenful\n· about: show only the head of the changelog; the release-page link points at releases/latest (the old tag is gone, it 404ed)\n· settings: notesFor uses takeIf (ifBlank cannot return null)"
   },
-  "publishedAt": "2026-12-08T04:11:11Z"
+  "publishedAt": "2026-12-08T06:54:00Z"
 }
