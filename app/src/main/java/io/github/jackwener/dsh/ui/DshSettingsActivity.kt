@@ -268,7 +268,7 @@ class DshSettingsActivity : AppCompatActivity() {
 				prompt(
 					"available-${st.m.versionCode}",
 					"发现新版本 ${st.m.versionName}（versionCode ${st.m.versionCode}）",
-					"更新日志：\n" + (st.m.notesFor("zh")?.ifBlank { null } ?: "（这个版本没有提供更新说明）") +
+					"更新日志：\n" + (st.m.notesFor("zh")?.takeIf { it.isNotBlank() } ?: "（这个版本没有提供更新说明）") +
 						"\n\n下载会接着上次的进度继续；装包前会校验 SHA-256 和签名。",
 					"下载" to { updater.startDownload() },
 					"跳过此版本" to { updater.skip() },
