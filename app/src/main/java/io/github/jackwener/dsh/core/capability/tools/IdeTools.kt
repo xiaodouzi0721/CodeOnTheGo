@@ -84,7 +84,7 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				"the IDE being open. Default timeout 120 s; a Gradle build needs a longer timeout and usually " +
 				"`./gradlew :app:assembleDebug --offline`.",
 			{
-				reqStr("command", "Shell command to run")
+				string("command", "Shell command to run", required = true)
 				string("project", "Project folder (default: the project named by the command's path)", required = false)
 				string("workdir", "Working directory, absolute or relative to the projects folder", required = false)
 				int("timeoutSeconds", "Kill the command after this many seconds (default 120, max 600)", required = false)
