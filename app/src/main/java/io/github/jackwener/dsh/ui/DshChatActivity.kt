@@ -180,6 +180,8 @@ open class DshChatActivity : AppCompatActivity() {
 		runCatching { tts?.stop(); tts?.shutdown() }
 		tts = null
 		observing?.cancel()
+		// Left on purpose (back / a new session): the resume note is about the process dying in a chat.
+		if (isFinishing) runCatching { getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_IN_CHAT).apply() }
 		super.onDestroy()
 	}
 
@@ -1718,11 +1720,6 @@ open class DshChatActivity : AppCompatActivity() {
 				.putLong(KEY_AT, System.currentTimeMillis())
 				.apply()
 		}
-	}
-
-	override fun onDestroy() {
-		if (isFinishing) runCatching { getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_IN_CHAT).apply() }
-		super.onDestroy()
 	}
 
 	companion object {
