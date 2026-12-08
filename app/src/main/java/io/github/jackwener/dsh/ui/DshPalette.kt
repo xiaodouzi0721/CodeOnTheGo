@@ -82,7 +82,7 @@ object DshPalette {
 	fun apply(root: View) {
 		applyFont(root)
 		applyIdeColors(root)
-		if (dark(root.context)) applyNightColors(root)
+		if (dark(root.context)) recolorForNight(root)
 	}
 
 	private fun ide(context: Context, name: String): Int? = runCatching {
