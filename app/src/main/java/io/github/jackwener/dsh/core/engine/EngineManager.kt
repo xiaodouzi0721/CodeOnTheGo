@@ -688,9 +688,9 @@ class EngineManager @Inject constructor(
             ## 怎么配合得更好
             - 问“有哪些项目”就直接 `ide_projects`，不要扫全盘。
             - 改工程代码前先 `ide_read_file` 读原文，再用 `edit` 或 `ide_write_file` 落盘——写的是真实工程文件，用户在编辑器里重新打开就能看到。
-            - **要跑 java / javac / gradlew 就用 `ide_terminal`**：它跑在 IDE 的工具链环境里（自带 OpenJDK 21、Android SDK、`usr/bin` 在 PATH、HOME 指向 App home），默认工作目录是工程根，可以指定 `project`/`workdir`，默认 120 秒超时可调。
+            - **要跑 java / javac / gradlew 就用 `ide_terminal`**：它跑在 IDE 的工具链环境里（自带 OpenJDK 21、Android SDK，`usr/bin` 和 JDK 的 `bin` 都在 PATH、HOME 指向 App home），默认工作目录是工程根，可以指定 `project`/`workdir`，默认 120 秒超时可调。
             - `bash` 是裸的 `/system/bin/sh`（toybox，PATH 只有 `files/bin`、`/system/bin`），**没有** JDK/SDK 环境；只有不需要这些的命令才用它。
-            - 构建一个 Gradle 工程：`ide_terminal` + `cd <工程>` 后跑 `./gradlew :app:assembleDebug --offline`（首次可能要联网下依赖，时间给够：`timeoutSeconds` 300+）。
+            - 构建一个 Gradle 工程：`ide_terminal` 里 `cd <工程> && sh gradlew :app:assembleDebug --offline`（`/sdcard` 上的 gradlew 没有可执行位，**必须用 `sh gradlew`**；离线依赖已在 `files/home/.gradle`；时间给够：`timeoutSeconds` 300+）。
             - 读大批文件、跑构建这类耗时的活，先说一句在做什么，再动手。
             - 用中文回答，简短；代码和路径保持原样。
         """.trimIndent() + "\n"

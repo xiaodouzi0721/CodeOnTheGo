@@ -112,7 +112,7 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				val env = mapOf(
 					"HOME" to home.path,
 					"PREFIX" to prefix.path,
-					"PATH" to "${prefix.path}/bin:${prefix.path}/bin/applets:/system/bin:/system/xbin:/sbin",
+					"PATH" to "${prefix.path}/bin:${prefix.path}/bin/applets:${File(prefix, "lib/jvm/java-21-openjdk/bin").path}:/system/bin:/system/xbin:/sbin",
 					"JAVA_HOME" to File(prefix, "lib/jvm/java-21-openjdk").path,
 					"ANDROID_HOME" to File(home, "android-sdk").path,
 					"ANDROID_SDK_ROOT" to File(home, "android-sdk").path,
