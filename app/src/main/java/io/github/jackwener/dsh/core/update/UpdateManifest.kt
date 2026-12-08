@@ -55,7 +55,6 @@ data class UpdateManifest(
          */
         val SOURCES = listOf(
             "https://github.com/$REPO/releases/latest/download/update.json",
-            "https://github.com/$REPO/releases/download/dsh-latest/update.json",
             "https://raw.githubusercontent.com/$REPO/$BRANCH/update/latest.json",
             "https://cdn.jsdelivr.net/gh/$REPO@$BRANCH/update/latest.json",
             "https://fastly.jsdelivr.net/gh/$REPO@$BRANCH/update/latest.json",

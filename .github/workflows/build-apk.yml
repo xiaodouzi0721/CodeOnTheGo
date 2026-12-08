@@ -123,12 +123,39 @@ jobs:
             app/build/outputs/apk/**/*.apk
           retention-days: 7
 
-      - name: Delete old release
+      # A standard release per build: own tag, own notes, its history kept. The in-app updater follows
+      # GitHub's "latest" release (releases/latest/download/update.json), so make_latest keeps it working
+      # without deleting anything.
+      - name: Release metadata (tag, version, changelog)
         if: always()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release delete dsh-latest --yes --cleanup-tag
+        id: meta
+        run: |
+          APK=app/build/outputs/apk/v8/debug/app-v8-debug.apk
+          META=app/build/outputs/apk/v8/debug/output-metadata.json
+          if [ ! -s "$META" ]; then echo "no metadata"; echo "tag=dsh-latest" >> "$GITHUB_OUTPUT"; exit 0; fi
+          read -r CODE NAME <<<"$(python3 -c "import json;e=json.load(open('$META'))['elements'][0];print(e['versionCode'], e['versionName'])")"
+          STAMP="$(date -u +%Y.%m.%d-%H%M)"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "version=$NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=v$STAMP" >> "$GITHUB_OUTPUT"
+          echo "title=DeepSeek Harness Studio $NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "DeepSeek Harness Studio — build $NAME (versionCode $CODE)"
+            echo
+            echo "### Changes"
+            echo
+            git log --no-merges --pretty='- %s (%h)' -15 | sed 's/"/\x27/g'
+            echo
+            echo "### Assets"
+            echo
+            echo "- \`app-v8-debug.apk\` — the APK itself (arm64-v8a, debug-signed with the committed key)"
+            echo "- \`update.json\` — what 设置 → 检查更新 reads; installed apps verify SHA-256, package, versionCode and signer before installing"
+            echo
+            echo "### Install"
+            echo
+            echo "Open DSH Studio → 设置 → 检查更新, or download the APK below and install it over the current build."
+          } > release-notes.md
+          echo "--- release notes ---"; cat release-notes.md
 
       - name: Make update.json (in-app updater manifest)
         if: always()
@@ -139,8 +166,10 @@ jobs:
             echo "no APK/metadata — skipping the update manifest"
             exit 0
           fi
-          python3 - <<'PY'
-          import hashlib, json, os, datetime
+          TAG="${{ steps.meta.outputs.tag }}"
+          python3 - "$TAG" <<'PY'
+          import hashlib, json, os, sys, datetime
+          tag = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else 'dsh-latest'
           apk = 'app/build/outputs/apk/v8/debug/app-v8-debug.apk'
           meta = json.load(open('app/build/outputs/apk/v8/debug/output-metadata.json'))
           element = meta['elements'][0]
@@ -157,29 +186,33 @@ jobs:
                   'name': name,
                   'size': len(data),
                   'sha256': hashlib.sha256(data).hexdigest(),
-                  'urls': ['https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/dsh-latest/' + name],
+                  # The tag's own asset URL, plus "latest" so an older client still resolves it.
+                  'urls': [
+                      'https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/%s/%s' % (tag, name),
+                      'https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/%s' % name,
+                  ],
               },
               # SHA-256 of the certificate in app/dsh-debug.keystore: with another signer the app shows
               # "manual download only" instead of offering an install that Android would refuse.
               'signerSha256': '8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020',
               'notes': {
-                  'zh': '自动构建的 DSH Studio（' + str(element['versionName']) + '）。',
-                  'en': 'Automatically built DSH Studio (' + str(element['versionName']) + ').',
+                  'zh': 'DeepSeek Harness Studio（%s）。' % str(element['versionName']),
+                  'en': 'DeepSeek Harness Studio (%s).' % str(element['versionName']),
               },
               'publishedAt': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z'),
           }
           with open('update.json', 'w') as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
-          print('update.json:', manifest['versionCode'], manifest['versionName'], manifest['apk']['size'], manifest['apk']['sha256'][:16])
+          print('update.json:', manifest['versionCode'], manifest['versionName'], manifest['apk']['size'], manifest['apk']['sha256'][:16], manifest['apk']['urls'][0])
           PY
 
-      - name: Publish to GitHub Release (public direct link)
+      - name: Publish the release
         if: always()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: dsh-latest
-          name: "DSH Studio (latest build)"
-          body: "Self-contained DSH Studio build."
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.title }}
+          body_path: release-notes.md
           # update.json is what 设置 → 检查更新 reads (releases/latest/download/update.json).
           files: |
             app/build/outputs/apk/v8/debug/app-v8-debug.apk
@@ -197,5 +230,5 @@ jobs:
           git config user.email "dsh-build@users.noreply.github.com"
           git add update/latest.json
           if git diff --cached --quiet; then echo "manifest unchanged"; exit 0; fi
-          git commit -m "update: manifest for the latest build [skip ci]"
+          git commit -m "update: manifest for ${{ steps.meta.outputs.tag }} [skip ci]"
           git push origin HEAD:stage
