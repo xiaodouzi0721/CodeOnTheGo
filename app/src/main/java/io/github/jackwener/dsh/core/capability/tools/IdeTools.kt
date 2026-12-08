@@ -71,7 +71,6 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 		"$folderLabel (${root.path})" + if (count != null) " — $count project(s)" else ""
 
 	override val tools = listOf(
-		object : Tool(
 		// ---- 终端：让助手的命令跑在 IDE 那套工具链环境里 ------------------------------------------------
 		// The engine's own `bash` tool is a bare /system/bin/sh. This one starts the same kind of shell the
 		// IDE terminal does, with the bundled JDK, Android SDK and the usr/ prefix on PATH, so "build it"
@@ -169,6 +168,7 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 			}
 		},
 
+		object : Tool(
 			"ide_projects", ToolGroup.Ide, Risk.read, false,
 			"List the Android projects of this app's IDE (DSH Studio), with their size and last change. " +
 				"They live in the DSH Studio projects folder /sdcard/CodeOnTheGoProjects (that path keeps the " +
