@@ -68,6 +68,8 @@ object EditProposals {
 	}
 
 	fun reject(id: String) {
+		_pending.value = _pending.value.filterNot { it.id == id }
+	}
 
 	/** The files the assistant changed through here, newest last: what `ide_undo_last_edit` undoes. */
 	private val applied = ArrayDeque<String>()
@@ -83,8 +85,6 @@ object EditProposals {
 		backup.copyTo(file, overwrite = true)
 		backup.delete()
 		"已撤销：$path（恢复成 AI 改动之前的内容）"
-	}
-		_pending.value = _pending.value.filterNot { it.id == id }
 	}
 
 	/** Lines added/removed, from a cheap longest-common-prefix/suffix comparison. */

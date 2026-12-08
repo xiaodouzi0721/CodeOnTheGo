@@ -492,8 +492,8 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				"opens it, so the user can compare two tabs instead of reading a diff in the chat. Use it when " +
 				"a change is bigger than a few lines or the user is looking at the file right now.",
 			{
-				reqStr("path", "File path relative to /sdcard/CodeOnTheGoProjects")
-				reqStr("content", "The proposed complete content")
+				string("path", "File path relative to /sdcard/CodeOnTheGoProjects", required = true)
+				string("content", "The proposed complete content", required = true)
 			},
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
@@ -519,7 +519,7 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				"`ide_project_context` reads it back in later sessions, so keep it short and factual.",
 			{
 				string("project", "Project folder name (default: the first)", required = false)
-				reqStr("note", "One or two sentences to remember")
+				string("note", "One or two sentences to remember", required = true)
 			},
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
@@ -546,7 +546,8 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult =
 				io.github.jackwener.dsh.core.ide.EditProposals.undoLast()
-					.fold({ ToolResult.text(it) }, { ToolResult.error("undo_failed", it.message ?: "撤销失败") })
+					.map { message -> ToolResult.text(message) }
+					.getOrElse { e -> ToolResult.error("undo_failed", e.message ?: "撤销失败") }
 		},
 
 		// ---- 运行与日志：装上去、跑起来、看崩溃 ------------------------------------------------------
