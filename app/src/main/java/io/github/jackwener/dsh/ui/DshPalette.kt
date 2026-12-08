@@ -72,9 +72,63 @@ object DshPalette {
 	/**
 	 * Font + night colours for a finished screen. Call once the content view exists.
 	 */
+	/**
+	 * The assistant's screens follow the IDE's palette (Material 3 colours from the resources module)
+	 * rather than their own hand-picked greys: 设置/扩展/自动化/轨迹 then look like the rest of
+	 * Code on the Go. The literal colours the screens were written with are mapped onto the theme
+	 * colours here, in one pass, so no call site has to change. Runs for day and night alike — the
+	 * resources themselves are night-aware.
+	 */
 	fun apply(root: View) {
 		applyFont(root)
-		recolorForNight(root)
+		applyIdeColors(root)
+		if (dark(root.context)) applyNightColors(root)
+	}
+
+	private fun ide(context: Context, name: String): Int? = runCatching {
+		val id = context.resources.getIdentifier(name, "color", context.packageName)
+		if (id == 0) null else androidx.core.content.ContextCompat.getColor(context, id)
+	}.getOrNull()
+
+	/** literal the screens use → Material 3 colour name in the IDE theme */
+	private val IDE_MAP = mapOf(
+		0xFFFFFFFF.toInt() to "md_theme_light_surface",
+		0xFFFAFBFC.toInt() to "md_theme_light_background",
+		0xFFF7F8FA.toInt() to "md_theme_light_surfaceVariant",
+		0xFFF1F3F5.toInt() to "md_theme_light_surfaceVariant",
+		0xFFF0F2F5.toInt() to "md_theme_light_outlineVariant",
+		0xFFE6E9EF.toInt() to "md_theme_light_outlineVariant",
+		0xFFE9EDF2.toInt() to "md_theme_light_outlineVariant",
+		0xFF0B1F3A.toInt() to "md_theme_light_onSurface",
+		0xFF111418.toInt() to "md_theme_light_onSurface",
+		0xFF6B7280.toInt() to "md_theme_light_onSurfaceVariant",
+		0xFF8A9099.toInt() to "md_theme_light_onSurfaceVariant",
+		0xFF4D6BFE.toInt() to "md_theme_light_primary",
+		0xFF22A06B.toInt() to "md_theme_light_secondary",
+		0xFFD93025.toInt() to "md_theme_light_error",
+		0xFFEDF2FF.toInt() to "md_theme_light_primaryContainer",
+		0xFFD9822B.toInt() to "md_theme_light_tertiary",
+	)
+
+	private fun applyIdeColors(root: View) {
+		fun visit(view: View) {
+			if (view is TextView) {
+				IDE_MAP[view.currentTextColor]?.let { name -> ide(view.context, name)?.let { view.setTextColor(it) } }
+			}
+			when (val bg = view.background) {
+				is android.graphics.drawable.ColorDrawable ->
+					IDE_MAP[bg.color]?.let { name -> ide(view.context, name)?.let { view.setBackgroundColor(it) } }
+				is android.graphics.drawable.GradientDrawable -> runCatching {
+					val day = bg.color?.defaultColor ?: return@runCatching
+					IDE_MAP[day]?.let { name -> ide(view.context, name)?.let { bg.setColor(it) } }
+				}
+				else -> Unit
+			}
+			if (view is ViewGroup) {
+				for (i in 0 until view.childCount) visit(view.getChildAt(i))
+			}
+		}
+		visit(root)
 	}
 
 	/**
