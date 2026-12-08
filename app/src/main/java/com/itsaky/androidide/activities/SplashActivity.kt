@@ -137,7 +137,7 @@ class SplashActivity : Activity() {
 			if (!finished) openMain()
 		}
 	}
-\
+
 	override fun onDestroy() {
 		finished = true
 		scope.cancel()
