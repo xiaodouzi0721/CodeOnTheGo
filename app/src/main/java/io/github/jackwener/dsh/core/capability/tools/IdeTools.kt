@@ -324,13 +324,23 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				"DEFAULT TASK: ':app:assembleDebug'. A quicker syntax check is ':app:compileDebugKotlin'. " +
 				"Requires the project to be open in the IDE (it runs the build server); if it is not, the " +
 				"error says so. A full build takes minutes — say so before running it.",
-			{ string("task", "Gradle task (default :app:assembleDebug)", required = false) },
+			{
+				string("task", "Gradle task (default :app:assembleDebug)", required = false)
+				bool("cancel", "Stop the build that is running instead of starting one", required = false)
+			},
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
 				val task = args.str("task")?.trim()?.takeIf { it.isNotEmpty() } ?: ":app:assembleDebug"
 				val service = runCatching { com.itsaky.androidide.plugins.manager.services.IdeBuildServiceImpl.getInstance() }
 					.getOrNull()
 					?: return@withContext ToolResult.error("unsupported", "This build has no IDE build service.")
+				// cancel=true: stop whatever is running, so a build that takes too long does not have to be
+				// waited out before the next attempt.
+				if (args.bool("cancel") == true) {
+					if (!service.isBuildInProgress()) return@withContext ToolResult.text("现在没有正在跑的构建。")
+					val cancelled = runCatching { runningBuild?.cancel() }.getOrNull() != null
+					return@withContext ToolResult.text(if (cancelled) "已请求停止构建。" else "停止构建失败（IDE 没有暴露取消接口）。")
+				}
 				if (!service.isToolingServerStarted()) {
 					return@withContext ToolResult.error(
 						"ide_not_open",
@@ -343,11 +353,14 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				}
 				val handle = runCatching { service.startTaskRun(listOf(task)) }
 					.getOrElse { return@withContext ToolResult.error("build_failed", "Could not start $task: ${it.message}") }
+				runningBuild = handle
 				val result = runCatching { handle.result.get(BUILD_TIMEOUT_MIN, java.util.concurrent.TimeUnit.MINUTES) }
 					.getOrElse { e ->
 						runCatching { handle.cancel() }
+						runningBuild = null
 						return@withContext ToolResult.error("build_timeout", "$task did not finish in $BUILD_TIMEOUT_MIN min (${e.message})")
 					}
+				runningBuild = null
 				val output = runCatching { handle.output() }.getOrDefault("")
 				val head = when (result) {
 					is com.itsaky.androidide.plugins.services.GradleTaskResult.Success -> "Build OK: $task"
@@ -435,6 +448,10 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 		}
 		.distinct()
 		.toList()
+
+	/** The build currently started from here, so `ide_build cancel=true` can stop it. */
+	@Volatile
+	private var runningBuild: com.itsaky.androidide.plugins.manager.services.GradleRunHandle? = null
 
 	private companion object {
 		const val BUILD_TIMEOUT_MIN = 20L

@@ -82,4 +82,30 @@ object EditProposals {
 		) suffix++
 		return (b.size - prefix - suffix).coerceAtLeast(0) to (a.size - prefix - suffix).coerceAtLeast(0)
 	}
+
+	/**
+	 * A unified-diff-ish preview of [proposal] against the file on disk: removed lines with `-`,
+	 * added with `+`, unchanged context trimmed to the changed region. Capped, because this is read
+	 * on a phone.
+	 */
+	fun diff(proposal: Proposal, maxLines: Int = 120): String {
+		val before = runCatching { File(proposal.path).readText() }.getOrDefault("").lines()
+		val after = proposal.content.lines()
+		var prefix = 0
+		while (prefix < before.size && prefix < after.size && before[prefix] == after[prefix]) prefix++
+		var suffix = 0
+		while (suffix < before.size - prefix && suffix < after.size - prefix &&
+			before[before.size - 1 - suffix] == after[after.size - 1 - suffix]
+		) suffix++
+		val removed = before.subList(prefix, before.size - suffix)
+		val added = after.subList(prefix, after.size - suffix)
+		if (removed.isEmpty() && added.isEmpty()) return ""
+		return buildString {
+			append("@@ 第 ").append(prefix + 1).append(" 行起 @@\n")
+			removed.take(maxLines / 2).forEach { append("- ").append(it).append('\n') }
+			added.take(maxLines / 2).forEach { append("+ ").append(it).append('\n') }
+			val more = (removed.size + added.size) - (removed.take(maxLines / 2).size + added.take(maxLines / 2).size)
+			if (more > 0) append("… 还有 ").append(more).append(" 行（在编辑器里看完整文件）")
+		}
+	}
 }

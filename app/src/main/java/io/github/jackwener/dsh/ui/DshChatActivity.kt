@@ -85,6 +85,50 @@ open class DshChatActivity : AppCompatActivity() {
 			scroll.postDelayed(this, 60_000)
 		}
 	}
+
+	// ---- 思考计时：让人一眼看出"还在思考 / 已经好了 / 有点卡" ----------------------------------------
+	private var thinkHeader: TextView? = null
+	private var thinkSteps = 0
+	private var thinkStartedAt = 0L
+	private var thinkFinishedAt = 0L
+
+	/** Ticks once a second while a turn runs, so the header is a heartbeat, not a frozen label. */
+	private val thinkTicker = object : Runnable {
+		override fun run() {
+			val header = thinkHeader ?: return
+			val elapsed = ((android.os.SystemClock.elapsedRealtime() - thinkStartedAt) / 1000).toInt()
+			header.text = buildString {
+				append("思考中 ").append(elapsed).append("s")
+				if (thinkSteps > 0) append(" · ").append(thinkSteps).append(" 步")
+				if (elapsed >= 90) append(" · 有点慢，可以点停止")
+			}
+			if (lastRunning) scroll.postDelayed(this, 1_000)
+		}
+	}
+
+	/** Called when a turn starts or a fresh live header is drawn. */
+	private fun startThinkTimer(header: TextView?, steps: Int) {
+		if (header == null) return
+		thinkHeader = header
+		thinkSteps = steps
+		if (!lastRunning) return
+		thinkStartedAt = android.os.SystemClock.elapsedRealtime()
+		scroll.removeCallbacks(thinkTicker)
+		scroll.post(thinkTicker)
+	}
+
+	/** Called when the turn ends: the last header keeps a one-line summary of how long it took. */
+	private fun finishThinkTimer() {
+		val header = thinkHeader ?: return
+		scroll.removeCallbacks(thinkTicker)
+		val took = if (thinkStartedAt > 0) ((android.os.SystemClock.elapsedRealtime() - thinkStartedAt) / 1000).toInt() else 0
+		thinkFinishedAt = android.os.SystemClock.elapsedRealtime()
+		header.text = buildString {
+			append("思考完成")
+			if (took > 0) append(" · 用时 ").append(took).append("s")
+			if (thinkSteps > 0) append(" · ").append(thinkSteps).append(" 步")
+		}
+	}
 	/** Picked images, raw and uncompressed: (mime, base64) as the engine takes them. */
 	private val pendingImages = mutableListOf<Pair<String, String>>()
 	private var lastAssistantText: String? = null
@@ -182,6 +226,7 @@ open class DshChatActivity : AppCompatActivity() {
 		// the todo dock hides through a delayed runnable on its own view: drop it with the window
 		findViewById<View>(R.id.chat_todo)?.removeCallbacks(hideTodoDock)
 		scroll.removeCallbacks(stuckCheck)
+		scroll.removeCallbacks(thinkTicker)
 		runCatching { tts?.stop(); tts?.shutdown() }
 		tts = null
 		observing?.cancel()
@@ -225,6 +270,7 @@ open class DshChatActivity : AppCompatActivity() {
 		lastProgressAt = android.os.SystemClock.elapsedRealtime()
 		stuckNoticed = false
 		scroll.removeCallbacks(stuckCheck)
+		scroll.removeCallbacks(thinkTicker)
 		scroll.postDelayed(stuckCheck, 60_000)
 	}
 
@@ -1016,6 +1062,33 @@ open class DshChatActivity : AppCompatActivity() {
 			setTextColor(0xFF7A5300.toInt())
 			setPadding(0, 4, 0, 8)
 		})
+		// The actual diff, collapsed by default: enough to judge the change without leaving the chat.
+		val diff = io.github.jackwener.dsh.core.ide.EditProposals.diff(proposal)
+		if (diff.isNotBlank()) {
+			box.addView(TextView(this).apply {
+				text = "查看逐行改动"
+				textSize = 12f
+				setTextColor(0xFF4D6BFE.toInt())
+				setPadding(0, 0, 0, 4)
+				setOnClickListener { v ->
+					val tv = v as TextView
+					if (tv.tag == null) {
+						tv.tag = "open"
+						tv.text = diff
+						tv.setTextColor(0xFF5B6472.toInt())
+						tv.setBackgroundColor(0xFFF7F8FA.toInt())
+						tv.setPadding(12, 8, 12, 8)
+						tv.setTextIsSelectable(true)
+					} else {
+						tv.tag = null
+						tv.text = "查看逐行改动"
+						tv.setTextColor(0xFF4D6BFE.toInt())
+						tv.setBackgroundColor(0x00000000)
+						tv.setPadding(0, 0, 0, 4)
+					}
+				}
+			})
+		}
 		val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 		row.addView(pill("应用") {
 			val result = io.github.jackwener.dsh.core.ide.EditProposals.accept(proposal.id)
@@ -1250,6 +1323,8 @@ open class DshChatActivity : AppCompatActivity() {
 		val runningChanged = running != lastRunning
 		if (!runningChanged && stamps == lastTurnStamps) return
 		lastRunning = running
+		// A turn that just ended leaves its duration on the header: "思考完成 · 用时 42s".
+		if (runningChanged && !running) finishThinkTimer()
 		// Every new state is progress: the stuck-turn check counts from here.
 		lastProgressAt = android.os.SystemClock.elapsedRealtime()
 		stuckNoticed = false
@@ -1421,11 +1496,14 @@ open class DshChatActivity : AppCompatActivity() {
 			setOnClickListener { body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
 		}
 		header.addView(TextView(this).apply { text = "▾"; textSize = 11f; setTextColor(0xFF8A9099.toInt()); setPadding(0, 0, 6, 0) })
-		header.addView(TextView(this).apply {
+		val label = TextView(this).apply {
 			text = getString(if (live) R.string.dsh_thinking_now else R.string.dsh_think) + " · " + tools.size + " 步"
 			textSize = 12f
 			setTextColor(0xFF8A9099.toInt())
-		})
+		}
+		header.addView(label)
+		// The live header is the heartbeat: it counts the seconds so "thinking" never looks like "stuck".
+		if (live) startThinkTimer(label, tools.size)
 		messages.addView(header)
 		messages.addView(body)
 	}
