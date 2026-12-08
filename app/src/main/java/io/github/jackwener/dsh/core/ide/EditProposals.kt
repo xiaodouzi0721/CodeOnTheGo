@@ -62,11 +62,28 @@ object EditProposals {
 		file.parentFile?.mkdirs()
 		if (file.isFile) runCatching { file.copyTo(File(file.path + ".dsh-bak"), overwrite = true) }
 		file.writeText(proposal.content)
+		applied.addLast(file.path)
 		_pending.value = _pending.value.filterNot { it.id == id }
 		file
 	}
 
 	fun reject(id: String) {
+
+	/** The files the assistant changed through here, newest last: what `ide_undo_last_edit` undoes. */
+	private val applied = ArrayDeque<String>()
+
+	fun appliedCount(): Int = applied.size
+
+	/** Restores the `.dsh-bak` of the most recent accepted edit. */
+	fun undoLast(): Result<String> = runCatching {
+		val path = applied.removeLastOrNull() ?: error("这里没有可以撤销的改动（AI 还没应用过改动，或已经撤销完）")
+		val file = File(path)
+		val backup = File(path + ".dsh-bak")
+		if (!backup.isFile) error("$path 找不到备份文件 .dsh-bak")
+		backup.copyTo(file, overwrite = true)
+		backup.delete()
+		"已撤销：$path（恢复成 AI 改动之前的内容）"
+	}
 		_pending.value = _pending.value.filterNot { it.id == id }
 	}
 

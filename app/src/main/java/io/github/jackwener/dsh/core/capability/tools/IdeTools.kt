@@ -370,6 +370,7 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				}
 				val errors = buildErrors(output)
 				val tail = if (errors.isEmpty()) output.lines().takeLast(LAST_LINES).joinToString("\n") else ""
+				lastBuild = LastBuild(task, head, errors, System.currentTimeMillis())
 				ToolResult.text(
 					buildString {
 						append(head)
@@ -437,7 +438,179 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 				else ToolResult.text("Opened ${f.path} at line ${line + 1} in the DSH Studio editor.")
 			}
 		},
+
+		// ---- 工程上下文：把 IDE 已经算好的东西一次交给助手 ---------------------------------------------
+		object : Tool(
+			"ide_project_context", ToolGroup.Ide, Risk.read, false,
+			"Everything the IDE already knows about a project, in one call: Gradle wrapper version, " +
+				"settings/build files, AndroidManifest facts (package, sdk levels), the notes recorded for " +
+				"this project, the toolchain state, and the errors of the last build run from here. Use this " +
+				"first instead of scanning the tree with several calls.",
+			{ string("project", "Project folder name (default: the only one, or the first)", required = false) },
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				if (!hasAllFilesAccess()) return@withContext permissionMissing()
+				val projects = root.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }.orEmpty()
+				if (projects.isEmpty()) return@withContext ToolResult.error("no_projects", "工程目录是空的")
+				val name = args.str("project")?.takeIf { it.isNotBlank() }
+				val project = (name?.let { n -> projects.firstOrNull { it.name == n } } ?: projects.first())
+				val notes = File(project, ".dsh/notes.md").takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
+				val wrapper = File(project, "gradle/wrapper/gradle-wrapper.properties")
+					.takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
+					?.lines()?.firstOrNull { it.startsWith("distributionUrl=") }
+					?.substringAfterLast('/')?.removeSuffix(".zip")
+				val manifest = File(project, "app/src/main/AndroidManifest.xml").takeIf { it.isFile }
+				val manifestText = manifest?.let { runCatching { it.readText() }.getOrNull() }
+				val packageName = manifestText?.let { Regex("""package="([^"]+)"""").find(it)?.groupValues?.get(1) }
+				val doctor = runCatching { io.github.jackwener.dsh.core.ide.ToolchainDoctor.inspect(context) }.getOrNull()
+				ToolResult.text(
+					buildString {
+						append("工程：").append(project.name).append('\n')
+						append("Gradle wrapper：").append(wrapper ?: "没有 wrapper").append('\n')
+						append("包名：").append(packageName ?: "（未在 manifest 里找到，可能在 build.gradle）").append('\n')
+						append("工程数：").append(projects.size).append("（").append(projects.joinToString { it.name }).append("）\n")
+						append("文件：")
+						append(listOf("settings.gradle.kts", "settings.gradle", "build.gradle.kts", "gradle.properties")
+							.filter { File(project, it).isFile }.joinToString { it }.ifBlank { "（常规结构）" })
+						append('\n')
+						doctor?.let { append("构建环境：").append(if (it.ok) "正常（Gradle ${it.gradleReady ?: "?"}）" else it.problems.first().message).append('\n') }
+						lastBuild?.let { b ->
+							append("上次构建：").append(b.task).append(" → ").append(b.result)
+							append("（").append(b.errors.size).append(" 个错误）\n")
+							if (b.errors.isNotEmpty()) append(b.errors.take(10).joinToString("\n") { "  " + it }).append('\n')
+						}
+						if (!notes.isNullOrBlank()) append("\n工程笔记（.dsh/notes.md）：\n").append(notes.take(2_000))
+					},
+				)
+			}
+		},
+
+		// ---- 在编辑器里看改动 -----------------------------------------------------------------------
+		object : Tool(
+			"ide_show_diff", ToolGroup.Ide, Risk.write, false,
+			"Show a proposed change next to the original in the IDE editor: writes `<file>.dsh-proposed` and " +
+				"opens it, so the user can compare two tabs instead of reading a diff in the chat. Use it when " +
+				"a change is bigger than a few lines or the user is looking at the file right now.",
+			{
+				reqStr("path", "File path relative to /sdcard/CodeOnTheGoProjects")
+				reqStr("content", "The proposed complete content")
+			},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				if (!hasAllFilesAccess()) return@withContext permissionMissing()
+				val f = runCatching { resolve(args.reqStr("path")) }
+					.getOrElse { return@withContext ToolResult.error("bad_args", it.message ?: "bad path") }
+				val proposed = File(f.parentFile, f.name + ".dsh-proposed")
+				proposed.writeText(args.reqStr("content"))
+				val provider = IdeEditorBridge.provider
+					?: return@withContext ToolResult.text("已写入对比文件：${proposed.path}（编辑器没开，打开它就能看）")
+				val opened = runCatching { provider.openFileAt(proposed, 0, 0) }.getOrDefault(false)
+				ToolResult.text(
+					if (opened) "已在编辑器打开对比文件 ${proposed.name}（原文件 ${f.name} 在同一目录）"
+					else "已写入对比文件 ${proposed.path}，但编辑器没能打开它",
+				)
+			}
+		},
+
+		// ---- 工程笔记：跨会话记住这个工程怎么用 ------------------------------------------------------
+		object : Tool(
+			"ide_remember", ToolGroup.Ide, Risk.write, false,
+			"Append a note to this project's `.dsh/notes.md` (what it is, how it builds, traps hit, decisions). " +
+				"`ide_project_context` reads it back in later sessions, so keep it short and factual.",
+			{
+				string("project", "Project folder name (default: the first)", required = false)
+				reqStr("note", "One or two sentences to remember")
+			},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				if (!hasAllFilesAccess()) return@withContext permissionMissing()
+				val projects = root.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }.orEmpty()
+				val project = args.str("project")?.takeIf { it.isNotBlank() }
+					?.let { n -> projects.firstOrNull { it.name == n } }
+					?: projects.firstOrNull()
+					?: return@withContext ToolResult.error("no_projects", "工程目录是空的")
+				val file = File(project, ".dsh/notes.md")
+				file.parentFile?.mkdirs()
+				val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date())
+				file.appendText("- $stamp " + args.reqStr("note").trim() + "\n")
+				ToolResult.text("已记到 ${project.name}/.dsh/notes.md（下次用 ide_project_context 能看到）")
+			}
+		},
+
+		// ---- 撤销 AI 的上一次改动 -------------------------------------------------------------------
+		object : Tool(
+			"ide_undo_last_edit", ToolGroup.Ide, Risk.write, false,
+			"Undo the last file change the user accepted from this conversation (restores the `.dsh-bak`). " +
+				"Use when the user says the change was wrong.",
+			{},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult =
+				io.github.jackwener.dsh.core.ide.EditProposals.undoLast()
+					.fold({ ToolResult.text(it) }, { ToolResult.error("undo_failed", it.message ?: "撤销失败") })
+		},
+
+		// ---- 运行与日志：装上去、跑起来、看崩溃 ------------------------------------------------------
+		object : Tool(
+			"ide_run_app", ToolGroup.Ide, Risk.write, false,
+			"Install the project's built debug APK on this phone and start it. Looks for the newest APK under " +
+				"the project's build/outputs, installs it with `pm install -r -d`, resolves the launcher " +
+				"activity with aapt2 and starts it. Combine with `ide_logcat` to see what happens.",
+			{ string("project", "Project folder name (default: the first)", required = false) },
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				if (!hasAllFilesAccess()) return@withContext permissionMissing()
+				val projects = root.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }.orEmpty()
+				val project = args.str("project")?.takeIf { it.isNotBlank() }
+					?.let { n -> projects.firstOrNull { it.name == n } }
+					?: projects.firstOrNull()
+					?: return@withContext ToolResult.error("no_projects", "工程目录是空的")
+				val apk = project.walkTopDown()
+					.filter { it.isFile && it.name.endsWith(".apk") && it.path.contains("/build/outputs/") }
+					.maxByOrNull { it.lastModified() }
+					?: return@withContext ToolResult.error("no_apk", "没找到构建产物：先构建一次（ide_build）")
+				val badging = runShell("/system/bin/sh", "-c", "pm install -r -d '${apk.path}' 2>&1 | tail -2")
+				val aapt = File(context.filesDir, "home/android-sdk/build-tools").listFiles()?.sortedBy { it.name }?.lastOrNull()
+					?.let { File(it, "aapt2") }?.takeIf { it.exists() }
+				val badgingInfo = aapt?.let {
+					runShell("${it.path}", "dump", "badging", apk.path).lines().firstOrNull { l -> l.startsWith("launchable-activity") }
+				}
+				val component = badgingInfo
+					?.substringAfter("name='")?.substringBefore("'")
+				if (component.isNullOrBlank()) return@withContext ToolResult.text("安装结果：$badging\n但没解析出启动 Activity")
+				runShell("/system/bin/sh", "-c", "am start -n '$component' 2>&1 | tail -2")
+				ToolResult.text("已安装并启动：$component\n（安装输出：$badging）")
+			}
+		},
+
+		object : Tool(
+			"ide_logcat", ToolGroup.Ide, Risk.read, false,
+			"What is happening on this phone right now: the last logcat lines, optionally filtered. Use it " +
+				"after `ide_run_app` to see a crash or a log the app prints.",
+			{
+				string("filter", "Only lines containing this text (case-insensitive)", required = false)
+				int("lines", "How many lines to scan (default 400, max 3000)", required = false)
+			},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				val limit = (args.int("lines") ?: 400).coerceIn(50, 3000)
+				val filter = args.str("filter")?.trim()
+				val raw = runShell("/system/bin/sh", "-c", "logcat -d -t $limit 2>/dev/null | tail -$limit")
+				val text = if (filter.isNullOrBlank()) raw
+				else raw.lines().filter { it.contains(filter, ignoreCase = true) }.joinToString("\n")
+				ToolResult.text(
+					if (text.isBlank()) "（没有匹配的日志）" else text.takeLast(12_000),
+				)
+			}
+		},
 	)
+
+	/** Runs a command and returns stdout+stderr, blocking (callers are on Dispatchers.IO). */
+	private fun runShell(vararg command: String): String = runCatching {
+		val p = ProcessBuilder(*command).redirectErrorStream(true).start()
+		val out = p.inputStream.bufferedReader().readText()
+		p.waitFor()
+		out.trim()
+	}.getOrDefault("")
 
 	/** Build log lines that name a source position: kotlinc (`e: file://…`) and javac (`File.java:12: error:`). */
 	private fun buildErrors(output: String): List<String> = output.lines()
@@ -452,6 +625,9 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 	/** The build currently started from here, so `ide_build cancel=true` can stop it. */
 	@Volatile
 	private var runningBuild: com.itsaky.androidide.plugins.manager.services.GradleRunHandle? = null
+	/** What the last build run from here returned: read back by `ide_project_context`. */
+	@Volatile
+	private var lastBuild: LastBuild? = null
 
 	private companion object {
 		const val BUILD_TIMEOUT_MIN = 20L
@@ -472,3 +648,6 @@ object IdeEditorBridge {
 	@Volatile
 	var provider: com.itsaky.androidide.plugins.manager.services.IdeEditorServiceImpl.EditorProvider? = null
 }
+
+/** The outcome of the last `ide_build` run from the assistant, read back by `ide_project_context`. */
+data class LastBuild(val task: String, val result: String, val errors: List<String>, val at: Long)

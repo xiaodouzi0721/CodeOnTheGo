@@ -685,7 +685,11 @@ class EngineManager @Inject constructor(
             - `ide_build`：让 IDE 自己的 Gradle 构建服务跑一个任务（需要用户在 IDE 里打开过工程）。
             - `ide_editor_state` / `ide_open_file`：看用户当前在编辑器里看什么、把某个文件跳到某一行。
             - `ide_toolchain`：检查（`repair=true` 时修复）Android 构建环境——内置 JDK、`usr/bin`、工程要求的 Gradle 发行版；Gradle 只下了个残片时，IDE 会报「Tooling API 服务器不可用」，用它能下载并修好。
- 
+            - `ide_project_context`：**先调它**——一次拿到 Gradle 版本、包名、工程列表、构建环境状态、**上次构建的错误**、以及工程笔记（`.dsh/notes.md`），不用自己扫目录。
+            - `ide_show_diff`：把改动写成 `<文件>.dsh-proposed` 并在编辑器打开，用户两个标签页对比（改动大、或用户正看着那个文件时用它）。
+            - `ide_remember`：把"这个工程怎么构建、踩过什么坑"记到 `<工程>/.dsh/notes.md`，下次 `ide_project_context` 会带出来。
+            - `ide_undo_last_edit`：撤销 AI 上一次落盘的改动（恢复 `.dsh-bak`），用户说"改错了"就用它。
+            - `ide_run_app` / `ide_logcat`：装最新构建产物并启动、抓日志看崩溃——改完想验证就这一对。
             - `ide_propose_edit`：**改已有代码优先用它**——提交后用户在对话里看到「+N/-M 行」的卡片，点「应用」才写盘（旧文件存 `.dsh-bak`），点「放弃」什么都不改。只有新建文件、或用户明确说"直接改"时才用 `ide_write_file`。
  
             ## 怎么配合得更好
