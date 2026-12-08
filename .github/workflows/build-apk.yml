@@ -196,9 +196,14 @@ jobs:
                   'name': name,
                   'size': len(data),
                   'sha256': hashlib.sha256(data).hexdigest(),
-                  # The tag's own asset URL, plus "latest" so an older client still resolves it.
+                  # Every source the updater may use. The app probes them in parallel and downloads from
+                  # the fastest (AppUpdater/UpdateFetch.fastestFirst); the hash + signer are checked before
+                  # install, so a mirror that serves something else is refused. github is slow or blocked
+                  # on some networks — these two mirrors measured 5-10x faster on cellular in CN.
                   'urls': [
                       'https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/%s/%s' % (tag, name),
+                      'https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/%s/%s' % (tag, name),
+                      'https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/%s/%s' % (tag, name),
                       'https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/%s' % name,
                   ],
               },

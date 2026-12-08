@@ -296,8 +296,8 @@ class ApkDownloader(
     private fun host(url: String) = url.substringAfter("://").substringBefore('/')
 
     companion object {
-        /** 512 KB per probe: enough to measure, small enough to waste nothing on a slow link. */
-        private const val PROBE_BYTES = 512 * 1024
+        /** 256 KB per probe: enough to measure, small enough to waste nothing (four sources now). */
+        private const val PROBE_BYTES = 256 * 1024
         private const val TAG = "ApkDownloader"
     }
 }
