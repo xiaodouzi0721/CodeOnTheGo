@@ -1,24 +1,24 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27017326,
-  "versionName": "C-d-1208-1121",
+  "versionCode": 27017394,
+  "versionName": "C-d-1208-1218",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
-    "size": 168547217,
-    "sha256": "17845f22a425dd248cc08325d44e3a6d9cefed8279c678bf435614434110b5be",
+    "size": 168563601,
+    "sha256": "1c2425357d2d45604d47dcbdbdfd53afca9ccce6d1977e747cf0dfad5339be8c",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1141/app-v8-debug.apk",
-      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1141/app-v8-debug.apk",
-      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1141/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1242/app-v8-debug.apk",
+      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1242/app-v8-debug.apk",
+      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1242/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容（C-d-1208-1121）：\n· update: publish the mirrors (ghfast.top, gh-proxy.com) in update.json so the fastest-source probe has fast lines to pick from; 256 KB probes\n· update: restore fetchInto/copy that the fastest-source splice removed (compile fix)\n· update: probe the manifest mirrors and download from the fastest one; re-check on every app start (10 min); splash: real self-checks for storage, toolchain, the Gradle dist (the Tooling API failure), account and network\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)",
-    "en": "What's new (C-d-1208-1121):\n· update: publish the mirrors (ghfast.top, gh-proxy.com) in update.json so the fastest-source probe has fast lines to pick from; 256 KB probes\n· update: restore fetchInto/copy that the fastest-source splice removed (compile fix)\n· update: probe the manifest mirrors and download from the fastest one; re-check on every app start (10 min); splash: real self-checks for storage, toolchain, the Gradle dist (the Tooling API failure), account and network\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)"
+    "zh": "更新内容（C-d-1208-1218）：\n· toolchain: a doctor that finds and repairs the missing/half-downloaded Gradle dist (splash row + 设置 → 构建环境 + ide_toolchain for the assistant); ask-before-guessing and build-fix-loop guidance; crash files; CI runs the unit tests\n· update: publish the mirrors (ghfast.top, gh-proxy.com) in update.json so the fastest-source probe has fast lines to pick from; 256 KB probes\n· update: restore fetchInto/copy that the fastest-source splice removed (compile fix)\n· update: probe the manifest mirrors and download from the fastest one; re-check on every app start (10 min); splash: real self-checks for storage, toolchain, the Gradle dist (the Tooling API failure), account and network\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)",
+    "en": "What's new (C-d-1208-1218):\n· toolchain: a doctor that finds and repairs the missing/half-downloaded Gradle dist (splash row + 设置 → 构建环境 + ide_toolchain for the assistant); ask-before-guessing and build-fix-loop guidance; crash files; CI runs the unit tests\n· update: publish the mirrors (ghfast.top, gh-proxy.com) in update.json so the fastest-source probe has fast lines to pick from; 256 KB probes\n· update: restore fetchInto/copy that the fastest-source splice removed (compile fix)\n· update: probe the manifest mirrors and download from the fastest one; re-check on every app start (10 min); splash: real self-checks for storage, toolchain, the Gradle dist (the Tooling API failure), account and network\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)"
   },
-  "publishedAt": "2026-12-08T11:41:36Z"
+  "publishedAt": "2026-12-08T12:42:09Z"
 }
