@@ -144,7 +144,8 @@ jobs:
             echo
             echo "### Changes"
             echo
-            git log --no-merges --pretty='- %s (%h)' -15 | sed 's/"/\x27/g'
+            # Manifest-mirror commits are housekeeping: keep them out of the user-facing changelog.
+            git log --no-merges --pretty='- %s (%h)' -40 | grep -v '\[skip ci\]' | sed 's/"/\x27/g' | head -15
             echo
             echo "### Assets"
             echo
