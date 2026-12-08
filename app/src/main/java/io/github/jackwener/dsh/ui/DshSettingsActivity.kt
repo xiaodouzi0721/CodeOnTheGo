@@ -609,34 +609,42 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	/** Per-day token usage from the local table (the key rows are the engine's own meter). */
 	private fun showUsage() {
+		// Open the sheet first and fill it in: the row used to look dead while Room/engine data was read.
+		val rows = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(20, 6, 20, 6)
+		}
+		val loading = detailLine("读取中…")
+		rows.addView(loading)
+		val scroll = android.widget.ScrollView(this).apply { addView(rows) }
+		DshDialogs.show(this, getString(R.string.dsh_settings_usage), content = scroll)
 		lifecycleScope.launch {
-			val days = withContext(Dispatchers.IO) {
-				runCatching { usage.observe().first() }.getOrNull().orEmpty()
-			}
-			val total = withContext(Dispatchers.IO) {
-				runCatching { usage.observeTotal().first() }.getOrNull()
+			val data = withContext(Dispatchers.IO) {
+				runCatching {
+					kotlinx.coroutines.withTimeoutOrNull(4_000) {
+						val days = usage.observe().first()
+						val total = runCatching { usage.observeTotal().first() }.getOrNull()
+						days to total
+					}
+				}.getOrNull()
 			}
 			if (isFinishing) return@launch
-			// One row per day inside a scroll view: a month of days does not fit a dialog message.
-			val rows = LinearLayout(this@DshSettingsActivity).apply {
-				orientation = LinearLayout.VERTICAL
-				setPadding(20, 6, 20, 6)
+			rows.removeAllViews()
+			if (data == null) {
+				rows.addView(detailLine("读不到用量记录（数据库没准备好，或这次超时了），稍后再点一次"))
+				return@launch
 			}
+			val (days, total) = data
 			total?.let {
-				rows.addView(detailLine(
-					"合计　输入 ${fmtTokens(it.inputTokens)} · 输出 ${fmtTokens(it.outputTokens)} · 缓存 ${fmtTokens(it.cachedTokens)}",
-					bold = true,
-				))
+				rows.addView(detailLine("合计　输入 ${fmtTokens(it.inputTokens)} · 输出 ${fmtTokens(it.outputTokens)} · 缓存 ${fmtTokens(it.cachedTokens)}", bold = true))
 			}
 			if (days.isEmpty()) {
-				rows.addView(detailLine("还没有用量记录", bold = false))
+				rows.addView(detailLine("还没有用量记录：聊一次天之后就会有"))
 			} else {
 				days.forEach { d ->
 					rows.addView(detailLine("${d.day}　输入 ${fmtTokens(d.inputTokens)} · 输出 ${fmtTokens(d.outputTokens)} · 缓存 ${fmtTokens(d.cachedTokens)}"))
 				}
 			}
-			val scroll = android.widget.ScrollView(this@DshSettingsActivity).apply { addView(rows) }
-			DshDialogs.show(this@DshSettingsActivity, getString(R.string.dsh_settings_usage), content = scroll)
 		}
 	}
 

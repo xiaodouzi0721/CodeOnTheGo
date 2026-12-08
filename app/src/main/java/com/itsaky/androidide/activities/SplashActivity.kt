@@ -105,6 +105,9 @@ class SplashActivity : Activity() {
 		addStep("engine", "AI 引擎", "等待启动…")
 		addStep("account", "账号", "检查中…")
 		addStep("network", "网络与更新", "检查中…")
+		addStep("integrity", "APP 完整性", "检查中…")
+		addStep("notify", "通知权限", "检查中…")
+		addStep("space", "存储空间", "检查中…")
 
 		val started = SystemClock.elapsedRealtime()
 		val entry = runCatching {
@@ -113,21 +116,28 @@ class SplashActivity : Activity() {
 
 		scope.launch {
 			// Real checks only: each row reports what was actually found, and the same values are what
-			// the IDE and the engine will see a second later.
+			// the IDE and the engine will see a second later. Any row that ends with "!" makes the
+			// splash stay 3 s longer, so a problem is actually readable instead of flashing by.
 			runCatching { checkStorage() }
 			runCatching { checkToolchain() }
 			runCatching { checkGradle() }
+			runCatching { checkIntegrity() }
+			runCatching { checkNotifications() }
+			runCatching { checkSpace() }
 			runCatching { checkAccount(entry?.account(), entry?.secrets()) }
 			runCatching { checkNetwork() }
 			runCatching { awaitEngine(entry?.engine()) }
-			// Give the rows a moment to be readable, but never hold the user on a splash screen: the
-			// main screen finishes its own setup anyway.
-			val elapsed = SystemClock.elapsedRealtime() - started
-			if (elapsed < MIN_VISIBLE_MS) delay(MIN_VISIBLE_MS - elapsed)
+			if (!finished) {
+				// Give the rows a moment to be readable, but never hold the user on a splash screen: the
+				// main screen finishes its own setup anyway.
+				val elapsed = SystemClock.elapsedRealtime() - started
+				if (elapsed < MIN_VISIBLE_MS) delay(MIN_VISIBLE_MS - elapsed)
+				if (failedSteps.isNotEmpty()) delay(FAILED_EXTRA_MS)
+			}
 			if (!finished) openMain()
 		}
 	}
-
+\
 	override fun onDestroy() {
 		finished = true
 		scope.cancel()
@@ -166,8 +176,10 @@ class SplashActivity : Activity() {
 		// the mark before the label follows the state text
 	}
 
+	private val failedSteps = mutableListOf<String>()
 	private fun state(id: String, text: String, ok: Boolean? = null) {
 		if (finished) return
+		if (ok == false) failedSteps.add(id)
 		stepViews[id]?.text = text
 		val row = stepViews[id]?.parent as? LinearLayout
 		(row?.getChildAt(0) as? TextView)?.let { mark ->
@@ -240,6 +252,50 @@ class SplashActivity : Activity() {
 		state("network", if (ok) "可用（可检查更新）" else "连不上 github（更新可能失败）", ok)
 	}
 
+
+	/**
+	 * APP 完整性: the parts that must be in this APK for the app to work at all. A stale install, a
+	 * half-copied package or a stripped build shows up here instead of as a crash later.
+	 */
+	private suspend fun checkIntegrity() = withContext(Dispatchers.IO) {
+		val apk = File(applicationInfo.sourceDir)
+		val problems = mutableListOf<String>()
+		if (!apk.isFile) problems += "安装包文件不见了"
+		if (apk.length() < 20L * 1024 * 1024) problems += "安装包异常小（${apk.length() / 1024 / 1024} MB）"
+		val assets = runCatching { assets.list("")?.toList().orEmpty() }.getOrDefault(emptyList())
+		if (assets.isEmpty()) problems += "assets 读不出来"
+		val engineClass = runCatching {
+			Class.forName("io.github.jackwener.dsh.core.engine.EngineManager")
+		}.isSuccess
+		if (!engineClass) problems += "核心类缺失（安装不完整）"
+		val sigOk = runCatching {
+			val pm = packageManager
+			val info = pm.getPackageInfo(packageName, android.content.pm.PackageManager.GET_SIGNATURES)
+			info.signatures?.firstOrNull() != null
+		}.getOrDefault(false)
+		if (!sigOk) problems += "读不到签名"
+		state(
+			"integrity",
+			if (problems.isEmpty()) "完整（${apk.length() / 1024 / 1024} MB）" else problems.joinToString("；"),
+			problems.isEmpty(),
+		)
+	}
+
+	/** 通知权限: without it the "AI 有问题问你" and update notifications never show. */
+	private suspend fun checkNotifications() {
+		val enabled = runCatching {
+			androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+		}.getOrDefault(false)
+		state("notify", if (enabled) "已允许" else "被关闭（收不到提醒）", enabled)
+	}
+
+	/** 存储空间: a build or an engine unpack needs room; below this it will fail half-way. */
+	private suspend fun checkSpace() = withContext(Dispatchers.IO) {
+		val free = runCatching { filesDir.usableSpace }.getOrDefault(0L)
+		val gb = free / 1024.0 / 1024 / 1024
+		val ok = free > 1_500L * 1024 * 1024
+		state("space", if (ok) String.format(java.util.Locale.US, "可用 %.1f GB", gb) else String.format(java.util.Locale.US, "只剩 %.1f GB（构建会失败）", gb), ok)
+	}
 	private suspend fun checkAccount(account: AccountRepository?, secrets: io.github.jackwener.dsh.core.data.SecretStore?) =
 		withContext(Dispatchers.IO) {
 			val signedIn = runCatching { account?.state?.value?.signedIn == true }.getOrDefault(false)
@@ -284,5 +340,7 @@ class SplashActivity : Activity() {
 		const val MIN_VISIBLE_MS = 1_800L
 		/** The engine usually reports Ready in 1–3 s on a cold start; beyond this we just go on. */
 		const val ENGINE_WAIT_MS = 6_000L
+		/** A row that reports a problem keeps the splash up this much longer, so it can be read. */
+		const val FAILED_EXTRA_MS = 3_000L
 	}
 }
