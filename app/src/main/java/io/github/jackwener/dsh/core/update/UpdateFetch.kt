@@ -219,6 +219,44 @@ class ApkDownloader(
         }
         throw AllSourcesFailed(failures)
     }
+    private suspend fun fetchInto(url: String, apk: UpdateManifest.Apk, part: File, onProgress: (Long, Long) -> Unit) {
+        if (part.length() > apk.size) part.delete()
+        var have = part.length()
+        if (have == apk.size) return
+        val body = try { net.open(url, have) } catch (e: RangeNotSatisfiable) {
+            // The part is stale or the server cannot resume it: start over once from zero.
+            if (have == 0L) throw e
+            part.delete(); have = 0; net.open(url, 0)
+        }
+        // A cancel closes the stream, so a read stalled on a dead connection ends now, not at its timeout.
+        coroutineScope {
+            val closer = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { body.close() } }
+            try { copy(body, apk, part, have, onProgress).also { have = it } } finally { closer.cancel(); body.close() }
+        }
+        if (have != apk.size) throw IOException("connection closed at $have of ${apk.size} bytes")
+    }
+
+    /** Writes [body] into [part]; returns the bytes on disk afterwards. */
+    private suspend fun copy(body: RangeBody, apk: UpdateManifest.Apk, part: File, had: Long, onProgress: (Long, Long) -> Unit): Long {
+        var have = had
+        body.total?.let { t -> if (t != apk.size) throw IOException("server reports $t bytes, manifest says ${apk.size}") }
+        val append = body.start > 0
+        if (!append) have = 0
+        FileOutputStream(part, append).use { out ->
+            val buf = ByteArray(1 shl 16)
+            val ctx = currentCoroutineContext()
+            while (true) {
+                ctx.ensureActive()
+                val n = body.stream.read(buf); if (n < 0) break
+                if (have + n > apk.size) throw IOException("more data than the manifest's ${apk.size} bytes")
+                out.write(buf, 0, n); have += n
+                onProgress(have, apk.size)
+            }
+            out.fd.sync()
+        }
+        return have
+    }
+
 
     /**
      * The manifest's URLs, reordered by measured throughput: a short ranged read from each source in
