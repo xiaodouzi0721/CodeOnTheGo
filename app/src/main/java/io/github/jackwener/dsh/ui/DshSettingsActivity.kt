@@ -116,18 +116,15 @@ class DshSettingsActivity : AppCompatActivity() {
 		// It used to open the GitHub release page, which meant a manual APK download every time.
 		// Tapping the row must react at once: the check can take a few seconds (several sources) and a
 		// row that does nothing meanwhile reads as "broken".
-		val updateRow = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") {
-			rowDetail(updateRow)?.text = "正在检查更新…"
+		var pending: LinearLayout? = null
+		pending = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") {
+			pending?.let { rowDetail(it)?.text = "正在检查更新…" }
 			updater.checkNow()
 		}
+		val updateRow = requireNotNull(pending)
 		updateRow.setOnLongClickListener {
 			openReleasePage()
 			true
-		}
-		lifecycleScope.launch {
-			updater.checking.collect { checking ->
-				if (checking) rowDetail(updateRow)?.text = "正在检查更新…"
-			}
 		}
 		lifecycleScope.launch {
 			updater.state.collect { st -> renderUpdateState(st, updateRow) }

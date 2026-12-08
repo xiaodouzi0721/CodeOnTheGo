@@ -127,7 +127,7 @@ jobs:
       # GitHub's "latest" release (releases/latest/download/update.json), so make_latest keeps it working
       # without deleting anything.
       - name: Release metadata (tag, version, changelog)
-        if: always()
+        if: success()
         id: meta
         run: |
           APK=app/build/outputs/apk/v8/debug/app-v8-debug.apk
@@ -159,7 +159,7 @@ jobs:
           echo "--- release notes ---"; cat release-notes.md
 
       - name: Make update.json (in-app updater manifest)
-        if: always()
+        if: success()
         run: |
           APK=app/build/outputs/apk/v8/debug/app-v8-debug.apk
           META=app/build/outputs/apk/v8/debug/output-metadata.json
@@ -218,7 +218,7 @@ jobs:
           PY
 
       - name: Publish the release
-        if: always()
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -231,7 +231,7 @@ jobs:
           make_latest: true
 
       - name: Mirror the update manifest in the repository
-        if: always()
+        if: success()
         continue-on-error: true
         run: |
           [ -s update.json ] || exit 0

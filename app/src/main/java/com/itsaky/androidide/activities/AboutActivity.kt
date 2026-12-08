@@ -17,6 +17,7 @@ import com.itsaky.androidide.app.EdgeToEdgeIDEActivity
 import com.itsaky.androidide.databinding.ActivityAboutBinding
 import com.itsaky.androidide.utils.BasicBuildInfo
 import java.io.File
+import kotlinx.coroutines.launch
 
 /**
  * About screen. This build is a merge of two open-source projects, so the page leads with what it
