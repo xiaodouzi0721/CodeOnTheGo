@@ -15,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
@@ -182,6 +183,7 @@ open class DshChatActivity : AppCompatActivity() {
 		runCatching { tts?.stop(); tts?.shutdown() }
 		tts = null
 		observing?.cancel()
+		runCatching { stopVoice() }
 		// Left on purpose (back / another screen): the note only says "the process died in a chat".
 		if (isFinishing) runCatching { getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_IN_CHAT).apply() }
 		super.onDestroy()
@@ -440,25 +442,122 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 	}
 
-	/** System speech recognizer fills the composer. */
+	/** The in-app recognizer while voice input is running (null when idle). */
+	private var recognizer: android.speech.SpeechRecognizer? = null
+
+	/**
+	 * Voice input without the system recognizer's own screens: `SpeechRecognizer` drives the service
+	 * while this app owns the UI. Launching ACTION_RECOGNIZE_SPEECH used to hand the whole flow to
+	 * whatever app answered it, which on this phone is a platform dialog that says
+	 * "似乎出错了呢 (2)" and cannot be restyled.
+	 */
 	private fun startVoice() {
 		if (androidx.core.content.ContextCompat.checkSelfPermission(
 				this, android.Manifest.permission.RECORD_AUDIO,
 			) != android.content.pm.PackageManager.PERMISSION_GRANTED
 		) {
-			androidx.core.app.ActivityCompat.requestPermissions(
-				this, arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC,
+			ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
+			return
+		}
+		if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+			DshDialogs.show(
+				this,
+				"没有语音识别服务",
+				"这台手机没有可用的语音识别服务（系统里缺语音转写组件）。可以用键盘输入，或者在系统设置里给「语音识别」配一个服务商。",
 			)
 			return
 		}
-		runCatching {
-			val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-				putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-				putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+		if (recognizer != null) {
+			stopVoice()
+			return
+		}
+		val created = runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(this) }.getOrNull()
+		if (created == null) {
+			DshDialogs.show(this, "语音输入打不开", "系统语音识别服务无法启动。可以重启手机后再试，或用键盘输入。")
+			return
+		}
+		recognizer = created
+		created.setRecognitionListener(object : android.speech.RecognitionListener {
+			override fun onReadyForSpeech(params: android.os.Bundle?) { voiceStatus("正在听…") }
+			override fun onBeginningOfSpeech() { voiceStatus("正在听…") }
+			override fun onRmsChanged(rmsdB: Float) = Unit
+			override fun onBufferReceived(buffer: ByteArray?) = Unit
+			override fun onEndOfSpeech() { voiceStatus("正在识别…") }
+			override fun onPartialResults(partialResults: android.os.Bundle?) { showHeard(partialResults, partial = true) }
+			override fun onResults(results: android.os.Bundle?) {
+				val text = showHeard(results, partial = false)
+				stopVoice()
+				if (text.isNullOrBlank()) {
+					voiceStatus("没有听清，点麦克风再试")
+				}
 			}
-			startActivityForResult(android.content.Intent.createChooser(intent, getString(R.string.dsh_voice_hint)), REQ_VOICE)
-		}.onFailure { addLine(getString(R.string.dsh_voice_failed), assistant = true, dim = true) }
+			override fun onError(error: Int) {
+				stopVoice()
+				voiceStatus(voiceErrorText(error))
+			}
+			override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
+		})
+		val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+			putExtra(
+				android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+				android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+			)
+			putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+			putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+			putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+		}
+		runCatching { created.startListening(intent) }
+			.onFailure {
+				stopVoice()
+				voiceStatus("语音输入启动失败：" + (it.message ?: it.javaClass.simpleName))
+			}
 	}
+
+	/** Puts the heard text into the composer (partials replace, the final result appends once). */
+	private fun showHeard(bundle: android.os.Bundle?, partial: Boolean): String? {
+		val text = bundle?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+			?.firstOrNull()?.trim().orEmpty()
+		if (text.isEmpty()) return null
+		if (partial) {
+			input.setText(baseVoiceText + text)
+		} else {
+			input.setText((baseVoiceText + text).trim())
+			baseVoiceText = ""
+		}
+		input.setSelection(input.text.length)
+		return text
+	}
+
+	private var baseVoiceText: String = ""
+
+	private fun voiceStatus(message: String) {
+		runCatching { android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show() }
+	}
+
+	private fun voiceErrorText(error: Int): String = when (error) {
+		android.speech.SpeechRecognizer.ERROR_NETWORK,
+		android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+		-> "语音识别需要联网，而且这台手机的识别服务连不上（错误 $error）。可以在系统设置里换一个语音服务，或直接用键盘。"
+		android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "没有麦克风权限，去系统设置里给本应用开启录音权限。"
+		android.speech.SpeechRecognizer.ERROR_AUDIO -> "录音失败，麦克风可能被别的应用占用了。"
+		android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "没有听清，再说一次。"
+		android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "没有听到声音，再说一次。"
+		android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "语音识别正忙，稍后再试。"
+		android.speech.SpeechRecognizer.ERROR_CLIENT -> "语音识别客户端出错，再试一次。"
+		android.speech.SpeechRecognizer.ERROR_SERVER,
+		android.speech.SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
+		-> "语音服务出错了（错误 $error），稍后再试。"
+		else -> "语音识别出错（错误 $error）。"
+	}
+
+	/** Stops listening and releases the recognizer (also from onDestroy). */
+	private fun stopVoice() {
+		runCatching { recognizer?.stopListening() }
+		runCatching { recognizer?.cancel() }
+		runCatching { recognizer?.destroy() }
+		recognizer = null
+	}
+
 
 	/** Any document as text; binary files are refused with a hint. */
 	private fun pickFile() {
