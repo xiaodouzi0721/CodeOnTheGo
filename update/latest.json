@@ -1,22 +1,22 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27017145,
-  "versionName": "C-d-1208-0818",
+  "versionCode": 27017168,
+  "versionName": "C-d-1208-0842",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
     "size": 168539025,
-    "sha256": "ab8ff298312fddb972e8e01e9f5a4627d542bacc7e6630d09e9c79dfbc933d77",
+    "sha256": "70f1c8fd1d611998682a17ee9a1c55fd0835d3ff5c709fe60b421a0446c1d123",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-0835/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-0901/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容（C-d-1208-0818）：\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)\n· ide_terminal: declare the required argument with the schema DSL (string(..., required = true)), not reqStr\n· ide_terminal: restore the ide_projects object header that the splice ate (compile fix)\n· ide_terminal: JDK bin on PATH (java lives at usr/lib/jvm/java-21-openjdk/bin) and sh gradlew, since /sdcard has no exec bit\n· ide_terminal: run commands in the IDE toolchain env (JDK 21, Android SDK, usr/bin) so the assistant can javac/gradlew itself; teach that in AGENTS.md",
-    "en": "What's new (C-d-1208-0818):\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)\n· ide_terminal: declare the required argument with the schema DSL (string(..., required = true)), not reqStr\n· ide_terminal: restore the ide_projects object header that the splice ate (compile fix)\n· ide_terminal: JDK bin on PATH (java lives at usr/lib/jvm/java-21-openjdk/bin) and sh gradlew, since /sdcard has no exec bit\n· ide_terminal: run commands in the IDE toolchain env (JDK 21, Android SDK, usr/bin) so the assistant can javac/gradlew itself; teach that in AGENTS.md"
+    "zh": "更新内容（C-d-1208-0842）：\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)\n· ide_terminal: declare the required argument with the schema DSL (string(..., required = true)), not reqStr\n· ide_terminal: restore the ide_projects object header that the splice ate (compile fix)\n· ide_terminal: JDK bin on PATH (java lives at usr/lib/jvm/java-21-openjdk/bin) and sh gradlew, since /sdcard has no exec bit",
+    "en": "What's new (C-d-1208-0842):\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)\n· ide_terminal: declare the required argument with the schema DSL (string(..., required = true)), not reqStr\n· ide_terminal: restore the ide_projects object header that the splice ate (compile fix)\n· ide_terminal: JDK bin on PATH (java lives at usr/lib/jvm/java-21-openjdk/bin) and sh gradlew, since /sdcard has no exec bit"
   },
-  "publishedAt": "2026-12-08T08:35:12Z"
+  "publishedAt": "2026-12-08T09:01:11Z"
 }
