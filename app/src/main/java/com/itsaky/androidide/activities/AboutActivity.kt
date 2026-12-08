@@ -102,6 +102,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 	private var updateDownload: TextView? = null
 	private var updateInstall: TextView? = null
 	private var updateSkip: TextView? = null
+	private var updateBar: android.widget.ProgressBar? = null
 
 	private val updater: io.github.jackwener.dsh.core.update.AppUpdater? get() = entryPoint?.updater()
 
@@ -153,6 +154,17 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		updateSkip = pill("跳过此版本") { runCatching { updater?.skip() }; renderUpdate(null) }
 		listOfNotNull(updateCheck, updateDownload, updateInstall, updateSkip).forEach { buttons.addView(it) }
 		container.addView(buttons)
+
+		// A real bar under the status line: the percentage text alone was too easy to miss.
+		updateBar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+			max = 100
+			progress = 0
+			visibility = View.GONE
+			layoutParams = LinearLayout.LayoutParams(
+				LinearLayout.LayoutParams.MATCH_PARENT, dp(6),
+			).apply { leftMargin = dp(12); rightMargin = dp(12); bottomMargin = dp(10) }
+		}
+		container.addView(updateBar)
 
 		val dsh = updater ?: return
 		lifecycleScope.launch {
@@ -206,12 +218,14 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		val s = st ?: updater?.state?.value
 		when (s) {
 			null, is io.github.jackwener.dsh.core.update.UpdateState.None -> {
+				updateBar?.visibility = View.GONE
 				updateCheck?.visibility = View.VISIBLE
 				updateDownload?.visibility = View.GONE
 				updateInstall?.visibility = View.GONE
 				updateSkip?.visibility = View.GONE
 			}
 			is io.github.jackwener.dsh.core.update.UpdateState.Available -> {
+				updateBar?.visibility = View.GONE
 				status.text = "发现新版本 ${s.m.versionName}（versionCode ${s.m.versionCode}）" +
 					if (s.signerOk) "" else " · 签名与当前安装不一致，只能手动下载"
 				val body = s.m.notesFor("zh")?.takeIf { it.isNotBlank() } ?: s.m.let { m ->
@@ -227,12 +241,16 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			is io.github.jackwener.dsh.core.update.UpdateState.Downloading -> {
 				val pct = if (s.total > 0) (s.done * 100 / s.total) else 0
 				status.text = "正在下载 ${s.m.versionName}… $pct%（${s.done / 1024 / 1024} / ${s.total / 1024 / 1024} MB）"
+				updateBar?.visibility = View.VISIBLE
+				updateBar?.isIndeterminate = s.total <= 0
+				updateBar?.progress = pct
 				updateCheck?.visibility = View.GONE
 				updateDownload?.visibility = View.GONE
 				updateInstall?.visibility = View.GONE
 				updateSkip?.visibility = View.VISIBLE
 			}
 			is io.github.jackwener.dsh.core.update.UpdateState.Verifying -> {
+				updateBar?.visibility = View.GONE
 				status.text = "正在校验安装包…"
 			}
 			is io.github.jackwener.dsh.core.update.UpdateState.Ready -> {

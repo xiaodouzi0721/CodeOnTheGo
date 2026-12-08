@@ -211,6 +211,22 @@ class AppUpdater @Inject constructor(
             Notifications.openSection(context, "About"))
     }
 
+    /** The download's progress in the shade, so it is visible without keeping the page open. */
+    private fun postDownloadProgress(m: UpdateManifest, done: Long, total: Long) = runCatching {
+        val max = if (total > 0) 100 else 0
+        val pct = if (total > 0) (done * 100 / total).toInt() else 0
+        Notifications.postProgress(
+            context, Notifications.CHANNEL_UPDATES, Notifications.ID_UPDATE_PROGRESS,
+            context.getString(R.string.upd_download_title, m.versionName),
+            context.getString(R.string.upd_download_text, pct, done / 1024 / 1024, total / 1024 / 1024),
+            max, pct, Notifications.openSection(context, "About"),
+        )
+    }
+
+    private fun clearDownloadProgress() = runCatching {
+        Notifications.cancel(context, Notifications.ID_UPDATE_PROGRESS)
+    }
+
     // ── prompt ──
     fun showPrompt() { _prompt.value = true }
     /** 稍后: hidden until the next daily check finds it again. */
@@ -236,6 +252,7 @@ class AppUpdater @Inject constructor(
         if (cur is UpdateState.Available && !cur.signerOk) return
         download = scope.launch {
             _state.value = UpdateState.Downloading(m, 0, m.apk.size)
+            postDownloadProgress(m, 0, m.apk.size)
             try {
                 val part = downloader.partFile(dir, m.apk).length()
                 val needed = m.apk.size - part + SPACE_MARGIN
@@ -244,7 +261,11 @@ class AppUpdater @Inject constructor(
                 val file = withContext(Dispatchers.IO) {
                     downloader.download(m.apk, dir) { done, total ->
                         // About 200 steps: enough for the bar, few enough for recomposition.
-                        if (done == total || done - shown >= total / 200) { shown = done; _state.value = UpdateState.Downloading(m, done, total) }
+                        if (done == total || done - shown >= total / 200) {
+                            shown = done
+                            _state.value = UpdateState.Downloading(m, done, total)
+                            postDownloadProgress(m, done, total)
+                        }
                     }
                 }
                 _state.value = UpdateState.Verifying(m)
@@ -255,14 +276,17 @@ class AppUpdater @Inject constructor(
                     _state.value = UpdateState.Failed(m, UpdateFailure.Apk(problem))
                     return@launch
                 }
+                clearDownloadProgress()
                 _state.value = UpdateState.Ready(m, file)
                 _prompt.value = true
             } catch (e: CancellationException) {
                 // 取消 goes back to the offer; skip() / a newer release have set their own state already.
+                clearDownloadProgress()
                 if (_state.value.let { it is UpdateState.Downloading || it is UpdateState.Verifying }) _state.value = UpdateState.Available(m, true)
                 throw e
             } catch (e: Throwable) {
                 Log.w(TAG, "update download failed", e)
+                clearDownloadProgress()
                 _state.value = UpdateState.Failed(m, UpdateFailure.Network(e.message ?: e.javaClass.simpleName))
             }
         }

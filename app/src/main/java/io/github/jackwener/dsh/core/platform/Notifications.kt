@@ -24,6 +24,8 @@ object Notifications {
     const val ID_MONITOR = 2
     const val ID_BALL = 3
     const val ID_UPDATE = 4
+    /** The ongoing "downloading the update" progress notification. */
+    const val ID_UPDATE_PROGRESS = 7
     /** Remote mode (#51): a computer is connected (core/remote/RemoteService). */
     const val ID_REMOTE = 6
     /** The group summary over several conversations' notifications. */
@@ -95,6 +97,34 @@ object Notifications {
         (open ?: sessionId?.let { openSession(context, it) })?.let(b::setContentIntent)
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(id, b.build())
+    }
+
+    /**
+     * An ongoing progress notification (the app update download), so the transfer is visible in the
+     * shade with a progress bar even when the user left the page that started it.
+     */
+    fun postProgress(
+        context: Context, channel: String, id: Int, title: String, text: String,
+        max: Int, progress: Int, open: PendingIntent? = null,
+    ) {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        val b = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_stat_dsh)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setProgress(max.coerceAtLeast(0), progress.coerceIn(0, max.coerceAtLeast(1)), max <= 0)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+        open?.let(b::setContentIntent)
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(id, b.build())
+    }
+
+    /** Removes an ongoing notification (download finished, cancelled or failed). */
+    fun cancel(context: Context, id: Int) {
+        runCatching { NotificationManagerCompat.from(context).cancel(id) }
     }
 
     /**
