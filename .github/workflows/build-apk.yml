@@ -168,8 +168,9 @@ jobs:
             exit 0
           fi
           TAG="${{ steps.meta.outputs.tag }}"
-          # The changelog the phone shows in 关于 → 检查更新 / 设置 → 检查更新: user-facing commits only.
-          git log --no-merges --pretty='· %s' -40 | grep -v '\[skip ci\]' | head -8 > changelog.txt || true
+          # The changelog the phone shows in 关于 → 检查更新 / 设置 → 检查更新: user-facing commits only,
+          # newest first, duplicates collapsed (repeated pushes of the same change read as noise).
+          git log --no-merges --pretty='· %s' -40 | grep -v '\[skip ci\]' | awk '!seen[$0]++' | head -8 > changelog.txt || true
           python3 - "$TAG" <<'PY'
           import hashlib, json, os, sys, datetime
           tag = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else 'dsh-latest'

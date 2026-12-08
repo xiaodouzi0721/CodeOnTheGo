@@ -176,6 +176,13 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		renderUpdate(dsh.state.value)
 	}
 
+	/** The changelog is a wall of commits in the manifest: show the head of it, not all of it. */
+	private fun shortenNotes(text: String): String {
+		val lines = text.lines().filter { it.isNotBlank() }
+		val head = lines.take(7)
+		return head.joinToString("\n") + if (lines.size > head.size) "\n…（完整日志见发布页）" else ""
+	}
+
 	private fun checkForUpdate() {
 		val dsh = updater ?: run {
 			toast("这个构建里没有更新组件")
@@ -208,7 +215,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 				val body = s.m.notesFor("zh")?.takeIf { it.isNotBlank() } ?: s.m.let { m ->
 					"版本 ${m.versionName}，大小 ${m.apk.size / 1024 / 1024} MB"
 				}
-				notes?.text = "更新日志\n$body"
+				notes?.text = "更新日志\n" + shortenNotes(body)
 				notes?.visibility = View.VISIBLE
 				updateCheck?.visibility = View.GONE
 				updateDownload?.visibility = if (s.signerOk) View.VISIBLE else View.GONE
@@ -230,7 +237,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 				status.text = "${s.m.versionName} 已下载，可以安装（安装会重启 App）"
 				val body = s.m.notesFor("zh")
 				if (!body.isNullOrBlank()) {
-					notes?.text = "更新日志\n$body"
+					notes?.text = "更新日志\n" + shortenNotes(body)
 					notes?.visibility = View.VISIBLE
 				}
 				updateCheck?.visibility = View.GONE
