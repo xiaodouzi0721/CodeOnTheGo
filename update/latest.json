@@ -1,22 +1,24 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27017222,
-  "versionName": "C-d-1208-0936",
+  "versionCode": 27017326,
+  "versionName": "C-d-1208-1121",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
     "size": 168547217,
-    "sha256": "23e978511993173825ee77323dea6e787e55ef6190d8aec64d428db5355c0c3e",
+    "sha256": "17845f22a425dd248cc08325d44e3a6d9cefed8279c678bf435614434110b5be",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-0953/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1141/app-v8-debug.apk",
+      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1141/app-v8-debug.apk",
+      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.08-1141/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容（C-d-1208-0936）：\n· update: restore fetchInto/copy that the fastest-source splice removed (compile fix)\n· update: probe the manifest mirrors and download from the fastest one; re-check on every app start (10 min); splash: real self-checks for storage, toolchain, the Gradle dist (the Tooling API failure), account and network\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)\n· ide_terminal: declare the required argument with the schema DSL (string(..., required = true)), not reqStr",
-    "en": "What's new (C-d-1208-0936):\n· update: restore fetchInto/copy that the fastest-source splice removed (compile fix)\n· update: probe the manifest mirrors and download from the fastest one; re-check on every app start (10 min); splash: real self-checks for storage, toolchain, the Gradle dist (the Tooling API failure), account and network\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)\n· ide_terminal: declare the required argument with the schema DSL (string(..., required = true)), not reqStr"
+    "zh": "更新内容（C-d-1208-1121）：\n· update: publish the mirrors (ghfast.top, gh-proxy.com) in update.json so the fastest-source probe has fast lines to pick from; 256 KB probes\n· update: restore fetchInto/copy that the fastest-source splice removed (compile fix)\n· update: probe the manifest mirrors and download from the fastest one; re-check on every app start (10 min); splash: real self-checks for storage, toolchain, the Gradle dist (the Tooling API failure), account and network\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)",
+    "en": "What's new (C-d-1208-1121):\n· update: publish the mirrors (ghfast.top, gh-proxy.com) in update.json so the fastest-source probe has fast lines to pick from; 256 KB probes\n· update: restore fetchInto/copy that the fastest-source splice removed (compile fix)\n· update: probe the manifest mirrors and download from the fastest one; re-check on every app start (10 min); splash: real self-checks for storage, toolchain, the Gradle dist (the Tooling API failure), account and network\n· voice: drive SpeechRecognizer in-app so the recognizer UI is ours (no more platform 似乎出错了呢 dialog), map every error to a clear Chinese message, release it on destroy\n· about: the progress bar takes an Int (pct was Long)\n· update UX: an ongoing progress notification with a bar for the download, plus a bar in the About card (the percentage alone was easy to miss)\n· chat: keep the resume note (onStop/onDestroy + shared constants) alongside the palette hooks (compile fix for MainActivity.PREFS)\n· theme: the AI pages use the bundled Atkinson Hyperlegible font and follow dark mode (palette helper + values-night theme overrides)"
   },
-  "publishedAt": "2026-12-08T09:53:36Z"
+  "publishedAt": "2026-12-08T11:41:36Z"
 }
