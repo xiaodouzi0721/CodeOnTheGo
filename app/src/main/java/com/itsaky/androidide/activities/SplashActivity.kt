@@ -127,14 +127,20 @@ class SplashActivity : Activity() {
 			runCatching { checkAccount(entry?.account(), entry?.secrets()) }
 			runCatching { checkNetwork() }
 			runCatching { awaitEngine(entry?.engine()) }
-			if (!finished) {
-				// Give the rows a moment to be readable, but never hold the user on a splash screen: the
-				// main screen finishes its own setup anyway.
-				val elapsed = SystemClock.elapsedRealtime() - started
-				if (elapsed < MIN_VISIBLE_MS) delay(MIN_VISIBLE_MS - elapsed)
-				if (failedSteps.isNotEmpty()) delay(FAILED_EXTRA_MS)
+			if (finished) return@launch
+			// Success still gets its two seconds (the user asked to see the rows go all green), and any
+			// failed row adds three more so it can be read.
+			val elapsed = SystemClock.elapsedRealtime() - started
+			val hold = MIN_VISIBLE_MS + if (failedSteps.isNotEmpty()) FAILED_EXTRA_MS else 0
+			if (elapsed < hold) delay(hold - elapsed)
+			if (finished) return@launch
+			// 重要的项没过 → do not walk the user into a broken IDE: show a button and wait for them.
+			val critical = failedSteps.filter { it in CRITICAL_STEPS }
+			if (critical.isNotEmpty()) {
+				showEnterManually(critical)
+				return@launch
 			}
-			if (!finished) openMain()
+			openMain()
 		}
 	}
 
@@ -142,6 +148,63 @@ class SplashActivity : Activity() {
 		finished = true
 		scope.cancel()
 		super.onDestroy()
+	}
+
+	/**
+	 * A critical row failed: keep the user on this screen with the checks visible and one clear action,
+	 * instead of dropping them into an IDE that will not build.
+	 */
+	private fun showEnterManually(critical: List<String>) {
+		val labels = mapOf(
+			"integrity" to "APP 完整性", "storage" to "存储访问", "toolchain" to "开发工具链",
+			"engine" to "AI 引擎", "account" to "账号",
+		)
+		val names = critical.joinToString("、") { labels[it] ?: it }
+		val density = resources.displayMetrics.density
+		fun dp(v: Int) = (v * density).toInt()
+		val box = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			gravity = android.view.Gravity.CENTER
+			setPadding(dp(28), dp(18), dp(28), dp(26))
+		}
+		box.addView(TextView(this).apply {
+			text = "$names 没通过，先别急着进"
+			textSize = 13.5f
+			setTextColor(0xFFD9822B.toInt())
+			gravity = android.view.Gravity.CENTER
+		})
+		box.addView(TextView(this).apply {
+			text = "进入 App 后可以到 设置 → 构建环境 / 关于 里处理；也可以现在退出修复。"
+			textSize = 12f
+			setTextColor(0xFF8A9099.toInt())
+			gravity = android.view.Gravity.CENTER
+			setPadding(0, dp(6), 0, dp(14))
+		})
+		box.addView(TextView(this).apply {
+			text = "仍然进入 App"
+			textSize = 14f
+			gravity = android.view.Gravity.CENTER
+			setTextColor(0xFFFFFFFF.toInt())
+			setPadding(dp(26), dp(12), dp(26), dp(12))
+			background = android.graphics.drawable.GradientDrawable().apply {
+				cornerRadius = 40f * density
+				setColor(0xFF4D6BFE.toInt())
+			}
+			setOnClickListener { if (!finished) openMain() }
+		})
+		box.addView(TextView(this).apply {
+			text = "退出"
+			textSize = 13f
+			gravity = android.view.Gravity.CENTER
+			setTextColor(0xFF8A9099.toInt())
+			setPadding(dp(26), dp(10), dp(26), dp(4))
+			setOnClickListener { finish() }
+		})
+		val root = window.decorView as? android.view.ViewGroup
+		root?.addView(box, android.view.ViewGroup.LayoutParams(
+			android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+			android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+		))
 	}
 
 	private fun addStep(id: String, label: String, state: String) {
@@ -336,11 +399,12 @@ class SplashActivity : Activity() {
 	}
 
 	private companion object {
-		/** Long enough to read the rows, short enough not to annoy: the main screen does its own setup. */
-		const val MIN_VISIBLE_MS = 1_800L
+		/** Success still holds this long so every row can be watched turning green. */
+		const val MIN_VISIBLE_MS = 2_000L
 		/** The engine usually reports Ready in 1–3 s on a cold start; beyond this we just go on. */
 		const val ENGINE_WAIT_MS = 6_000L
-		/** A row that reports a problem keeps the splash up this much longer, so it can be read. */
+		/** A failure here means the app cannot do its job: no auto-enter, ask the user instead. */
+		val CRITICAL_STEPS = setOf("integrity", "storage", "toolchain", "engine", "account")
 		const val FAILED_EXTRA_MS = 3_000L
 	}
 }
