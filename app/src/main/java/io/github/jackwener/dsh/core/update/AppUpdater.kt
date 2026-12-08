@@ -258,8 +258,11 @@ class AppUpdater @Inject constructor(
                 val needed = m.apk.size - part + SPACE_MARGIN
                 if (withContext(Dispatchers.IO) { freeBytes() } < needed) { _state.value = UpdateState.Failed(m, UpdateFailure.NoSpace(needed)); return@launch }
                 var shown = -1L
+                // Probe the manifest's mirrors and take the fastest one first; the rest stay as fallbacks.
+                val ranked = runCatching { downloader.fastestFirst(m.apk) }.getOrDefault(m.apk.urls)
+                val apk = m.apk.copy(urls = ranked)
                 val file = withContext(Dispatchers.IO) {
-                    downloader.download(m.apk, dir) { done, total ->
+                    downloader.download(apk, dir) { done, total ->
                         // About 200 steps: enough for the bar, few enough for recomposition.
                         if (done == total || done - shown >= total / 200) {
                             shown = done
@@ -450,9 +453,12 @@ class AppUpdater @Inject constructor(
 /** When the background check runs and the prompt shows again (pure, UpdatePolicyTest). */
 object UpdatePolicy {
     const val DAY_MS = 24 * 3600_000L
+    /** Re-check on every app start, but not on every resume of the same session. */
+    const val START_CHECK_MS = 10 * 60_000L
 
     /** [enabled] = 自动检查更新; at most one attempt (successful or not) per day. A clock set back counts as due. */
-    fun autoCheckDue(enabled: Boolean, lastAttempt: Long, now: Long): Boolean = enabled && (lastAttempt <= 0 || now - lastAttempt >= DAY_MS || now < lastAttempt)
+    fun autoCheckDue(enabled: Boolean, lastAttempt: Long, now: Long): Boolean =
+        enabled && (lastAttempt <= 0 || now - lastAttempt >= START_CHECK_MS || now < lastAttempt)
 
     /** 稍后 hides the prompt for a day; the update stays in 设置 → 关于. */
     fun promptDue(snoozedAt: Long, now: Long): Boolean = snoozedAt <= 0 || now - snoozedAt >= DAY_MS || now < snoozedAt

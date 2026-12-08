@@ -101,8 +101,10 @@ class SplashActivity : Activity() {
 		addStep("init", "应用初始化", "完成")
 		addStep("storage", "存储访问", "检查中…")
 		addStep("toolchain", "开发工具链", "检查中…")
+		addStep("gradle", "Gradle 离线包", "检查中…")
 		addStep("engine", "AI 引擎", "等待启动…")
 		addStep("account", "账号", "检查中…")
+		addStep("network", "网络与更新", "检查中…")
 
 		val started = SystemClock.elapsedRealtime()
 		val entry = runCatching {
@@ -110,9 +112,13 @@ class SplashActivity : Activity() {
 		}.getOrNull()
 
 		scope.launch {
+			// Real checks only: each row reports what was actually found, and the same values are what
+			// the IDE and the engine will see a second later.
 			runCatching { checkStorage() }
 			runCatching { checkToolchain() }
+			runCatching { checkGradle() }
 			runCatching { checkAccount(entry?.account(), entry?.secrets()) }
+			runCatching { checkNetwork() }
 			runCatching { awaitEngine(entry?.engine()) }
 			// Give the rows a moment to be readable, but never hold the user on a splash screen: the
 			// main screen finishes its own setup anyway.
@@ -201,6 +207,47 @@ class SplashActivity : Activity() {
 		)
 	}
 
+	/**
+	 * The Gradle distribution the IDE's tooling server needs. The wrapper unpacks it into
+	 * files/home/.gradle/wrapper/dists; a `.part` there means an earlier download never finished,
+	 * which is exactly what makes "Tooling API 服务器不可用" appear when a project opens.
+	 */
+	private suspend fun checkGradle() = withContext(Dispatchers.IO) {
+		val dists = File(filesDir, "home/.gradle/wrapper/dists")
+		val dirs = dists.listFiles()?.filter { it.isDirectory }.orEmpty()
+		var installed: String? = null
+		var broken: String? = null
+		for (dist in dirs) {
+			val hash = dist.listFiles()?.firstOrNull { it.isDirectory } ?: continue
+			val files = hash.list()
+			val hasPart = files?.any { it.endsWith(".part") || it.endsWith(".lck") } == true
+			val hasDist = files?.any { it.endsWith(".zip") } == true
+			val unpacked = hash.listFiles()?.any { it.isDirectory && File(it, "bin/gradle").exists() } == true
+			if (unpacked) installed = dist.name else if (hasPart && !hasDist) broken = dist.name
+		}
+		val text = when {
+			installed != null -> "就绪（$installed）"
+			broken != null -> "未下载完（$broken）→ 首次构建会卡住"
+			else -> "未安装（首次构建需要联网下载）"
+		}
+		state("gradle", text, installed != null)
+	}
+
+	/** Whether github is reachable: the update manifest and the engine bundle both come from there. */
+	private suspend fun checkNetwork() = withContext(Dispatchers.IO) {
+		val ok = runCatching {
+			val url = java.net.URL("https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/update.json")
+			val c = url.openConnection() as java.net.HttpURLConnection
+			c.connectTimeout = 6_000
+			c.readTimeout = 6_000
+			c.instanceFollowRedirects = true
+			val code = c.responseCode
+			c.disconnect()
+			code in 200..399
+		}.getOrDefault(false)
+		state("network", if (ok) "可用（可检查更新）" else "连不上 github（更新可能失败）", ok)
+	}
+
 	private suspend fun checkAccount(account: AccountRepository?, secrets: io.github.jackwener.dsh.core.data.SecretStore?) =
 		withContext(Dispatchers.IO) {
 			val signedIn = runCatching { account?.state?.value?.signedIn == true }.getOrDefault(false)
@@ -242,7 +289,7 @@ class SplashActivity : Activity() {
 
 	private companion object {
 		/** Long enough to read the rows, short enough not to annoy: the main screen does its own setup. */
-		const val MIN_VISIBLE_MS = 900L
+		const val MIN_VISIBLE_MS = 1_800L
 		/** The engine usually reports Ready in 1–3 s on a cold start; beyond this we just go on. */
 		const val ENGINE_WAIT_MS = 6_000L
 	}

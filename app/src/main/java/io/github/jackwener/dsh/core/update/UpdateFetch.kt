@@ -1,6 +1,10 @@
 package io.github.jackwener.dsh.core.update
 
+import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -216,41 +220,46 @@ class ApkDownloader(
         throw AllSourcesFailed(failures)
     }
 
-    private suspend fun fetchInto(url: String, apk: UpdateManifest.Apk, part: File, onProgress: (Long, Long) -> Unit) {
-        if (part.length() > apk.size) part.delete()
-        var have = part.length()
-        if (have == apk.size) return
-        val body = try { net.open(url, have) } catch (e: RangeNotSatisfiable) {
-            // The part is stale or the server cannot resume it: start over once from zero.
-            if (have == 0L) throw e
-            part.delete(); have = 0; net.open(url, 0)
+    /**
+     * The manifest's URLs, reordered by measured throughput: a short ranged read from each source in
+     * parallel, fastest first. The manual probes cost a few hundred KB, and the download then starts
+     * on the link that is actually fast on this network (Wi-Fi vs 5G vs a CDN mirror).
+     */
+    suspend fun fastestFirst(apk: UpdateManifest.Apk, probeBytes: Int = PROBE_BYTES): List<String> {
+        val urls = apk.urls.distinct()
+        if (urls.size <= 1) return urls
+        val measured = coroutineScope {
+            urls.map { url -> async(Dispatchers.IO) { url to measure(url, probeBytes) } }.awaitAll()
         }
-        // A cancel closes the stream, so a read stalled on a dead connection ends now, not at its timeout.
-        coroutineScope {
-            val closer = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { body.close() } }
-            try { copy(body, apk, part, have, onProgress).also { have = it } } finally { closer.cancel(); body.close() }
-        }
-        if (have != apk.size) throw IOException("connection closed at $have of ${apk.size} bytes")
+        val ranked = measured.sortedByDescending { it.second }.map { it.first }
+        Log.i(TAG, "update sources by speed: " + measured.joinToString { "${host(it.first)}=${it.second / 1024}KB/s" })
+        return ranked
     }
 
-    /** Writes [body] into [part]; returns the bytes on disk afterwards. */
-    private suspend fun copy(body: RangeBody, apk: UpdateManifest.Apk, part: File, had: Long, onProgress: (Long, Long) -> Unit): Long {
-        var have = had
-        body.total?.let { t -> if (t != apk.size) throw IOException("server reports $t bytes, manifest says ${apk.size}") }
-        val append = body.start > 0
-        if (!append) have = 0
-        FileOutputStream(part, append).use { out ->
-            val buf = ByteArray(1 shl 16)
-            val ctx = currentCoroutineContext()
-            while (true) {
-                ctx.ensureActive()
-                val n = body.stream.read(buf); if (n < 0) break
-                if (have + n > apk.size) throw IOException("more data than the manifest's ${apk.size} bytes")
-                out.write(buf, 0, n); have += n
-                onProgress(have, apk.size)
+    /** Bytes per second from [url], reading at most [limit] bytes; 0 when the source fails. */
+    private fun measure(url: String, limit: Int): Long = try {
+        net.open(url, 0).use { body ->
+            val buf = ByteArray(1 shl 15)
+            var read = 0L
+            val started = System.nanoTime()
+            while (read < limit) {
+                val n = body.stream.read(buf)
+                if (n < 0) break
+                read += n
             }
-            out.fd.sync()
+            val seconds = (System.nanoTime() - started) / 1_000_000_000.0
+            if (read <= 0L || seconds <= 0.0) 0L else (read / seconds).toLong()
         }
-        return have
+    } catch (e: Throwable) {
+        if (e is CancellationException) throw e
+        0L
+    }
+
+    private fun host(url: String) = url.substringAfter("://").substringBefore('/')
+
+    companion object {
+        /** 512 KB per probe: enough to measure, small enough to waste nothing on a slow link. */
+        private const val PROBE_BYTES = 512 * 1024
+        private const val TAG = "ApkDownloader"
     }
 }
