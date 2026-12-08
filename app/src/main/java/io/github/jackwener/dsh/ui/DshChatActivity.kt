@@ -104,6 +104,8 @@ open class DshChatActivity : AppCompatActivity() {
 		input = findViewById(R.id.chat_input)
 		greeting = findViewById(R.id.chat_greeting)
 
+		// AI 提的改动会以卡片出现在这里：只有点「应用」才写盘。
+		observeProposals()
 		findViewById<ImageButton>(R.id.chat_send).setOnClickListener { submit() }
 		drawer = findViewById(R.id.chat_drawer)
 		// Back: close the drawer first, then go to the IDE menu. The assistant belongs to the menu,
@@ -968,6 +970,83 @@ open class DshChatActivity : AppCompatActivity() {
 		messages.addView(box, LinearLayout.LayoutParams(
 			ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
 		).apply { topMargin = 8; bottomMargin = 4 })
+	}
+
+	// ---- 改动建议：AI 提的改动在这里点「应用」才落盘 ------------------------------------------------
+
+	private val proposalCards = mutableMapOf<String, View>()
+
+	/** Keeps one card per pending proposal, removing it when 应用/放弃 resolves the proposal. */
+	private fun observeProposals() {
+		lifecycleScope.launch {
+			io.github.jackwener.dsh.core.ide.EditProposals.pending.collect { list ->
+				val ids = list.map { it.id }.toSet()
+				proposalCards.keys.filter { it !in ids }.forEach { id ->
+					proposalCards.remove(id)?.let { view -> runCatching { messages.removeView(view) } }
+				}
+				list.filter { it.id !in proposalCards.keys }.forEach { proposal ->
+					runCatching { proposalCards[proposal.id] = addProposalCard(proposal) }
+				}
+			}
+		}
+	}
+
+	private fun addProposalCard(proposal: io.github.jackwener.dsh.core.ide.EditProposals.Proposal): View {
+		val box = LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(16, 12, 16, 10)
+			background = GradientDrawable().apply {
+				cornerRadius = 36f
+				setColor(0xFFFFFBEB.toInt())
+				setStroke(2, 0xFFF3D18A.toInt())
+			}
+		}
+		box.addView(TextView(this).apply {
+			text = "AI 想修改 ${proposal.displayPath}"
+			textSize = 13f
+			setTypeface(typeface, android.graphics.Typeface.BOLD)
+			setTextColor(0xFF7A5300.toInt())
+		})
+		box.addView(TextView(this).apply {
+			text = buildString {
+				proposal.summary?.takeIf { it.isNotBlank() }?.let { append(it).append('\n') }
+				append("+").append(proposal.added).append(" / -").append(proposal.removed).append(" 行")
+			}
+			textSize = 11.5f
+			setTextColor(0xFF7A5300.toInt())
+			setPadding(0, 4, 0, 8)
+		})
+		val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+		row.addView(pill("应用") {
+			val result = io.github.jackwener.dsh.core.ide.EditProposals.accept(proposal.id)
+			result.onSuccess { addLine("已应用到 ${proposal.displayPath}（原文件备份为 .dsh-bak）", assistant = true, dim = true) }
+				.onFailure { addLine("应用失败：${it.message}", assistant = true, dim = true) }
+		})
+		row.addView(pill("放弃") { io.github.jackwener.dsh.core.ide.EditProposals.reject(proposal.id) })
+		box.addView(row)
+		messages.addView(box, LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+		).apply { topMargin = 8; bottomMargin = 4 })
+		return box
+	}
+
+	/** A small outlined action for the proposal card. */
+	private fun pill(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
+		text = label
+		textSize = 12.5f
+		gravity = Gravity.CENTER
+		setTextColor(0xFF7A5300.toInt())
+		setPadding(34, 14, 34, 14)
+		background = GradientDrawable().apply {
+			cornerRadius = 30f
+			setColor(0xFFFFF4DB.toInt())
+			setStroke(1, 0xFFF3D18A.toInt())
+		}
+		setOnClickListener { onClick() }
+		setPaddingRelative(20, 8, 20, 8)
+		layoutParams = LinearLayout.LayoutParams(
+			LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+		).apply { marginEnd = 12 }
 	}
 
 	private fun submit() {

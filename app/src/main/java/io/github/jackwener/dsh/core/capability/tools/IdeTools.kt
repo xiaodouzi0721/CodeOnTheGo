@@ -202,6 +202,35 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 			}
 		},
 
+		// ---- 改动建议：让用户先看到 diff 再落盘 --------------------------------------------------------
+		object : Tool(
+			"ide_propose_edit", ToolGroup.Ide, Risk.write, false,
+			"Propose a change to a file in a project instead of writing it: the user sees the diff in the " +
+				"conversation with 应用/放弃 and only 应用 writes the file (the old file is kept as " +
+				"`.dsh-bak`). Use this for edits to code the user is working on; use `ide_write_file` only " +
+				"for brand-new files nobody has looked at yet.",
+			{
+				reqStr("path", "File path relative to /sdcard/CodeOnTheGoProjects")
+				reqStr("content", "The complete new file content")
+				string("summary", "One line for the card: what changed and why", required = false)
+			},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				if (!hasAllFilesAccess()) return@withContext permissionMissing()
+				val file = runCatching { resolve(args.reqStr("path")) }
+					.getOrElse { return@withContext ToolResult.error("bad_args", it.message ?: "bad path") }
+				val content = args.reqStr("content")
+				val summary = args.str("summary")?.trim()?.takeIf { it.isNotEmpty() }
+				val proposal = io.github.jackwener.dsh.core.ide.EditProposals.submit(file, content, summary, root)
+					?: return@withContext ToolResult.error("outside_projects", "只能用工程目录里的文件")
+				ToolResult.text(
+					"已提交改动建议：${proposal.displayPath}" +
+						"（+${proposal.added} / -${proposal.removed} 行）" +
+						"\n在对话里点「应用」才会写盘；用户放弃就什么都不改。",
+				)
+			}
+		},
+
 		object : Tool(
 			"ide_projects", ToolGroup.Ide, Risk.read, false,
 			"List the Android projects of this app's IDE (DSH Studio), with their size and last change. " +
