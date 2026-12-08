@@ -55,6 +55,30 @@ jobs:
       - name: Download assets (skipped)
         run: echo "skipping assets download (toolchain already bundled offline)"
 
+      # Gradle deps + wrapper cache: the first run downloads ~1 GB of artifacts, every later run
+      # restores them. This is the single biggest lever on build time.
+      - name: Set up Gradle with cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          gradle-home-cache-cleanup: true
+
+      # The engine binaries are ~100 MB fetched from the dsh-runtime release. They never change within
+      # a run of builds, so cache them by their pinned digests instead of downloading every time.
+      - name: Cache engine runtime
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/src/main/jniLibs/arm64-v8a/libnode.so
+            app/src/main/assets/engine.zip
+            app/src/main/assets/engine.sha256
+          key: engine-libnode-8d440bc2-engine-fa69da24
+
+      # Fail fast: compiling Kotlin catches the mistakes that used to cost a whole APK build
+      # (about 8 minutes here instead of 35).
+      - name: Compile (fail fast)
+        run: ./gradlew :app:compileV8DebugKotlin --no-daemon --console=plain --build-cache
+
 
       - name: Generate assets zip (skipped)
         run: echo "skipping assets zip"
@@ -98,7 +122,7 @@ jobs:
       - name: Build debug APK
         run: |
           for i in 1 2 3; do
-            ./gradlew :app:assembleV8Debug --no-daemon --console=plain -x test -x lint -x lintV8Debug -x lintV8DebugAndroidTest > build.log 2>&1 && exit 0
+            ./gradlew :app:assembleV8Debug --no-daemon --console=plain --build-cache -x test -x lint -x lintV8Debug -x lintV8DebugAndroidTest > build.log 2>&1 && exit 0
             echo "attempt $i failed"; sleep 30
           done
           echo '=== LAST 250 LINES ==='
