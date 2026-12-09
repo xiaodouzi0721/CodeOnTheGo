@@ -78,7 +78,9 @@ jobs:
               'https://packages.termux.dev/apt/termux-main',
               'https://packages.appdevforall.org/apt/termux-main',
           ]
-          WANT = ['git', 'nodejs', 'nodejs-lts']
+          # git only: the node closure drags in two Node builds plus libicu and grew the APK to 500 MB.
+          # Node will ship as a separate download later; git is 99% of the day-to-day value.
+          WANT = ['git']
           STAGE = '/tmp/extra'
           PREFIX_APP = '/data/data/com.itsaky.androidide.dshstudio/files/usr-extra'
           OUT = 'app/src/main/assets/toolchain-extra.zip'
