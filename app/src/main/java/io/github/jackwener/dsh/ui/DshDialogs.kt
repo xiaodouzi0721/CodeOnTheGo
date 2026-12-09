@@ -114,6 +114,9 @@ object DshDialogs {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
         }
+		// The dialog was built and returned but never shown: every caller ignores the return value, so
+		// 余额/用量/引擎/工作区/远程/模型 all looked like dead rows. Showing it here is the whole fix.
+		runCatching { dialog.show() }.onFailure { android.util.Log.w("DshDialogs", "show failed", it) }
 		return dialog
 	}
     /** A single-choice list with the current entry marked; [picked] gets the index. */
