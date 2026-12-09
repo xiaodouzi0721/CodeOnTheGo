@@ -248,11 +248,16 @@ class AppUpdater @Inject constructor(
     fun startDownload() {
         val cur = _state.value
         val m = cur.manifest ?: return
+        // Taps arrive faster than the coroutine starts, and the 下载 pill stayed enabled until the state
+        // flipped: several taps used to start several downloads of the same APK. Guard on the job too,
+        // and flip the state here, synchronously, before launching anything.
+        if (download?.isActive == true) return
         if (cur is UpdateState.Downloading || cur is UpdateState.Verifying || cur is UpdateState.Installing) return
+        if (cur is UpdateState.Ready) return
         if (cur is UpdateState.Available && !cur.signerOk) return
+        _state.value = UpdateState.Downloading(m, 0, m.apk.size)
+        postDownloadProgress(m, 0, m.apk.size)
         download = scope.launch {
-            _state.value = UpdateState.Downloading(m, 0, m.apk.size)
-            postDownloadProgress(m, 0, m.apk.size)
             try {
                 val part = downloader.partFile(dir, m.apk).length()
                 val needed = m.apk.size - part + SPACE_MARGIN

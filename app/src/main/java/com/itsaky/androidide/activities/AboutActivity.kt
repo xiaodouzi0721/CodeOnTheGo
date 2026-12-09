@@ -100,6 +100,18 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 	private var updateNotes: TextView? = null
 	private var updateCheck: TextView? = null
 	private var updateDownload: TextView? = null
+	private var notesScroll: android.widget.ScrollView? = null
+	private var notesLangRow: LinearLayout? = null
+	private var notesZhTab: TextView? = null
+	private var notesEnTab: TextView? = null
+	/** 更新日志 language (zh / en), picked with the two pills above the log. */
+	private var notesLang = "zh"
+	/** What the log currently shows, so the language pills can re-render without another check. */
+	private var notesBodyZh: String? = null
+	private var notesBodyEn: String? = null
+	/** Last download sample, for the speed / ETA line. */
+	private var lastDone = 0L
+	private var lastDoneAt = 0L
 	private var updateInstall: TextView? = null
 	private var updateSkip: TextView? = null
 	private var updateBar: android.widget.ProgressBar? = null
@@ -133,16 +145,38 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		}
 		container.addView(updateStatus)
 
-		// The release notes: what the app shows before it asks to download.
+		// 更新日志: a 中文 / English 滑块, and the whole changelog inside a scroll box instead of the
+		// first seven lines. [notesLang] is what the user picked; the button re-renders from it.
+		val langRow = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			setPadding(dp(12), 0, dp(12), dp(6))
+			visibility = View.GONE
+		}
+		notesLangRow = langRow
+		val zhTab = pill("中文") { setNotesLang("zh") }
+		val enTab = pill("English") { setNotesLang("en") }
+		notesZhTab = zhTab
+		notesEnTab = enTab
+		langRow.addView(zhTab)
+		langRow.addView(TextView(this).apply { text = " "; textSize = 1f })
+		langRow.addView(enTab)
+		container.addView(langRow)
+
 		updateNotes = TextView(this).apply {
 			textSize = 11.5f
 			setTextColor(0xFF4B5563.toInt())
 			setLineSpacing(dp(2).toFloat(), 1.1f)
 			setPadding(dp(12), dp(2), dp(12), dp(6))
-			visibility = View.GONE
 			setTextIsSelectable(true)
 		}
-		container.addView(updateNotes)
+		notesScroll = android.widget.ScrollView(this).apply {
+			addView(updateNotes)
+			visibility = View.GONE
+			layoutParams = LinearLayout.LayoutParams(
+				LinearLayout.LayoutParams.MATCH_PARENT, dp(190),
+			).apply { leftMargin = dp(12); rightMargin = dp(12); bottomMargin = dp(4) }
+		}
+		container.addView(notesScroll)
 
 		val buttons = LinearLayout(this).apply {
 			orientation = LinearLayout.HORIZONTAL
@@ -190,12 +224,6 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		renderUpdate(dsh.state.value)
 	}
 
-	/** The changelog is a wall of commits in the manifest: show the head of it, not all of it. */
-	private fun shortenNotes(text: String): String {
-		val lines = text.lines().filter { it.isNotBlank() }
-		val head = lines.take(7)
-		return head.joinToString("\n") + if (lines.size > head.size) "\n…（完整日志见发布页）" else ""
-	}
 
 	private fun checkForUpdate() {
 		val dsh = updater ?: run {
@@ -211,14 +239,50 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		runCatching { dsh.install(this, dsh.agentBusy()) }
 			.onFailure { toast("安装没有启动：" + (it.message ?: it.javaClass.simpleName)) }
 	}
+	/** 更新日志 language switch: two pills, one highlighted, the log re-rendered from what we already have. */
+	private fun setNotesLang(lang: String) {
+		notesLang = lang
+		paintLangTabs()
+		showNotes(notesBodyZh, notesBodyEn)
+	}
+
+	private fun paintLangTabs() {
+		listOf(notesZhTab to "zh", notesEnTab to "en").forEach { (tab, lang) ->
+			val on = notesLang == lang
+			tab?.setTextColor(if (on) 0xFFFFFFFF.toInt() else 0xFF4D6BFE.toInt())
+			tab?.background = android.graphics.drawable.GradientDrawable().apply {
+				cornerRadius = (30 * resources.displayMetrics.density)
+				setColor(if (on) 0xFF4D6BFE.toInt() else 0xFFF2F4F8.toInt())
+			}
+		}
+	}
+
+	/** Shows the full changelog (no 7-line trim) in the scroll box; the language pills appear with it. */
+	private fun showNotes(zh: String?, en: String?) {
+		notesBodyZh = zh
+		notesBodyEn = en
+		val body = (if (notesLang == "en") en else zh)?.takeIf { it.isNotBlank() }
+		val scroll = notesScroll ?: return
+		if (body == null) {
+			scroll.visibility = View.GONE
+			notesLangRow?.visibility = View.GONE
+			return
+		}
+		updateNotes?.text = body
+		scroll.visibility = View.VISIBLE
+		scroll.scrollTo(0, 0)
+		notesLangRow?.visibility = if (!en.isNullOrBlank() && !zh.isNullOrBlank()) View.VISIBLE else View.GONE
+		paintLangTabs()
+	}
 
 	private fun renderUpdate(st: io.github.jackwener.dsh.core.update.UpdateState?) {
 		val status = updateStatus ?: return
-		val notes = updateNotes
 		val s = st ?: updater?.state?.value
 		when (s) {
 			null, is io.github.jackwener.dsh.core.update.UpdateState.None -> {
 				updateBar?.visibility = View.GONE
+				// A skipped version must not leave its changelog behind (that was the "跳过了还在显示" bug).
+				showNotes(null, null)
 				updateCheck?.visibility = View.VISIBLE
 				updateDownload?.visibility = View.GONE
 				updateInstall?.visibility = View.GONE
@@ -228,11 +292,9 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 				updateBar?.visibility = View.GONE
 				status.text = "发现新版本 ${s.m.versionName}（versionCode ${s.m.versionCode}）" +
 					if (s.signerOk) "" else " · 签名与当前安装不一致，只能手动下载"
-				val body = s.m.notesFor("zh")?.takeIf { it.isNotBlank() } ?: s.m.let { m ->
-					"版本 ${m.versionName}，大小 ${m.apk.size / 1024 / 1024} MB"
-				}
-				notes?.text = "更新日志\n" + shortenNotes(body)
-				notes?.visibility = View.VISIBLE
+				val zh = s.m.notesFor("zh")?.takeIf { it.isNotBlank() }
+					?: "版本 ${s.m.versionName}，大小 ${s.m.apk.size / 1024 / 1024} MB"
+				showNotes(zh, s.m.notesFor("en"))
 				updateCheck?.visibility = View.GONE
 				updateDownload?.visibility = if (s.signerOk) View.VISIBLE else View.GONE
 				updateInstall?.visibility = View.GONE
@@ -240,7 +302,16 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			}
 			is io.github.jackwener.dsh.core.update.UpdateState.Downloading -> {
 				val pct = if (s.total > 0) (s.done * 100 / s.total) else 0
-				status.text = "正在下载 ${s.m.versionName}… $pct%（${s.done / 1024 / 1024} / ${s.total / 1024 / 1024} MB）"
+				val now = android.os.SystemClock.elapsedRealtime()
+				if (lastDoneAt == 0L || s.done < lastDone) { lastDone = s.done; lastDoneAt = now }
+				val speed = if (lastDoneAt != 0L && now > lastDoneAt && s.done > lastDone) {
+					(s.done - lastDone) * 1000.0 / (now - lastDoneAt)
+				} else 0.0
+				if (speed > 0) { lastDone = s.done; lastDoneAt = now }
+				val left = if (speed > 0) ((s.total - s.done) / speed).toLong() else 0L
+				status.text = "正在下载 ${s.m.versionName}… ${fmtSize(s.done)} / ${fmtSize(s.total)}" +
+					"（$pct%）" +
+					(if (speed > 0) " · ${fmtSize(speed.toLong())}/s · 剩余 ${fmtLeft(left)}" else "")
 				updateBar?.visibility = View.VISIBLE
 				updateBar?.isIndeterminate = s.total <= 0
 				updateBar?.progress = pct.toInt()
@@ -255,11 +326,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			}
 			is io.github.jackwener.dsh.core.update.UpdateState.Ready -> {
 				status.text = "${s.m.versionName} 已下载，可以安装（安装会重启 App）"
-				val body = s.m.notesFor("zh")
-				if (!body.isNullOrBlank()) {
-					notes?.text = "更新日志\n" + shortenNotes(body)
-					notes?.visibility = View.VISIBLE
-				}
+				showNotes(s.m.notesFor("zh"), s.m.notesFor("en"))
 				updateCheck?.visibility = View.GONE
 				updateDownload?.visibility = View.GONE
 				updateInstall?.visibility = View.VISIBLE
@@ -362,13 +429,15 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 
 	/** What this app actually does, in the user's terms. */
 	private fun fillFeatures(container: LinearLayout) {
-		container.background = cardBackground()
 		val lines = listOf(
-			"AI 助手 · 能读工程、跑构建（ide_build）、看你在编辑器里看的文件；对话可排队插话、有上下文环和待办清单",
-			"编辑器 · 语法高亮、LSP 补全与诊断、代码格式化、多标签与文件树",
-			"构建与运行 · 内置 bash、coreutils、OpenJDK 21，可跑 Gradle、构建并安装 APK",
-			"集成 · Git 克隆/提交/分支、MCP 扩展、自动化规则、屏幕控制（需 Shizuku）",
-			"设置 · 模型与思考强度、权限预设、会话模式、用量与轨迹",
+			"AI 助手 · 在手机上直接干活：读工程、改代码（点「应用」才落盘，可撤销）、跑 Gradle 构建、装 APK、抓日志；对话可排队插话，有上下文环和待办清单",
+			"AI 掌握 IDE · 工程上下文一次拿全（构建环境 + 上次报错 + 工程笔记）、编辑器内看改动、记住「这个工程怎么用」、一键撤回上次改动、装好并启动 App、看 logcat",
+			"编辑器 · 语法高亮、LSP 补全与诊断、代码格式化、多标签与文件树（AndroidIDE 的编辑器）",
+			"构建 · 内置 OpenJDK 21 + Gradle 9.1 + Android SDK 36：Kotlin / Java / Compose 工程可离线构建；纯 Java（javac）、C/C++（clang 21）、Python 脚本也能跑",
+			"自动化 · 到点 / 到家 / 连上 Wi-Fi / 收到某条通知时让 AI 做一件事，锁屏也能跑",
+			"扩展（MCP）· 让 AI 调用别的服务的工具",
+			"集成 · Git（IDE 内）、屏幕控制与系统设置（需 Shizuku）、语音输入、朗读回复",
+			"设置 · 账号与余额（进页面自动刷新）、模型与思考强度、权限预设、用量与轨迹",
 		)
 		lines.forEach { line ->
 			container.addView(TextView(this).apply {
@@ -504,5 +573,24 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			LinearLayout.LayoutParams.MATCH_PARENT,
 			LinearLayout.LayoutParams.WRAP_CONTENT,
 		).apply { bottomMargin = 12 })
+	}
+
+	/** 12.3 MB / 980 KB — the download line and the speed line both need this. */
+	private fun fmtSize(bytes: Long): String {
+		val kb = bytes / 1024.0
+		return when {
+			kb < 1024 -> String.format(java.util.Locale.US, "%.0f KB", kb)
+			kb < 1024 * 1024 -> String.format(java.util.Locale.US, "%.1f MB", kb / 1024)
+			else -> String.format(java.util.Locale.US, "%.2f GB", kb / 1024 / 1024)
+		}
+	}
+
+	/** Seconds → 1 分 20 秒 / 45 秒 / 2 小时 5 分. */
+	private fun fmtLeft(seconds: Long): String {
+		if (seconds <= 0) return "—"
+		if (seconds < 60) return "${seconds} 秒"
+		val m = seconds / 60
+		if (m < 60) return "${m} 分 ${seconds % 60} 秒"
+		return "${m / 60} 小时 ${m % 60} 分"
 	}
 }
