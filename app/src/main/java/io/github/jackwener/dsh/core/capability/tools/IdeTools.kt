@@ -537,6 +537,38 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 					.getOrElse { e -> ToolResult.error("undo_failed", e.message ?: "撤销失败") }
 		},
 
+		// ---- 新建工程：IDE 的向导没有模板（那份列表要联网下载），这里直接写一个能编的工程 -------------
+		object : Tool(
+			"ide_new_project", ToolGroup.Ide, Risk.write, false,
+			"Create a new Android project that builds offline: a single Activity with a title and a button, " +
+				"AGP 8.7.3 (the bundled Gradle 9.1 cannot run AGP 9), wrapper already pointing at the Gradle " +
+				"on this device. Use it instead of the IDE's 新建项目 screen, whose template list is empty.",
+			{
+				string("name", "Project folder name, e.g. HelloWorld", required = true)
+				string("language", "java or kotlin (default java)", required = false)
+			},
+		) {
+			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
+				if (!hasAllFilesAccess()) return@withContext permissionMissing()
+				val name = args.reqStr("name").trim()
+				val lang = when (args.str("language")?.trim()?.lowercase()) {
+					"kotlin", "kt" -> io.github.jackwener.dsh.core.ide.NewProject.Language.KOTLIN
+					else -> io.github.jackwener.dsh.core.ide.NewProject.Language.JAVA
+				}
+				val dist = File(context.filesDir, "home/.gradle/dists-local/gradle-9.1.0-bin.zip")
+				io.github.jackwener.dsh.core.ide.NewProject.create(name, lang, dist).fold(
+					{ dir ->
+						ToolResult.text(
+							"已创建 ${dir.name}（${lang.title}）\n" + dir.path +
+								"\n\n下一步：ide_build task=\":app:assembleDebug\" project=\"${dir.name}\"" +
+								"\n（AGP 8.7.3 + 本地 Gradle 9.1.0，无需联网）",
+						)
+					},
+					{ e -> ToolResult.error("create_failed", e.message ?: "创建失败") },
+				)
+			}
+		},
+
 		// ---- 运行与日志：装上去、跑起来、看崩溃 ------------------------------------------------------
 		object : Tool(
 			"ide_run_app", ToolGroup.Ide, Risk.write, false,
