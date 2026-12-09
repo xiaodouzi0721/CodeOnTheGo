@@ -210,17 +210,18 @@ jobs:
                       fixed += 1
               print('elf files patched:', fixed)
 
-              os.makedirs('app/src/main/assets', exist_ok=True)
+              # The app reads this with ZipInputStream, so a plain deflated zip is all it needs. Written in
+              # Python: the `zip` CLI resolved OUT relative to the staging cwd and failed.
+              import zipfile
+              os.makedirs(os.path.dirname(OUT), exist_ok=True)
               if os.path.exists(OUT):
                   os.remove(OUT)
-              with tarfile.open('/tmp/extra.tar', 'w') as tf:
-                  tf.add(STAGE, arcname='.')
-              subprocess.run(['zstd', '-q', '-f', '/tmp/extra.tar', '-o', OUT + '.zst'], check=False)
-              # plain zip (the app reads it with ZipInputStream)
-              subprocess.run(['zip', '-qr', '-y', OUT, '.'], cwd=STAGE, check=True)
+              with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+                  for root, dirs, files in os.walk(STAGE):
+                      for f in files:
+                          p = os.path.join(root, f)
+                          z.write(p, os.path.relpath(p, STAGE))
               print('asset size MB:', round(os.path.getsize(OUT) / 1048576, 1))
-              if os.path.exists(OUT + '.zst'):
-                  os.remove(OUT + '.zst')
           except Exception as e:
               print('extra toolchain skipped:', e)
               sys.exit(0)
@@ -283,6 +284,9 @@ jobs:
 
       - name: Build debug APK
         run: |
+          # recompressApk runs in the Gradle daemon and its heap matters now that the APK ships a large
+          # toolchain asset: 2g OOM-ed, 4g is what the runner can afford.
+          export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
           for i in 1 2 3; do
             ./gradlew :app:assembleV8Debug --no-daemon --console=plain --build-cache -x test -x lint -x lintV8Debug -x lintV8DebugAndroidTest > build.log 2>&1 && exit 0
             echo "attempt $i failed"; sleep 30
