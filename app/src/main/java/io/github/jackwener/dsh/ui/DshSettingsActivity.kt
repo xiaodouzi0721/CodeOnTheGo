@@ -120,13 +120,13 @@ class DshSettingsActivity : AppCompatActivity() {
 		// 额外工具 (git / node): the CI-built asset is unpacked into <files>/usr-extra on demand. The row
 		// says what this build can do instead of pretending the tools are always there.
 		var toolsRow: LinearLayout? = null
-		toolsRow = row("额外工具（git / node）", io.github.jackwener.dsh.core.ide.ToolchainExtras.describe(this)) {
+		toolsRow = row("额外工具（git）", io.github.jackwener.dsh.core.ide.ToolchainExtras.describe(this)) {
 			val label = toolsRow ?: return@row
 			if (!io.github.jackwener.dsh.core.ide.ToolchainExtras.hasAsset(this)) {
 				DshDialogs.show(
 					this,
 					"额外工具",
-					"这个构建没有内置 git / node。\n\n内置工具链里的 apt 用不了（那批二进制是按上游包名编译的），" +
+					"这个构建没有内置 git。\n\n内置工具链里的 apt 用不了（那批二进制是按上游包名编译的），" +
 						"所以缺的工具只能通过新构建补进来。",
 				)
 				return@row
@@ -141,7 +141,7 @@ class DshSettingsActivity : AppCompatActivity() {
 					DshDialogs.show(
 						this@DshSettingsActivity,
 						"额外工具",
-						"完成：写入 $count 个文件。\n\n在 IDE 终端里试：git --version / node -v",
+						"完成：写入 $count 个文件。\n\n在 IDE 终端里试：git --version",
 					)
 				}.onFailure { e ->
 					DshDialogs.show(this@DshSettingsActivity, "额外工具", "解包失败：" + (e.message ?: e.javaClass.simpleName))

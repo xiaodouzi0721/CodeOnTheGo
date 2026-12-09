@@ -32,9 +32,9 @@ object ToolchainExtras {
 	/** True when the asset was unpacked and the two tools people actually ask for are there. */
 	fun isInstalled(context: Context): Boolean {
 		val bin = binDir(context)
-		return marker(context).isFile &&
-			(File(bin, "git").isFile || File(bin, "git-real").isFile) &&
-			(File(bin, "node").isFile || File(bin, "node-real").isFile)
+		// git is what this build ships; node is a later download, so it must not make the row claim
+		// "待安装" forever (it did, until this check only asked for git).
+		return marker(context).isFile && File(bin, "git").isFile
 	}
 
 	/** Is the asset in this build at all? A build without the CI step simply has no extras. */
