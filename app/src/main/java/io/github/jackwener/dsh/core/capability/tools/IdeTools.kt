@@ -116,7 +116,14 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 					// and its lib dir is on LD_LIBRARY_PATH for the binaries linked against it.
 					"PATH" to "${io.github.jackwener.dsh.core.ide.ToolchainExtras.binDir(context).path}:" +
 						"${prefix.path}/bin:${prefix.path}/bin/applets:${File(prefix, "lib/jvm/java-21-openjdk/bin").path}:/system/bin:/system/xbin:/sbin",
-					"LD_LIBRARY_PATH" to io.github.jackwener.dsh.core.ide.ToolchainExtras.libDir(context).path,
+					// LD_LIBRARY_PATH must keep the toolchain's own lib dir AND whatever the app process
+					// already had: replacing it with usr-extra/lib alone broke java/sed/xargs ("library
+					// libz.so.1 not found"), because the ProcessBuilder env is what the child linker sees.
+					"LD_LIBRARY_PATH" to listOfNotNull(
+						io.github.jackwener.dsh.core.ide.ToolchainExtras.libDir(context).path,
+						File(prefix, "lib").path,
+						System.getenv("LD_LIBRARY_PATH"),
+					).filter { it.isNotBlank() }.joinToString(":"),
 					"JAVA_HOME" to File(prefix, "lib/jvm/java-21-openjdk").path,
 					"ANDROID_HOME" to File(home, "android-sdk").path,
 					"ANDROID_SDK_ROOT" to File(home, "android-sdk").path,
