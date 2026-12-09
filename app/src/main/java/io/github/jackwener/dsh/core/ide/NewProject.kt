@@ -18,6 +18,7 @@ object NewProject {
 	}
 
 	/** Projects live where the IDE looks for them. */
+	fun projectsRoot(): File = File("/sdcard/CodeOnTheGoProjects")
 	/** 建之前先确认能写 /sdcard，否则失败会是一句含糊的 EACCES。 */
 	fun canWrite(context: android.content.Context): Boolean =
 		android.os.Environment.isExternalStorageManager() || projectsRoot().canWrite()
