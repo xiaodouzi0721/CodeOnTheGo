@@ -61,6 +61,14 @@ class DshAccountActivity : AppCompatActivity() {
 			clipToOutline = true
 			setImageResource(R.drawable.ic_launcher_atom)
 		}
+		// Back arrow in the same place as the other assistant pages (this screen is opened from settings).
+		header.addView(TextView(this).apply {
+			text = "‹"
+			textSize = 26f
+			setTextColor(0xFF111418.toInt())
+			setPadding(0, 0, dp(10), 0)
+			setOnClickListener { finish() }
+		})
 		header.addView(avatar, LinearLayout.LayoutParams(dp(56), dp(56)))
 
 		val identity = LinearLayout(this).apply {

@@ -94,20 +94,22 @@ object DshPalette {
 	private val IDE_MAP = mapOf(
 		0xFFFFFFFF.toInt() to "md_theme_light_surface",
 		0xFFFAFBFC.toInt() to "md_theme_light_background",
-		0xFFF7F8FA.toInt() to "md_theme_light_surfaceVariant",
+		// Page backgrounds stay near-white: surfaceVariant in this theme is a pale lavender (#E7E0EC)
+		// and made whole screens look purple.
+		0xFFF7F8FA.toInt() to "md_theme_light_background",
 		0xFFF1F3F5.toInt() to "md_theme_light_surfaceVariant",
 		0xFFF0F2F5.toInt() to "md_theme_light_outlineVariant",
 		0xFFE6E9EF.toInt() to "md_theme_light_outlineVariant",
 		0xFFE9EDF2.toInt() to "md_theme_light_outlineVariant",
 		0xFF0B1F3A.toInt() to "md_theme_light_onSurface",
 		0xFF111418.toInt() to "md_theme_light_onSurface",
-		0xFF6B7280.toInt() to "md_theme_light_onSurfaceVariant",
-		0xFF8A9099.toInt() to "md_theme_light_onSurfaceVariant",
+		// Secondary text: the theme's own greys (#79747E outline / #49454F onSurfaceVariant) read as
+		// purple-grey next to the rest of the IDE, which is exactly the tone the IDE itself uses.
+		0xFF6B7280.toInt() to "md_theme_light_outline",
+		0xFF8A9099.toInt() to "md_theme_light_outline",
 		0xFF4D6BFE.toInt() to "md_theme_light_primary",
-		0xFF22A06B.toInt() to "md_theme_light_secondary",
-		0xFFD93025.toInt() to "md_theme_light_error",
+		// Status colours keep their meaning (green done, red failed); only the chrome follows the theme.
 		0xFFEDF2FF.toInt() to "md_theme_light_primaryContainer",
-		0xFFD9822B.toInt() to "md_theme_light_tertiary",
 	)
 
 	private fun applyIdeColors(root: View) {
