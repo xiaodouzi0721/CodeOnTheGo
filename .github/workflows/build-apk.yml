@@ -165,19 +165,34 @@ jobs:
                       if f.startswith(('data.tar', 'control.tar', 'debian-binary')):
                           os.remove('/tmp/' + f)
 
-              # termux ships symlinks; a zip cannot, so materialise them as copies
+              # Docs, man pages and license files are half the size of a termux package and useless here.
+              for junk in ('share/man', 'share/doc', 'share/LICENSES', 'share/info', 'share/examples', 'include'):
+                  shutil.rmtree(os.path.join(STAGE, junk), ignore_errors=True)
+
+              # termux ships symlinks; a zip cannot, so materialise them as copies. A dangling link (a
+              # license file that points outside the package, say) is dropped instead of aborting.
               for root, dirs, files in os.walk(STAGE):
                   for f in list(files) + list(dirs):
                       p = os.path.join(root, f)
-                      if os.path.islink(p):
+                      if not os.path.islink(p):
+                          continue
+                      try:
                           target = os.path.realpath(p)
-                          tmp = p + '.tmp'
-                          if os.path.isdir(target):
-                              shutil.rmtree(p, ignore_errors=True)
+                          if os.path.isdir(target) or not os.path.exists(target):
+                              if os.path.isdir(p) and not os.path.islink(p):
+                                  shutil.rmtree(p, ignore_errors=True)
+                              else:
+                                  os.remove(p)
                               continue
+                          tmp = p + '.tmp'
                           shutil.copy2(target, tmp)
                           os.remove(p)
                           os.rename(tmp, p)
+                      except Exception:
+                          try:
+                              os.remove(p)
+                          except Exception:
+                              pass
 
               # rewrite RUNPATH on every ELF we ship
               fixed = 0
