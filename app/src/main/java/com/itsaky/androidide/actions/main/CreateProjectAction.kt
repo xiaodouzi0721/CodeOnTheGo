@@ -38,6 +38,9 @@ class CreateProjectAction(context: Context) : ActionItem {
 
     override suspend fun execAction(data: ActionData): Any {
         val context = data.get(Context::class.java) as? MainActivity ?: return false
-        return context.showCreateProject()
+        // The IDE wizard this used to open lists templates that are downloaded, and on this build that
+        // list is empty (a blank page). Our dialog writes a project that builds offline instead.
+        io.github.jackwener.dsh.ui.NewProjectDialog.show(context)
+        return true
     }
 }
