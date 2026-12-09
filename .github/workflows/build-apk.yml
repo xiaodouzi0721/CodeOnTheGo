@@ -62,7 +62,145 @@ jobs:
         with:
           cache-read-only: false
           gradle-home-cache-cleanup: true
+      # 额外工具链: git / node / npm, rebuilt for THIS package name. The bundled usr/ was built for the
+      # upstream id, so its binaries cannot find their libs here; these are downloaded from the termux
+      # repo and their ELF RUNPATH rewritten to <filesDir>/usr-extra/lib. Never fails the build: a warning
+      # and no asset is better than no APK, and the app degrades to "这个构建没有内置".
+      - name: Fetch extra toolchain (git, node)
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq >/dev/null 2>&1 || true
+          sudo apt-get install -y -qq patchelf xz-utils >/dev/null 2>&1 || true
+          python3 - <<'PY'
+          import gzip, io, os, subprocess, sys, tarfile, urllib.request, shutil
 
+          MIRRORS = [
+              'https://packages.termux.dev/apt/termux-main',
+              'https://packages.appdevforall.org/apt/termux-main',
+          ]
+          WANT = ['git', 'nodejs', 'nodejs-lts']
+          STAGE = '/tmp/extra'
+          PREFIX_APP = '/data/data/com.itsaky.androidide.dshstudio/files/usr-extra'
+          OUT = 'app/src/main/assets/toolchain-extra.zip'
+
+          def fetch(url, tries=3):
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(url, timeout=60) as r:
+                          return r.read()
+                  except Exception as e:
+                      last = e
+              raise last
+
+          try:
+              index = None
+              base = None
+              for m in MIRRORS:
+                  try:
+                      index = gzip.decompress(fetch(m + '/dists/stable/main/binary-aarch64/Packages.gz'))
+                      base = m
+                      break
+                  except Exception:
+                      continue
+              if index is None:
+                  raise SystemExit('no Packages index reachable')
+
+              pkgs = {}
+              cur = {}
+              for line in index.decode('utf-8', 'replace').splitlines():
+                  if not line.strip():
+                      if cur.get('Package'):
+                          pkgs[cur['Package']] = cur
+                      cur = {}
+                      continue
+                  if line.startswith(' '):
+                      continue
+                  k, _, v = line.partition(':')
+                  cur[k.strip()] = v.strip()
+              if cur.get('Package'):
+                  pkgs[cur['Package']] = cur
+
+              # resolve the dependency closure of the packages we want
+              chosen = {}
+              todo = [w for w in WANT if w in pkgs]
+              while todo:
+                  name = todo.pop()
+                  if name in chosen or name not in pkgs:
+                      continue
+                  chosen[name] = pkgs[name]
+                  for dep in pkgs[name].get('Depends', '').split(','):
+                      dep = dep.split('|')[0].strip()
+                      dep = dep.split('(')[0].strip().split(':')[0].strip()
+                      if dep and dep in pkgs and dep not in chosen:
+                          todo.append(dep)
+              print('packages:', ','.join(sorted(chosen)))
+
+              shutil.rmtree(STAGE, ignore_errors=True)
+              os.makedirs(STAGE + '/bin', exist_ok=True)
+              os.makedirs(STAGE + '/lib', exist_ok=True)
+              for name, meta in sorted(chosen.items()):
+                  url = base + '/' + meta['Filename']
+                  deb = fetch(url)
+                  open('/tmp/p.deb', 'wb').write(deb)
+                  subprocess.run(['ar', 'x', '/tmp/p.deb'], cwd='/tmp', check=True)
+                  data = [f for f in os.listdir('/tmp') if f.startswith('data.tar')][-1]
+                  with tarfile.open('/tmp/' + data) as tf:
+                      for m in tf.getmembers():
+                          m.name = m.name.lstrip('./')
+                          if m.name.startswith('data/'):
+                              m.name = m.name[5:]
+                          if not m.name or m.name.startswith('/'):
+                              continue
+                          tf.extract(m, STAGE, filter='data')
+                  for f in os.listdir('/tmp'):
+                      if f.startswith(('data.tar', 'control.tar', 'debian-binary')):
+                          os.remove('/tmp/' + f)
+
+              # termux ships symlinks; a zip cannot, so materialise them as copies
+              for root, dirs, files in os.walk(STAGE):
+                  for f in list(files) + list(dirs):
+                      p = os.path.join(root, f)
+                      if os.path.islink(p):
+                          target = os.path.realpath(p)
+                          tmp = p + '.tmp'
+                          if os.path.isdir(target):
+                              shutil.rmtree(p, ignore_errors=True)
+                              continue
+                          shutil.copy2(target, tmp)
+                          os.remove(p)
+                          os.rename(tmp, p)
+
+              # rewrite RUNPATH on every ELF we ship
+              fixed = 0
+              for root, dirs, files in os.walk(STAGE):
+                  for f in files:
+                      p = os.path.join(root, f)
+                      try:
+                          with open(p, 'rb') as fh:
+                              if fh.read(4) != b'\x7fELF':
+                                  continue
+                      except Exception:
+                          continue
+                      subprocess.run(['patchelf', '--set-rpath', PREFIX_APP + '/lib', p],
+                                     check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                      fixed += 1
+              print('elf files patched:', fixed)
+
+              os.makedirs('app/src/main/assets', exist_ok=True)
+              if os.path.exists(OUT):
+                  os.remove(OUT)
+              with tarfile.open('/tmp/extra.tar', 'w') as tf:
+                  tf.add(STAGE, arcname='.')
+              subprocess.run(['zstd', '-q', '-f', '/tmp/extra.tar', '-o', OUT + '.zst'], check=False)
+              # plain zip (the app reads it with ZipInputStream)
+              subprocess.run(['zip', '-qr', '-y', OUT, '.'], cwd=STAGE, check=True)
+              print('asset size MB:', round(os.path.getsize(OUT) / 1048576, 1))
+              if os.path.exists(OUT + '.zst'):
+                  os.remove(OUT + '.zst')
+          except Exception as e:
+              print('extra toolchain skipped:', e)
+              sys.exit(0)
+          PY
       # The engine binaries are ~100 MB fetched from the dsh-runtime release. They never change within
       # a run of builds, so cache them by their pinned digests instead of downloading every time.
       - name: Cache engine runtime
