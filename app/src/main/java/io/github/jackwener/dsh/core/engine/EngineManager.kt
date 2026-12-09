@@ -682,7 +682,7 @@ class EngineManager @Inject constructor(
             - `ide_list_files` / `ide_read_file` / `ide_write_file`：在工程目录里看 / 读 / 写文件，路径相对 `/sdcard/CodeOnTheGoProjects`，不能越出这个目录。
             - 工程目录之外的文件用 `bash`、`read`、`write`（工作目录是 App 私有 home，`/sdcard` 可直接访问）。
             - `ide_terminal`：在 IDE 工具链环境里执行一条 shell 命令并返回输出和退出码（JDK 21 / Android SDK / usr/bin 都在），默认工作目录是工程根。
-            - `ide_build`：让 IDE 自己的 Gradle 构建服务跑一个任务（需要用户在 IDE 里打开过工程）。
+            - `ide_build`：跑一次 Gradle 构建，返回 `file:line: message` 形式的错误。IDE 里的构建服务没起来时会**自动退化成命令行 `sh gradlew`**，所以不需要用户先打开工程。
             - `ide_editor_state` / `ide_open_file`：看用户当前在编辑器里看什么、把某个文件跳到某一行。
             - `ide_toolchain`：检查（`repair=true` 时修复）Android 构建环境——内置 JDK、`usr/bin`、工程要求的 Gradle 发行版；Gradle 只下了个残片时，IDE 会报「Tooling API 服务器不可用」，用它能下载并修好。
             - `ide_project_context`：**先调它**——一次拿到 Gradle 版本、包名、工程列表、构建环境状态、**上次构建的错误**、以及工程笔记（`.dsh/notes.md`），不用自己扫目录。
@@ -696,6 +696,7 @@ class EngineManager @Inject constructor(
             构建环境（都在 `ide_terminal` 的 PATH 里，`PREFIX=<App>/files/usr`）：
             - **OpenJDK 21**（`${'$'}PREFIX/lib/jvm/java-21-openjdk`，`javac`/`java`/`jar` 可直接用）
             - **Gradle 9.1.0**（本地发行版，工程 wrapper 指向 `file://`；`sh gradlew …` 可离线构建）
+            - **AGP 与 Gradle 的配对很重要**：内置 Gradle 是 **9.1.0**，对应 AGP **≤ 8.7**；写 `AGP 9.x` 会要求 Gradle ≥9.5，本机没有，构建必失败。新建/改工程时保持 AGP ≤ 8.7，或直接沿用工程 template 里现有的版本，**不要自己升 AGP**。
             - **Android SDK**：platform **android-36**、build-tools **36.0.0**、platform-tools（`${'$'}HOME/android-sdk`，`ANDROID_HOME` 已设）
             - **clang 21 / make / python3.12 / bash / coreutils / zip** 等 434 个命令
             - **git、node/npm**：装好时在 `<App>/files/usr-extra/bin`（已排在 PATH 最前）；没装就让用户去「AI 设置 → 额外工具」安装，**不要**自己 `apt-get` 装

@@ -105,33 +105,8 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 					return@withContext ToolResult.error("no_project", "Not a folder: ${cwd.path}")
 				}
 
-				val files = context.filesDir
-				val home = File(files, "home")
-				val prefix = File(files, "usr")
-				val tmp = File(files, "tmp").apply { runCatching { mkdirs() } }
-				val env = mapOf(
-					"HOME" to home.path,
-					"PREFIX" to prefix.path,
-					// usr-extra carries git / node (see ToolchainExtras): first in PATH so `git` works,
-					// and its lib dir is on LD_LIBRARY_PATH for the binaries linked against it.
-					"PATH" to "${io.github.jackwener.dsh.core.ide.ToolchainExtras.binDir(context).path}:" +
-						"${prefix.path}/bin:${prefix.path}/bin/applets:${File(prefix, "lib/jvm/java-21-openjdk/bin").path}:/system/bin:/system/xbin:/sbin",
-					// LD_LIBRARY_PATH must keep the toolchain's own lib dir AND whatever the app process
-					// already had: replacing it with usr-extra/lib alone broke java/sed/xargs ("library
-					// libz.so.1 not found"), because the ProcessBuilder env is what the child linker sees.
-					"LD_LIBRARY_PATH" to listOfNotNull(
-						io.github.jackwener.dsh.core.ide.ToolchainExtras.libDir(context).path,
-						File(prefix, "lib").path,
-						System.getenv("LD_LIBRARY_PATH"),
-					).filter { it.isNotBlank() }.joinToString(":"),
-					"JAVA_HOME" to File(prefix, "lib/jvm/java-21-openjdk").path,
-					"ANDROID_HOME" to File(home, "android-sdk").path,
-					"ANDROID_SDK_ROOT" to File(home, "android-sdk").path,
-					"GRADLE_USER_HOME" to File(home, ".gradle").path,
-					"TMPDIR" to tmp.path,
-					"LANG" to "en_US.UTF-8",
-					"TERM" to "dumb",
-				).filterValues { it.isNotBlank() }
+				// One env for every toolchain command (ide_terminal and the gradlew fallback share it).
+				val env = toolchainEnv(context)
 				val started = System.currentTimeMillis()
 				val process = runCatching {
 					ProcessBuilder("/system/bin/sh", "-c", command)
@@ -338,6 +313,7 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 			{
 				string("task", "Gradle task (default :app:assembleDebug)", required = false)
 				bool("cancel", "Stop the build that is running instead of starting one", required = false)
+				string("project", "Project folder name for the command-line fallback (default: the only one)", required = false)
 			},
 		) {
 			override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult = withContext(Dispatchers.IO) {
@@ -353,11 +329,11 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 					return@withContext ToolResult.text(if (cancelled) "已请求停止构建。" else "停止构建失败（IDE 没有暴露取消接口）。")
 				}
 				if (!service.isToolingServerStarted()) {
-					return@withContext ToolResult.error(
-						"ide_not_open",
-						"The IDE's build server is not running, so nothing can be built from here. Open the project " +
-							"in DSH Studio and start a build once (so its Gradle tooling server comes up), then retry.",
-					)
+					// No IDE session: fall back to the command line. The assistant used to stop here with
+					// "open the project first", which made a build impossible on a fresh phone — the
+					// whole point of ide_build is that the app can build without the user driving it.
+					val project = args.str("project")?.trim()?.takeIf { it.isNotEmpty() }
+					return@withContext buildWithGradlew(task, project)
 				}
 				if (service.isBuildInProgress()) {
 					return@withContext ToolResult.error("build_in_progress", "The IDE is already building. Wait for it to finish.")
@@ -623,6 +599,98 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 		p.waitFor()
 		out.trim()
 	}.getOrDefault("")
+
+	/**
+	 * Builds without an IDE session: `sh gradlew <task>` in the project, with the toolchain env the
+	 * terminal tool uses. This is what makes `ide_build` work on a phone where nobody opened the
+	 * project by hand, and it reports the same `file:line: message` list the IDE path does.
+	 */
+	private suspend fun buildWithGradlew(task: String, projectName: String?): ToolResult = withContext(Dispatchers.IO) {
+		if (!hasAllFilesAccess()) return@withContext permissionMissing()
+		val projects = root.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }.orEmpty()
+		val project = projectName?.let { name -> projects.firstOrNull { it.name == name } }
+			?: projects.firstOrNull()
+			?: return@withContext ToolResult.error("no_projects", "工程目录是空的")
+		val gradlew = File(project, "gradlew")
+		if (!gradlew.isFile) {
+			return@withContext ToolResult.error("no_gradlew", "${project.name} 里没有 gradlew，请先把这个工程用 IDE 打开一次（或补上 wrapper）")
+		}
+		val started = System.currentTimeMillis()
+		val process = runCatching {
+			ProcessBuilder("/system/bin/sh", "-c", "sh gradlew $task --console=plain 2>&1")
+				.directory(project)
+				.redirectErrorStream(true)
+				.apply { environment().putAll(toolchainEnv(context)) }
+				.start()
+		}.getOrElse { e ->
+			return@withContext ToolResult.error("build_failed", "起不了 gradlew：${e.message ?: e.javaClass.simpleName}")
+		}
+		val out = java.lang.StringBuilder()
+		val pump = Thread {
+			runCatching {
+				process.inputStream.bufferedReader().forEachLine { line ->
+					synchronized(out) { if (out.length < 400_000) out.append(line).append('\n') }
+				}
+			}
+		}.apply { isDaemon = true; name = "dsh-gradle-pump"; start() }
+		val done = runCatching { process.waitFor(BUILD_TIMEOUT_MIN, java.util.concurrent.TimeUnit.MINUTES) }
+			.getOrDefault(false)
+		if (!done) {
+			runCatching { process.destroyForcibly() }
+			return@withContext ToolResult.error("build_timeout", "$task 在 $BUILD_TIMEOUT_MIN 分钟内没跑完（已强制结束）")
+		}
+		pump.join(2_000)
+		val output = synchronized(out) { out.toString() }
+		val errors = buildErrors(output)
+		val ok = process.exitValue() == 0
+		val head = (if (ok) "Build OK" else "Build FAILED") + " ($task, 命令行模式) · " +
+			((System.currentTimeMillis() - started) / 1000) + " 秒 · 工程 ${project.name}"
+		lastBuild = LastBuild(task, head, errors, System.currentTimeMillis())
+		ToolResult.text(
+			buildString {
+				append(head)
+				if (errors.isNotEmpty()) {
+					append("\n\n错误（").append(errors.size).append(" 条）：\n")
+					append(errors.take(MAX_ERRORS).joinToString("\n"))
+				}
+				if (errors.isEmpty()) {
+					append("\n\n").append(output.lines().takeLast(LAST_LINES).joinToString("\n"))
+				}
+			}.take(MAX_TERMINAL_CHARS),
+		)
+	}
+
+	/** The env every toolchain command gets: same values for ide_terminal and the gradlew fallback. */
+	private fun toolchainEnv(context: android.content.Context): Map<String, String> {
+		val files = context.filesDir
+		val home = File(files, "home")
+		val prefix = File(files, "usr")
+		val tmp = File(files, "tmp").apply { runCatching { mkdirs() } }
+		val extras = io.github.jackwener.dsh.core.ide.ToolchainExtras
+		return mapOf(
+			"HOME" to home.path,
+			"PREFIX" to prefix.path,
+			"PATH" to extras.binDir(context).path + ":" +
+				"${prefix.path}/bin:${prefix.path}/bin/applets:${File(prefix, "lib/jvm/java-21-openjdk/bin").path}:/system/bin:/system/xbin:/sbin",
+			"LD_LIBRARY_PATH" to listOfNotNull(
+				extras.libDir(context).path,
+				File(prefix, "lib").path,
+				System.getenv("LD_LIBRARY_PATH"),
+			).filter { it.isNotBlank() }.joinToString(":"),
+			"JAVA_HOME" to File(prefix, "lib/jvm/java-21-openjdk").path,
+			// The JDK carries a java.io.tmpdir that points at the upstream package name (a directory that
+			// does not exist here), which made Gradle fail before it printed anything: override it for
+			// every JVM the toolchain starts.
+			"JDK_JAVA_OPTIONS" to "-Djava.io.tmpdir=${tmp.path}",
+			"_JAVA_OPTIONS" to "-Djava.io.tmpdir=${tmp.path}",
+			"ANDROID_HOME" to File(home, "android-sdk").path,
+			"ANDROID_SDK_ROOT" to File(home, "android-sdk").path,
+			"GRADLE_USER_HOME" to File(home, ".gradle").path,
+			"TMPDIR" to tmp.path,
+			"LANG" to "en_US.UTF-8",
+			"TERM" to "dumb",
+		).filterValues { it.isNotBlank() }
+	}
 
 	/** Build log lines that name a source position: kotlinc (`e: file://…`) and javac (`File.java:12: error:`). */
 	private fun buildErrors(output: String): List<String> = output.lines()
