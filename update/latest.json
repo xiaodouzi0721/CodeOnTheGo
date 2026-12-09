@@ -1,24 +1,24 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27018831,
-  "versionName": "C-d-1209-1217",
+  "versionCode": 27018856,
+  "versionName": "C-d-1209-1244",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
     "size": 185873369,
-    "sha256": "5cbcb65e3fe90a42ef0aa6189c379f18e8d880f2286c236e908c5e2a71cfa6a8",
+    "sha256": "9482f188836e06edc3cb862695511dfd715eb37c965f57c9e68e9d46feb4fe32",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1233/app-v8-debug.apk",
-      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1233/app-v8-debug.apk",
-      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1233/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1259/app-v8-debug.apk",
+      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1259/app-v8-debug.apk",
+      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1259/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容（C-d-1209-1217）：\n· 编译修复：上一版误删了 NewProject.projectsRoot()，补回来\n· 欢迎页/主界面的「创建新项目」现在直接弹我们的对话框（输入名字 + 选 Java/Kotlin 生成可离线构建的工程），不再进那个模板为空的空白页；对话框抽成 NewProjectDialog 供主界面和 AI 设置共用\n· 排查修复：新建项目在写盘前先确认「所有文件访问」权限，缺权限时给出明确提示（不再是含糊的 EACCES）\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取\n· 新建工程 + 上下文压缩：ide_new_project 直接写一个能离线构建的工程（AGP 8.7.3 + 本地 Gradle 9.1，Java/Kotlin 两种），绕开模板为空的向导；引擎 patch 里启用 compaction（90% 自动压、保留 6 条）和 /compact 命令\n· 启动页：停留改成\"自检全部结束后再停 2 秒\"（失败项 3 秒），之前的写法在自检慢时会把停留时间吞掉\n· 聊天：会话列表加「长按某一条可以删除」提示，删除后立即刷新列表（之前删了要重开面板才消失）",
-    "en": "What's new (C-d-1209-1217):\n· 编译修复：上一版误删了 NewProject.projectsRoot()，补回来\n· 欢迎页/主界面的「创建新项目」现在直接弹我们的对话框（输入名字 + 选 Java/Kotlin 生成可离线构建的工程），不再进那个模板为空的空白页；对话框抽成 NewProjectDialog 供主界面和 AI 设置共用\n· 排查修复：新建项目在写盘前先确认「所有文件访问」权限，缺权限时给出明确提示（不再是含糊的 EACCES）\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取\n· 新建工程 + 上下文压缩：ide_new_project 直接写一个能离线构建的工程（AGP 8.7.3 + 本地 Gradle 9.1，Java/Kotlin 两种），绕开模板为空的向导；引擎 patch 里启用 compaction（90% 自动压、保留 6 条）和 /compact 命令\n· 启动页：停留改成\"自检全部结束后再停 2 秒\"（失败项 3 秒），之前的写法在自检慢时会把停留时间吞掉\n· 聊天：会话列表加「长按某一条可以删除」提示，删除后立即刷新列表（之前删了要重开面板才消失）"
+    "zh": "更新内容（C-d-1209-1244）：\n· 创建新项目改成两步问（先名字→下一步→选语言，之前两个弹窗叠在一起）；更新日志按语言拆开：提交信息写成「中文\n· 编译修复：上一版误删了 NewProject.projectsRoot()，补回来\n· 欢迎页/主界面的「创建新项目」现在直接弹我们的对话框（输入名字 + 选 Java/Kotlin 生成可离线构建的工程），不再进那个模板为空的空白页；对话框抽成 NewProjectDialog 供主界面和 AI 设置共用\n· 排查修复：新建项目在写盘前先确认「所有文件访问」权限，缺权限时给出明确提示（不再是含糊的 EACCES）\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取\n· 新建工程 + 上下文压缩：ide_new_project 直接写一个能离线构建的工程（AGP 8.7.3 + 本地 Gradle 9.1，Java/Kotlin 两种），绕开模板为空的向导；引擎 patch 里启用 compaction（90% 自动压、保留 6 条）和 /compact 命令\n· 启动页：停留改成\"自检全部结束后再停 2 秒\"（失败项 3 秒），之前的写法在自检慢时会把停留时间吞掉",
+    "en": "What's new (C-d-1209-1244):\n· English」就各归各的，English 滑块不再显示中文\n· 编译修复：上一版误删了 NewProject.projectsRoot()，补回来\n· 欢迎页/主界面的「创建新项目」现在直接弹我们的对话框（输入名字 + 选 Java/Kotlin 生成可离线构建的工程），不再进那个模板为空的空白页；对话框抽成 NewProjectDialog 供主界面和 AI 设置共用\n· 排查修复：新建项目在写盘前先确认「所有文件访问」权限，缺权限时给出明确提示（不再是含糊的 EACCES）\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取\n· 新建工程 + 上下文压缩：ide_new_project 直接写一个能离线构建的工程（AGP 8.7.3 + 本地 Gradle 9.1，Java/Kotlin 两种），绕开模板为空的向导；引擎 patch 里启用 compaction（90% 自动压、保留 6 条）和 /compact 命令\n· 启动页：停留改成\"自检全部结束后再停 2 秒\"（失败项 3 秒），之前的写法在自检慢时会把停留时间吞掉"
   },
-  "publishedAt": "2026-12-09T12:33:35Z"
+  "publishedAt": "2026-12-09T12:59:24Z"
 }
