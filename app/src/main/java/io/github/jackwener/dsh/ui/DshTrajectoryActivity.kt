@@ -95,7 +95,7 @@ class DshTrajectoryActivity : AppCompatActivity() {
 			val conversation = live?.let { Projector.conversation(it.events, it.running) }
 			val tools = conversation?.turns?.flatMap { turn -> turn.blocks.filterIsInstance<Block.Tool>() }.orEmpty()
 			if (tools.isEmpty()) { empty("这一轮还没调用工具"); return@launch }
-			tools.forEachIndexed { index, tool -> list.addView(card(index + 1, tool)) }
+			tools.forEachIndexed { index, tool -> card(index + 1, tool) }
 		}
 	}
 

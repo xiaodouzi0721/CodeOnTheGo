@@ -65,7 +65,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		// 引擎 state is informational, but tapping it offers the two things people actually want:重启 or 关闭。
 		val engineRow = row(getString(R.string.dsh_settings_engine), engineLabel(), null)
 		engineRow.setOnClickListener {
-			val actions = listOf("重启引擎", "关闭引擎", "取消")
+			val actions = listOf("重启引擎", "关闭引擎")
 			io.github.jackwener.dsh.ui.DshDialogs.choose(this, "AI 引擎 · " + engineLabel(), actions) { index ->
 				when (index) {
 					0 -> lifecycleScope.launch {

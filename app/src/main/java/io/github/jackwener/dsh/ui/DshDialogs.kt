@@ -132,16 +132,35 @@ object DshDialogs {
         var dialogRef: Dialog? = null
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         items.forEachIndexed { index, label ->
-            list.addView(TextView(context).apply {
-                text = (if (index == checkedIndex) "✓  " else "     ") + label
-                textSize = 14f
-                setTextColor(if (index == checkedIndex) ACCENT else TITLE)
-                setPadding(dp(6), dp(11), dp(6), dp(11))
-                setOnClickListener {
-                    dialogRef?.dismiss()
-                    picked(index)
-                }
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), dp(13), dp(10), dp(13))
+            }
+            row.addView(TextView(context).apply {
+                text = if (index == checkedIndex) "✓" else ""
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setTextColor(ACCENT)
+                width = dp(26)
             })
+            row.addView(TextView(context).apply {
+                text = label
+                textSize = 14.5f
+                setTextColor(if (index == checkedIndex) ACCENT else TITLE)
+                if (index == checkedIndex) setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.setOnClickListener {
+                dialogRef?.dismiss()
+                picked(index)
+            }
+            list.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            if (index != items.lastIndex) {
+                list.addView(View(context).apply { setBackgroundColor(0xFFEDEFF3.toInt()) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
+            }
         }
         val dialog = show(context, title, content = list, buttons = listOf("取消" to null))
         dialogRef = dialog

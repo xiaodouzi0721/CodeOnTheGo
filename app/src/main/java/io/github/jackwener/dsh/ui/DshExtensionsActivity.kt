@@ -45,11 +45,18 @@ class DshExtensionsActivity : AppCompatActivity() {
 			setBackgroundColor(0xFFFFFFFF.toInt())
 		}
 		header.addView(TextView(this).apply {
+			text = "‹"
+			textSize = 26f
+			setTextColor(0xFF111418.toInt())
+			setPadding((10 * resources.displayMetrics.density).toInt(), 0, (10 * resources.displayMetrics.density).toInt(), 0)
+			setOnClickListener { finish() }
+		})
+		header.addView(TextView(this).apply {
 			text = getString(R.string.dsh_extensions_title)
 			textSize = 16f
 			setTextColor(0xFF0B1F3A.toInt())
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
-			setPadding(18, 18, 8, 18)
+			setPadding((6 * resources.displayMetrics.density).toInt(), (18 * resources.displayMetrics.density).toInt(), (8 * resources.displayMetrics.density).toInt(), (18 * resources.displayMetrics.density).toInt())
 		}, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 		addButton = TextView(this).apply {
 			text = getString(R.string.dsh_automation_add)
@@ -75,7 +82,12 @@ class DshExtensionsActivity : AppCompatActivity() {
 					text = getString(R.string.dsh_extensions_empty)
 					textSize = 13f
 					setTextColor(0xFF6B7280.toInt())
-					setPadding(8, 24, 8, 24)
+					setPadding(20, 26, 20, 26)
+			background = android.graphics.drawable.GradientDrawable().apply {
+				cornerRadius = 18f * resources.displayMetrics.density
+				setColor(0xFFFFFFFF.toInt())
+				setStroke((1 * resources.displayMetrics.density).toInt(), 0xFFEDEFF3.toInt())
+			}
 				})
 				return@launch
 			}
