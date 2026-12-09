@@ -31,33 +31,35 @@ class DshExtensionsActivity : AppCompatActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(buildRoot())
+		DshPalette.apply(window.decorView)
 		addButton.setOnClickListener { addServer() }
 		reload()
 	}
 
 	private fun buildRoot(): android.view.View {
 		list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 16, 16, 16) }
-		val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFFFAFBFC.toInt()) }
+		val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFFFFFFFF.toInt()) }
 		val header = LinearLayout(this).apply {
 			orientation = LinearLayout.HORIZONTAL
 			gravity = Gravity.CENTER_VERTICAL
-			setBackgroundColor(0xFF0B1F3A.toInt())
+			setBackgroundColor(0xFFFFFFFF.toInt())
 		}
 		header.addView(TextView(this).apply {
 			text = getString(R.string.dsh_extensions_title)
 			textSize = 16f
-			setTextColor(0xFFFFFFFF.toInt())
+			setTextColor(0xFF0B1F3A.toInt())
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 			setPadding(18, 18, 8, 18)
 		}, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 		addButton = TextView(this).apply {
 			text = getString(R.string.dsh_automation_add)
 			textSize = 13f
-			setTextColor(0xFF5AC8FA.toInt())
+			setTextColor(0xFF4D6BFE.toInt())
 			setPadding(8, 18, 18, 18)
 		}
 		header.addView(addButton)
 		root.addView(header)
+		root.addView(android.view.View(this).apply { setBackgroundColor(0xFFF0F2F5.toInt()) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1))
 		root.addView(android.widget.ScrollView(this).apply { addView(list) },
 			LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 		return root
