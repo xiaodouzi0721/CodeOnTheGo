@@ -128,11 +128,10 @@ class SplashActivity : Activity() {
 			runCatching { checkNetwork() }
 			runCatching { awaitEngine(entry?.engine()) }
 			if (finished) return@launch
-			// Success still gets its two seconds (the user asked to see the rows go all green), and any
-			// failed row adds three more so it can be read.
-			val elapsed = SystemClock.elapsedRealtime() - started
-			val hold = MIN_VISIBLE_MS + if (failedSteps.isNotEmpty()) FAILED_EXTRA_MS else 0
-			if (elapsed < hold) delay(hold - elapsed)
+			// The hold starts AFTER every check has finished: the user asked for "两秒停留" meaning two
+			// seconds with the finished result on screen, not two seconds added to the checking phase.
+			// (With the old `elapsed < hold` form a slow check swallowed the hold entirely.)
+			delay(if (failedSteps.isNotEmpty()) POST_HOLD_FAILED_MS else POST_HOLD_MS)
 			if (finished) return@launch
 			// 重要的项没过 → do not walk the user into a broken IDE: show a button and wait for them.
 			val critical = failedSteps.filter { it in CRITICAL_STEPS }
@@ -399,12 +398,12 @@ class SplashActivity : Activity() {
 	}
 
 	private companion object {
-		/** Success still holds this long so every row can be watched turning green. */
-		const val MIN_VISIBLE_MS = 2_000L
+		/** After the last check finishes, stay this long so every row can be seen green. */
+		const val POST_HOLD_MS = 2_000L
+		const val POST_HOLD_FAILED_MS = 3_000L
 		/** The engine usually reports Ready in 1–3 s on a cold start; beyond this we just go on. */
 		const val ENGINE_WAIT_MS = 6_000L
 		/** A failure here means the app cannot do its job: no auto-enter, ask the user instead. */
 		val CRITICAL_STEPS = setOf("integrity", "storage", "toolchain", "engine", "account")
-		const val FAILED_EXTRA_MS = 3_000L
 	}
 }
