@@ -380,21 +380,42 @@ jobs:
           TAG="${{ steps.meta.outputs.tag }}"
           # The changelog the phone shows in 关于 → 检查更新 / 设置 → 检查更新: user-facing commits only,
           # newest first, duplicates collapsed (repeated pushes of the same change read as noise).
-          git log --no-merges --pretty='· %s' -40 | grep -v '\[skip ci\]' | awk '!seen[$0]++' | head -8 > changelog.txt || true
+          # 提交信息写成「中文说明 || English text」，这里拆成两份日志：中文版给中文滑块，英文版给 English。
+          # 没有分隔符时两边都用原文（单语提交也不会丢内容）。
+          git log --no-merges --pretty=%s -40 | grep -v '\[skip ci\]' | awk '!seen[$0]++' | head -8 > /tmp/subjects.txt || true
+          python3 - <<'PY'
+          import io
+          zh, en = [], []
+          for line in io.open('/tmp/subjects.txt', encoding='utf-8'):
+              line = line.strip()
+              if not line:
+                  continue
+              if '||' in line:
+                  a, b = line.split('||', 1)
+                  zh.append('· ' + a.strip())
+                  en.append('· ' + b.strip())
+              else:
+                  zh.append('· ' + line)
+                  en.append('· ' + line)
+          io.open('changelog.txt', 'w', encoding='utf-8').write('\n'.join(zh))
+          io.open('changelog-en.txt', 'w', encoding='utf-8').write('\n'.join(en))
+          PY
           python3 - "$TAG" <<'PY'
           import hashlib, json, os, sys, datetime
+          changelog = ''
+          if os.path.exists('changelog.txt'):
+              changelog = open('changelog.txt', encoding='utf-8').read().strip()
+          changelog_en = ''
+          if os.path.exists('changelog-en.txt'):
+              changelog_en = open('changelog-en.txt', encoding='utf-8').read().strip()
           tag = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else 'dsh-latest'
           apk = 'app/build/outputs/apk/v8/debug/app-v8-debug.apk'
           meta = json.load(open('app/build/outputs/apk/v8/debug/output-metadata.json'))
           element = meta['elements'][0]
           data = open(apk, 'rb').read()
           name = os.path.basename(apk)
-          # The update log the phone shows (see 'notes' at the end of the manifest).
-          changelog = ''
-          if os.path.exists('changelog.txt'):
-              changelog = open('changelog.txt', encoding='utf-8').read().strip()
           CHANGELOG_ZH = ('更新内容（%s）：\n' % element['versionName']) + changelog if changelog else 'DeepSeek Harness Studio（%s）' % element['versionName']
-          CHANGELOG_EN = ("What's new (%s):\n" % element['versionName']) + changelog if changelog else 'DeepSeek Harness Studio (%s)' % element['versionName']
+          CHANGELOG_EN = ("What's new (%s):\n" % element['versionName']) + changelog_en if changelog_en else 'DeepSeek Harness Studio (%s)' % element['versionName']
           manifest = {
               'format': 1,
               # The updater refuses a manifest naming another package, and ApkCheck re-checks the APK itself.
