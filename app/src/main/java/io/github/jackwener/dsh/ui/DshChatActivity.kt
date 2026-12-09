@@ -1601,6 +1601,12 @@ open class DshChatActivity : AppCompatActivity() {
 				setTextColor(0xFF111418.toInt())
 				setPadding(28, 18, 28, 10)
 			})
+			card.addView(TextView(this@DshChatActivity).apply {
+				text = "长按某一条可以删除"
+				textSize = 11.5f
+				setTextColor(0xFF8A9099.toInt())
+				setPadding(28, 0, 28, 8)
+			})
 			val list = LinearLayout(this@DshChatActivity).apply {
 				orientation = LinearLayout.VERTICAL
 				setPadding(12, 0, 12, 0)
@@ -1631,7 +1637,13 @@ open class DshChatActivity : AppCompatActivity() {
 							androidx.appcompat.app.AlertDialog.Builder(this@DshChatActivity)
 								.setMessage(getString(R.string.dsh_chat_delete_hint))
 								.setPositiveButton(R.string.dsh_automation_delete) { _, _ ->
-									lifecycleScope.launch { sessions.deleteSession(row.id); dialog.dismiss() }
+									lifecycleScope.launch {
+										runCatching { sessions.deleteSession(row.id) }
+										dialog.dismiss()
+										// Reopen so the deleted entry is really gone from the list.
+										delay(120)
+										showSessions()
+									}
 								}
 								.setNegativeButton(R.string.dsh_chat_key_cancel, null)
 								.show()
