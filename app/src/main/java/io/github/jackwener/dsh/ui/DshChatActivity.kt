@@ -51,6 +51,8 @@ open class DshChatActivity : AppCompatActivity() {
 
 	private var sessionId: String? = null
 	private var observing: Job? = null
+	/** 上下文面板的弹窗，压缩按钮点完要自己关掉。 */
+	private var contextPopup: android.widget.PopupWindow? = null
 	private lateinit var messages: LinearLayout
 	private lateinit var scroll: ScrollView
 	private lateinit var input: EditText
@@ -703,6 +705,22 @@ open class DshChatActivity : AppCompatActivity() {
 		val pct = ((contextTokens.toDouble() / window.toDouble()).coerceIn(0.0, 1.0) * 100).toInt()
 		line("上下文已用 $pct%", 12.5f, 0xFF111418.toInt(), top = 8)
 		line("~${tokenText(contextTokens)} / ${tokenText(window)} tokens", 12f, 0xFF6B7280.toInt())
+		// 立即压缩：/compact 由引擎的 dsh-command-compact 插件处理。
+		val compactPill = TextView(this).apply {
+			text = "立即压缩上下文"
+			textSize = 12.5f
+			setTextColor(0xFF4D6BFE.toInt())
+			setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
+			setOnClickListener {
+				val id = sessionId ?: return@setOnClickListener
+				lifecycleScope.launch {
+					runCatching { sessions.send(id, "/compact", emptyList()) }
+						.onFailure { addLine("压缩失败：" + (it.message ?: ""), assistant = true, dim = true) }
+				}
+				contextPopup?.dismiss()
+			}
+		}
+		card.addView(compactPill)
 		line("每次请求后更新；压缩后自动回落", 11.5f, 0xFF9AA1AA.toInt(), top = 8)
 
 		val width = (200 * d).toInt()
@@ -726,6 +744,7 @@ open class DshChatActivity : AppCompatActivity() {
 		} else {
 			(6 * metrics.density).toInt()
 		}
+		contextPopup = popup
 		popup.showAsDropDown(anchor, (anchor.width - width).coerceAtMost(0), yoff)
 	}
 

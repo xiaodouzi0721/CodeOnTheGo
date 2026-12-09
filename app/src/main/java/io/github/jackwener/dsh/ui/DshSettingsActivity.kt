@@ -148,6 +148,48 @@ class DshSettingsActivity : AppCompatActivity() {
 				}
 			}
 		}
+		// 新建工程：IDE 那个向导没有模板（列表为空），这里直接生成一个能离线构建的工程。
+		row("新建项目", "Java / Kotlin 的 Empty Activity，离线可构建") {
+			val name = android.widget.EditText(this).apply {
+				hint = "项目名，例如 HelloWorld"
+			}
+			val box = LinearLayout(this).apply {
+				orientation = LinearLayout.VERTICAL
+				setPadding(18, 6, 18, 6)
+			}
+			box.addView(name)
+			// 名字和语言一次问完：DshDialogs 的按钮回调不带参数，所以用一个 select 代替两步。
+			val actions = listOf("Java（Empty Activity）", "Kotlin（Empty Activity）", "取消")
+			DshDialogs.choose(this, "用什么语言？", actions) { index ->
+				if (index < 2) {
+					val lang = if (index == 0) io.github.jackwener.dsh.core.ide.NewProject.Language.JAVA
+					else io.github.jackwener.dsh.core.ide.NewProject.Language.KOTLIN
+					val typed = name.text?.toString()?.trim().orEmpty().ifBlank { "HelloWorld" }
+					val dist = File(filesDir, "home/.gradle/dists-local/gradle-9.1.0-bin.zip")
+					io.github.jackwener.dsh.core.ide.NewProject.create(typed, lang, dist).fold(
+						{ dir -> DshDialogs.show(this, "新建项目", "已创建 ${dir.name}\n${dir.path}\n\n打开 IDE 就能编（AGP 8.7.3 + 本地 Gradle 9.1，离线）") },
+						{ e -> DshDialogs.show(this, "新建项目", "创建失败：" + (e.message ?: e.javaClass.simpleName)) },
+					)
+				}
+			}
+		}
+		// 上下文自动压缩（引擎 compaction 插件的开关与阈值）
+		var compactRow: LinearLayout? = null
+		compactRow = row(
+			"上下文自动压缩",
+			io.github.jackwener.dsh.core.ide.CompactionSetting.summary(this),
+		) {
+			val label = compactRow ?: return@row
+			val opts = listOf("关闭", "80% 时压缩", "90% 时压缩（推荐）", "95% 时压缩")
+			DshDialogs.choose(this, "上下文快满时", opts) { i ->
+				val setting = io.github.jackwener.dsh.core.ide.CompactionSetting
+				if (i == 0) setting.setEnabled(this, false) else {
+					setting.setEnabled(this, true)
+					setting.setThreshold(this, listOf(90, 80, 90, 95)[i])
+				}
+				rowDetail(label)?.text = setting.summary(this)
+			}
+		}
 		row("自动化", "到点/到家/连上 Wi-Fi 时让 AI 做一件事") {
 			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
 		}

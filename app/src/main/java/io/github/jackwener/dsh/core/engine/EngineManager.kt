@@ -201,7 +201,7 @@ class EngineManager @Inject constructor(
                 io.github.jackwener.dsh.core.session.SessionTitles.pinned(st)?.let { SessionModels.route(it, st, st.reasoningCatalog, deepSeekRoute(hasKey)) }) +
             // 上下文压缩：引擎自带 dsh-compaction / dsh-command-compact 插件，默认没启用，于是上下文满了只能
             // 眼睁睁看它涨。90% 自动压一次、保留最近 6 条，并开 /compact 手动命令。
-            COMPACTION_PATCH)
+            io.github.jackwener.dsh.core.ide.CompactionSetting.patchRows(context))
 
     /** Provider keys and secret header values, plus the extensions' environment (plugin registries, MCP header secrets): env var name → value. */
     private fun providerKeys(st: io.github.jackwener.dsh.core.data.Settings): Map<String, String> {
@@ -650,13 +650,6 @@ class EngineManager @Inject constructor(
     private fun Bundle.pfd(key: String): ParcelFileDescriptor =
         @Suppress("DEPRECATION") (getParcelable<ParcelFileDescriptor>(key) ?: error("missing $key"))
 
-    /** 上下文压缩的 patch 行：`compaction` 负责自动压缩，`command-compact` 开 /compact 手动命令。 */
-    private val COMPACTION_PATCH = """
-        |- id: compaction
-        |  config: {"threshold":0.9,"keepRecent":6}
-        |- id: command-compact
-        |  disabled: false
-    """.trimMargin()
 
     companion object {
         /**
