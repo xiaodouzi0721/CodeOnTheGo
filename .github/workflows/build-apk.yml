@@ -171,32 +171,39 @@ jobs:
               for junk in ('share/man', 'share/doc', 'share/LICENSES', 'share/info', 'share/examples', 'include'):
                   shutil.rmtree(os.path.join(STAGE, junk), ignore_errors=True)
 
-              # termux ships symlinks; a zip cannot, so materialise them as copies. A dangling link (a
-              # license file that points outside the package, say) is dropped instead of aborting.
+              # termux stores git's ~110 git-* helpers as hardlinks of one binary and keeps a lot of
+              # symlinks. A zip cannot hold either, and copying each link's content ballooned the asset
+              # to 285 MB. So: keep one copy of every distinct file, list the rest in symlinks.txt, and
+              # let the app recreate them (it can call symlink, a zip cannot).
+              manifest = []
+              seen = {}
               for root, dirs, files in os.walk(STAGE):
-                  for f in list(files) + list(dirs):
+                  for f in list(files):
                       p = os.path.join(root, f)
-                      if not os.path.islink(p):
-                          continue
+                      rel = os.path.relpath(p, STAGE).replace(os.sep, '/')
                       try:
-                          target = os.path.realpath(p)
-                          if os.path.isdir(target) or not os.path.exists(target):
-                              if os.path.isdir(p) and not os.path.islink(p):
-                                  shutil.rmtree(p, ignore_errors=True)
-                              else:
-                                  os.remove(p)
-                              continue
-                          tmp = p + '.tmp'
-                          shutil.copy2(target, tmp)
-                          os.remove(p)
-                          os.rename(tmp, p)
-                      except Exception:
-                          try:
+                          if os.path.islink(p):
+                              target = os.readlink(p)
+                              if not os.path.isabs(target):
+                                  target = os.path.relpath(os.path.join(os.path.dirname(p), target), STAGE)
+                              target = target.replace(os.sep, '/')
+                              if os.path.exists(os.path.join(STAGE, target)):
+                                  manifest.append((rel, target))
                               os.remove(p)
-                          except Exception:
-                              pass
-
-              # rewrite RUNPATH on every ELF we ship
+                              continue
+                          st = os.stat(p)
+                          key = (st.st_dev, st.st_ino)
+                          if key in seen:
+                              manifest.append((rel, seen[key]))
+                              os.remove(p)
+                          else:
+                              seen[key] = rel
+                      except Exception:
+                          pass
+              with open(os.path.join(STAGE, '.symlinks'), 'w') as mf:
+                  for link, target in manifest:
+                      mf.write(link + '\t' + target + '\n')
+              print('links to recreate:', len(manifest))
               fixed = 0
               for root, dirs, files in os.walk(STAGE):
                   for f in files:

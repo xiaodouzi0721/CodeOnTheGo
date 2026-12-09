@@ -98,6 +98,34 @@ object ToolchainExtras {
 				}
 			}
 		}
+		// A zip cannot store symlinks or hardlinks, so CI ships one copy of each file plus a manifest.
+		// Recreate them here: git's ~110 git-* helpers are links to one binary, and without this the
+		// asset would have to carry them as full copies (285 MB instead of ~45 MB).
+		val links = File(root, ".symlinks")
+		val restored = runCatching {
+			if (!links.isFile) return@runCatching 0
+			var made = 0
+			links.forEachLine { line ->
+				val tab = line.indexOf('\t')
+				if (tab <= 0) return@forEachLine
+				val link = File(root, line.substring(0, tab))
+				val target = File(root, line.substring(tab + 1))
+				if (!target.exists()) return@forEachLine
+				link.parentFile?.mkdirs()
+				runCatching { link.delete() }
+				val ok = runCatching {
+					android.system.Os.symlink(target.path, link.path)
+					true
+				}.getOrElse {
+					runCatching {
+						ProcessBuilder("ln", "-s", target.path, link.path).start().waitFor() == 0
+					}.getOrDefault(false)
+				}
+				if (ok) made++
+			}
+			made
+		}.getOrDefault(0)
+		runCatching { links.delete() }
 		marker(context).writeText(stamp)
 		count
 	}
