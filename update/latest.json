@@ -1,24 +1,24 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27018644,
-  "versionName": "C-d-1209-0914",
+  "versionCode": 27018747,
+  "versionName": "C-d-1209-1056",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
-    "size": 185865177,
-    "sha256": "48173a99891f7a24a686a9dd16a230a1e12d22578002913328b45fa404cae103",
+    "size": 185873369,
+    "sha256": "dcc2aa8de46098cff133d408198ec834d710201ce4e3120b6fe655286c6fb20f",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-0926/app-v8-debug.apk",
-      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-0926/app-v8-debug.apk",
-      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-0926/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1109/app-v8-debug.apk",
+      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1109/app-v8-debug.apk",
+      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1109/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容（C-d-1209-0914）：\n· build: ide_build falls back to sh gradlew when the IDE build server is down (no more \"open the project first\"), one shared toolchain env (with TMPDIR + java.io.tmpdir overrides — the JDK carried a tmpdir pointing at the upstream package), and the assistant is told to keep AGP <= 8.7 for the bundled Gradle 9.1\n· ide_terminal: keep usr/lib and the inherited LD_LIBRARY_PATH — setting it to usr-extra/lib alone made java/sed/xargs unable to load libz.so.1 (the in-app assistant found this while testing)\n· tools: the row said 待安装 forever because it also required node — only git ships in this build; label and copy say git\n· tools: stop copying symlinks/hardlinks into the zip — CI keeps one copy of each file plus a .symlinks manifest (git 285 MB -> ~45 MB) and the app recreates them with Os.symlink\n· ci: ship git only — the node closure pulled two Node builds plus libicu and ballooned the APK to 506 MB; git is the tool that matters day to day, node can come as a separate download\n· ci: write the asset with Python zipfile (the zip CLI resolved the output path against the staging cwd) and give Gradle 4g — recompressApk already OOM-ed at 2g with the APK this size\n· ci: prune man/doc/licenses and drop dangling symlinks instead of aborting — the closure and patching were fine, the license symlink was all that stopped the asset\n· ci: the deb members live under ./data/data/com.termux/files/usr/, so map that prefix onto the staging root — the closure resolved fine, extraction was the only thing failing",
-    "en": "What's new (C-d-1209-0914):\n· build: ide_build falls back to sh gradlew when the IDE build server is down (no more \"open the project first\"), one shared toolchain env (with TMPDIR + java.io.tmpdir overrides — the JDK carried a tmpdir pointing at the upstream package), and the assistant is told to keep AGP <= 8.7 for the bundled Gradle 9.1\n· ide_terminal: keep usr/lib and the inherited LD_LIBRARY_PATH — setting it to usr-extra/lib alone made java/sed/xargs unable to load libz.so.1 (the in-app assistant found this while testing)\n· tools: the row said 待安装 forever because it also required node — only git ships in this build; label and copy say git\n· tools: stop copying symlinks/hardlinks into the zip — CI keeps one copy of each file plus a .symlinks manifest (git 285 MB -> ~45 MB) and the app recreates them with Os.symlink\n· ci: ship git only — the node closure pulled two Node builds plus libicu and ballooned the APK to 506 MB; git is the tool that matters day to day, node can come as a separate download\n· ci: write the asset with Python zipfile (the zip CLI resolved the output path against the staging cwd) and give Gradle 4g — recompressApk already OOM-ed at 2g with the APK this size\n· ci: prune man/doc/licenses and drop dangling symlinks instead of aborting — the closure and patching were fine, the license symlink was all that stopped the asset\n· ci: the deb members live under ./data/data/com.termux/files/usr/, so map that prefix onto the staging root — the closure resolved fine, extraction was the only thing failing"
+    "zh": "更新内容（C-d-1209-1056）：\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取\n· 新建工程 + 上下文压缩：ide_new_project 直接写一个能离线构建的工程（AGP 8.7.3 + 本地 Gradle 9.1，Java/Kotlin 两种），绕开模板为空的向导；引擎 patch 里启用 compaction（90% 自动压、保留 6 条）和 /compact 命令\n· 启动页：停留改成\"自检全部结束后再停 2 秒\"（失败项 3 秒），之前的写法在自检慢时会把停留时间吞掉\n· 聊天：会话列表加「长按某一条可以删除」提示，删除后立即刷新列表（之前删了要重开面板才消失）\n· build: ide_build falls back to sh gradlew when the IDE build server is down (no more \"open the project first\"), one shared toolchain env (with TMPDIR + java.io.tmpdir overrides — the JDK carried a tmpdir pointing at the upstream package), and the assistant is told to keep AGP <= 8.7 for the bundled Gradle 9.1\n· ide_terminal: keep usr/lib and the inherited LD_LIBRARY_PATH — setting it to usr-extra/lib alone made java/sed/xargs unable to load libz.so.1 (the in-app assistant found this while testing)\n· tools: the row said 待安装 forever because it also required node — only git ships in this build; label and copy say git",
+    "en": "What's new (C-d-1209-1056):\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取\n· 新建工程 + 上下文压缩：ide_new_project 直接写一个能离线构建的工程（AGP 8.7.3 + 本地 Gradle 9.1，Java/Kotlin 两种），绕开模板为空的向导；引擎 patch 里启用 compaction（90% 自动压、保留 6 条）和 /compact 命令\n· 启动页：停留改成\"自检全部结束后再停 2 秒\"（失败项 3 秒），之前的写法在自检慢时会把停留时间吞掉\n· 聊天：会话列表加「长按某一条可以删除」提示，删除后立即刷新列表（之前删了要重开面板才消失）\n· build: ide_build falls back to sh gradlew when the IDE build server is down (no more \"open the project first\"), one shared toolchain env (with TMPDIR + java.io.tmpdir overrides — the JDK carried a tmpdir pointing at the upstream package), and the assistant is told to keep AGP <= 8.7 for the bundled Gradle 9.1\n· ide_terminal: keep usr/lib and the inherited LD_LIBRARY_PATH — setting it to usr-extra/lib alone made java/sed/xargs unable to load libz.so.1 (the in-app assistant found this while testing)\n· tools: the row said 待安装 forever because it also required node — only git ships in this build; label and copy say git"
   },
-  "publishedAt": "2026-12-09T09:26:49Z"
+  "publishedAt": "2026-12-09T11:09:09Z"
 }
