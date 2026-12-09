@@ -145,13 +145,22 @@ jobs:
                   subprocess.run(['ar', 'x', '/tmp/p.deb'], cwd='/tmp', check=True)
                   data = [f for f in os.listdir('/tmp') if f.startswith('data.tar')][-1]
                   with tarfile.open('/tmp/' + data) as tf:
+                      # termux debs unpack under ./data/data/com.termux/files/usr/… ; keep only that part
+                      DEB_PREFIX = 'data/data/com.termux/files/usr/'
                       for m in tf.getmembers():
-                          m.name = m.name.lstrip('./')
-                          if m.name.startswith('data/'):
-                              m.name = m.name[5:]
-                          if not m.name or m.name.startswith('/'):
+                          name = m.name
+                          while name.startswith('./'):
+                              name = name[2:]
+                          if not name.startswith(DEB_PREFIX):
                               continue
-                          tf.extract(m, STAGE, filter='data')
+                          name = name[len(DEB_PREFIX):]
+                          if not name or name.startswith('/'):
+                              continue
+                          m.name = name
+                          try:
+                              tf.extract(m, STAGE, filter='data')
+                          except (FileNotFoundError, PermissionError):
+                              continue
                   for f in os.listdir('/tmp'):
                       if f.startswith(('data.tar', 'control.tar', 'debian-binary')):
                           os.remove('/tmp/' + f)
