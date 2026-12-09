@@ -18,10 +18,14 @@ object NewProject {
 	}
 
 	/** Projects live where the IDE looks for them. */
-	fun projectsRoot(): File = File("/sdcard/CodeOnTheGoProjects")
+	/** 建之前先确认能写 /sdcard，否则失败会是一句含糊的 EACCES。 */
+	fun canWrite(context: android.content.Context): Boolean =
+		android.os.Environment.isExternalStorageManager() || projectsRoot().canWrite()
 
-	/** Creates `<root>/<name>`; fails when the folder exists and is not empty. */
 	fun create(name: String, language: Language, gradleDist: File?): Result<File> = runCatching {
+		require(android.os.Environment.isExternalStorageManager()) {
+			"需要「所有文件访问」权限才能写到 /sdcard/CodeOnTheGoProjects（去系统设置里允许）"
+		}
 		val safe = name.trim().replace(Regex("[^A-Za-z0-9_.-]"), "_")
 		require(safe.isNotBlank()) { "项目名不能为空" }
 		val dir = File(projectsRoot(), safe)
