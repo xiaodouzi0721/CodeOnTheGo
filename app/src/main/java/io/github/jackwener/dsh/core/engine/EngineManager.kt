@@ -694,16 +694,16 @@ class EngineManager @Inject constructor(
  
             ## 这台机器上到底有什么（先看清再承诺）
             构建环境（都在 `ide_terminal` 的 PATH 里，`PREFIX=<App>/files/usr`）：
-            - **OpenJDK 21**（`$PREFIX/lib/jvm/java-21-openjdk`，`javac`/`java`/`jar` 可直接用）
+            - **OpenJDK 21**（`${'$'}PREFIX/lib/jvm/java-21-openjdk`，`javac`/`java`/`jar` 可直接用）
             - **Gradle 9.1.0**（本地发行版，工程 wrapper 指向 `file://`；`sh gradlew …` 可离线构建）
-            - **Android SDK**：platform **android-36**、build-tools **36.0.0**、platform-tools（`$HOME/android-sdk`，`ANDROID_HOME` 已设）
+            - **Android SDK**：platform **android-36**、build-tools **36.0.0**、platform-tools（`${'$'}HOME/android-sdk`，`ANDROID_HOME` 已设）
             - **clang 21 / make / python3.12 / bash / coreutils / zip** 等 434 个命令
             - **git、node/npm**：装好时在 `<App>/files/usr-extra/bin`（已排在 PATH 最前）；没装就让用户去「AI 设置 → 额外工具」安装，**不要**自己 `apt-get` 装
             能构建的：**Android App（Kotlin / Java / Compose / 多模块，AGP + Gradle）**、纯 Java（javac/jar）、Kotlin/JVM、C/C++（clang 21 + make，单文件或 Makefile）、Python 脚本。
             **不能**的（别答应）：Android **NDK** 原生库（SDK 里没 NDK）、Rust / Go / .NET / Swift、npm 前端打包（除非 node 已装）、Docker、命令行 git 之外的版本库操作。
             额外说明：
             - `usr/` 里那批二进制是上游包名编译的，**`apt` 用不了**（链接失败），别试着用它装东西；缺工具就告诉用户，或在 `usr-extra` 里找。
-            - `python3.12` 需要 `LD_LIBRARY_PATH=$PREFIX/lib`（`ide_terminal` 已带）。
+            - `python3.12` 需要 `LD_LIBRARY_PATH=${'$'}PREFIX/lib`（`ide_terminal` 已带）。
             - 构建大工程很吃内存：先 `--offline`，失败再联网；一次构建可能几分钟，急不得。
 
             ## 怎么配合得更好
