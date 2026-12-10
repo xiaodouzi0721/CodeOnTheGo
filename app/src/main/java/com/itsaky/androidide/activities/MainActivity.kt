@@ -845,21 +845,14 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 	}
 
 	/**
-	 * The phone kills this process when it runs out of RAM (it has ~200 MB free), so "come back to the
-	 * app" used to mean a cold start onto the menu, losing the conversation. If the chat was the last
-	 * screen, the new process reopens it right away; leaving the chat on purpose clears the note.
+	 * 冷启动一律进菜单，不自动跳聊天。
+	 *
+	 * 这里原本会在「上次停在聊天页」时自动把聊天重新拉起来（为了让被系统杀掉后能回到对话）。
+	 * 副作用是：想回菜单时会被自动弹回聊天，冷启动也跳过菜单。现在改成什么都不做——
+	 * 用户从菜单点「DeepSeek Harness」进聊天，返回就停在菜单。
 	 */
 	private fun maybeResumeChat(savedInstanceState: Bundle?) {
-		if (savedInstanceState != null) return
-		val prefs = getSharedPreferences(io.github.jackwener.dsh.ui.DshChatActivity.PREFS, MODE_PRIVATE)
-		if (!prefs.getBoolean(io.github.jackwener.dsh.ui.DshChatActivity.KEY_IN_CHAT, false)) return
-		val at = prefs.getLong(io.github.jackwener.dsh.ui.DshChatActivity.KEY_AT, 0L)
-		if (System.currentTimeMillis() - at > RESUME_CHAT_WINDOW_MS) return
-		binding.root.postDelayed({
-			runCatching {
-				startActivity(Intent(this, io.github.jackwener.dsh.ui.DshChatActivity::class.java))
-			}
-		}, RESUME_CHAT_DELAY_MS)
+		// 故意留空：保留函数体让调用点不变，行为改成「不自动进聊天」。
 	}
 
 
