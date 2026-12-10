@@ -1,24 +1,24 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27020429,
-  "versionName": "C-d-1210-1457",
+  "versionCode": 27020447,
+  "versionName": "C-d-1210-1514",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
     "size": 185918425,
-    "sha256": "14dd1e203db14a0def93fcd39d4f68b24aeb1d0c97370def9abe681f5a7ff4e9",
+    "sha256": "c21a9a4107424d5ee6d404baa208fc7a11fe32d32cecf08df7f1355bd50f94a3",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1512/app-v8-debug.apk",
-      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1512/app-v8-debug.apk",
-      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1512/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1530/app-v8-debug.apk",
+      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1530/app-v8-debug.apk",
+      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1530/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容 · C-d-1210-1457\n\n· 更新后隐藏启动只针对系统自启（45 秒窗口），引擎状态/余额/工具链三处也支持英文\n· 发布元数据步骤的 here-document 结束符重复，脚本跑完就报错；APK 本身已构建成功\n· 语言开关统一一处存储，更新日志与聊天提示跟随语言；首次更新也不再自动弹出 App\n· 开关与 IDE 偏好共用同一份存储，偏好里只列真正翻译过的中文与英文\n· 聊天、菜单与语言：发送即显示消息、思考计时行、回答逐字显示、图片缩略图、菜单按屏幕排布不滚动也不裁切、首次进入选语言且设置里可切换、更新日志跟随语言并改为专业条目、安装更新后不再自动弹出 App\n· 设置里的新建项目改为调用共享对话框，去掉重复实现\n· 中英滑块只在内容真的不同时出现；日志框自己能滚动\n· 工具组那一行的计时调用传错了控件类型\n· 聊天里每条回答结束会留一行「完成 · 时间 · 用时」\n· 冷启动一律进菜单、不再自动跳回聊天；菜单底部留白，关于不再被裁切\n· 之前计时器代码在、但没接到「思考」那一行（没有任何调用点），现在 live 时每秒显示「思考中 Ns · N 步」，回合结束变「思考完成 · 用时 Ns」\n· 模板字符串首行换行导致 XML 声明非法（统一 trimIndent）；gradle.properties 指定 SDK 自带 aapt2（maven 的是 linux 版跑不了）；强制统一 kotlin-stdlib …",
-    "en": "What's new · C-d-1210-1457\n\n· The hidden launch after an update only covers the ROM's own re-open (45 s), and the engine state, balance and …\n· The release step wrote its here-document terminator twice, so the changelog step ran and then failed; the APK …\n· One store for the language switch, the update log and the chat notices follow it, and an update no longer …\n· The switch and the IDE preference share one store, and the preference lists only the two languages the app …\n· Chat, menu and language: messages appear the moment you send, a live thinking timer, answers typed out as …\n· 新建项目 now calls the shared NewProjectDialog instead of its own copy.\n· The 中文/English switch only appears when the two texts really differ (it used to show a broken switch), and …\n· The timer call in the tool-group row got a LinearLayout where a TextView was expected (compile error at …\n· Chat shows when the answer finished (完成 · 17:42 · 用时 23s under the last reply).\n· Cold start always lands on the menu (the auto-resume that jumped back into the chat is gone), and the menu …"
+    "zh": "更新内容 · C-d-1210-1514\n\n· 按整句截断并放宽长度，不再出现半句话\n· 更新后隐藏启动只针对系统自启（45 秒窗口），引擎状态/余额/工具链三处也支持英文\n· 发布元数据步骤的 here-document 结束符重复，脚本跑完就报错；APK 本身已构建成功\n· 语言开关统一一处存储，更新日志与聊天提示跟随语言；首次更新也不再自动弹出 App\n· 开关与 IDE 偏好共用同一份存储，偏好里只列真正翻译过的中文与英文\n· 聊天、菜单与语言：发送即显示消息、思考计时行、回答逐字显示、图片缩略图、菜单按屏幕排布不滚动也不裁切、首次进入选语言且设置里可切换、更新日志跟随语言并改为专业条目、安装更新后不再自动弹出 App\n· 设置里的新建项目改为调用共享对话框，去掉重复实现\n· 中英滑块只在内容真的不同时出现；日志框自己能滚动",
+    "en": "What's new · C-d-1210-1514\n\n· Entries keep whole clauses and get more room, so no sentence is cut in half.\n· The hidden launch after an update only covers the ROM's own re-open (45 s), and the engine state, balance and toolchain rows speak English too.\n· The release step wrote its here-document terminator twice, so the changelog step ran and then failed; the APK itself built fine.\n· One store for the language switch, the update log and the chat notices follow it, and an update no longer re-opens the app even the first time.\n· The switch and the IDE preference share one store, and the preference lists only the two languages the app actually ships.\n· Chat, menu and language: messages appear the moment you send, a live thinking timer, answers typed out as they arrive, image thumbnails in the bubble, a menu that fits the screen without scrolling\n· 新建项目 now calls the shared NewProjectDialog instead of its own copy.\n· The 中文/English switch only appears when the two texts really differ (it used to show a broken switch), and the log box scrolls on its own."
   },
-  "publishedAt": "2026-12-10T15:12:02Z"
+  "publishedAt": "2026-12-10T15:30:09Z"
 }
