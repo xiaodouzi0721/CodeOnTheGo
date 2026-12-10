@@ -12,6 +12,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.jackwener.dsh.core.data.SecretStore
 import io.github.jackwener.dsh.core.data.SettingsRepository
 import io.github.jackwener.dsh.core.engine.EngineManager
+import io.github.jackwener.dsh.core.platform.DshLang
 import io.github.jackwener.dsh.core.update.UpdateFailure
 import io.github.jackwener.dsh.core.update.UpdateState
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,7 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		DshLang.install(this)
 		setContentView(R.layout.activity_dsh_settings)
 		list = findViewById(R.id.settings_list)
 		build()
@@ -53,6 +55,10 @@ class DshSettingsActivity : AppCompatActivity() {
 		list.removeAllViews()
 		// ---- 账号（最重要，放最上面）----------------------------------------------------------------
 		buildAccountHeader()
+		// ---- 语言（首次进入时选过一次，这里随时可以改）----------------------------------------------
+		section(DshLang.t("通用", "General"))
+		val langRow = row(DshLang.t("语言", "Language"), languageLabel(), null)
+		langRow.setOnClickListener { pickLanguage() }
 		// ---- 连接 ------------------------------------------------------------------------------
 		section("连接")
 		// SecretStore reads and decrypts through AndroidKeyStore: never on the main thread. The row is
@@ -542,7 +548,33 @@ class DshSettingsActivity : AppCompatActivity() {
 		updateDialog = dialog
 	}
 
-	private fun usageLabel(): String = "点开查看各日用量"
+	/** 语言: what the app runs in now (the per-app language AppLanguage stores). */
+	private fun languageLabel(): String {
+		val tags = io.github.jackwener.dsh.core.platform.AppLanguage.supported(this)
+		return when (io.github.jackwener.dsh.core.platform.LanguageSetup.current(this)) {
+			"zh" -> "简体中文"
+			"en" -> "English"
+			else -> io.github.jackwener.dsh.core.platform.LanguageSetup.label(tags.firstOrNull() ?: "zh")
+		}
+	}
+
+	/** 语言 picker: Android re-creates the screens with the new locale, so the whole app follows. */
+	private fun pickLanguage() {
+		val tags = io.github.jackwener.dsh.core.platform.AppLanguage.supported(this).filter { it == "zh" || it == "en" }
+		if (tags.isEmpty()) return
+		val current = io.github.jackwener.dsh.core.platform.LanguageSetup.current(this)
+		val labels = tags.map { io.github.jackwener.dsh.core.platform.LanguageSetup.label(it) }.toTypedArray()
+		androidx.appcompat.app.AlertDialog.Builder(this)
+			.setTitle(DshLang.t("语言 / Language", "Language / 语言"))
+			.setSingleChoiceItems(labels, tags.indexOfFirst { it == current }) { d, which ->
+				d.dismiss()
+				io.github.jackwener.dsh.core.platform.LanguageSetup.choose(this, tags[which])
+			}
+			.setNegativeButton(DshLang.t("取消", "Cancel"), null)
+			.show()
+	}
+
+	private fun usageLabel(): String = DshLang.t("点开查看各日用量", "Tap to see usage by day")
 
 	/** The engine state in words (it is an enum, and "Stopped" next to Chinese rows reads wrong). */
 	private fun engineLabel(): String = when (engine.state.value.toString()) {

@@ -349,23 +349,104 @@ jobs:
           echo "version=$NAME" >> "$GITHUB_OUTPUT"
           echo "tag=v$STAMP" >> "$GITHUB_OUTPUT"
           echo "title=DeepSeek Harness Studio $NAME" >> "$GITHUB_OUTPUT"
-          {
-            echo "DeepSeek Harness Studio — build $NAME (versionCode $CODE)"
-            echo
-            echo "### Changes"
-            echo
-            # Manifest-mirror commits are housekeeping: keep them out of the user-facing changelog.
-            git log --no-merges --pretty='- %s (%h)' -40 | grep -v '\[skip ci\]' | sed 's/"/\x27/g' | head -15
-            echo
-            echo "### Assets"
-            echo
-            echo "- \`app-v8-debug.apk\` — the APK itself (arm64-v8a, debug-signed with the committed key)"
-            echo "- \`update.json\` — what 设置 → 检查更新 reads; installed apps verify SHA-256, package, versionCode and signer before installing"
-            echo
-            echo "### Install"
-            echo
-            echo "Open DSH Studio → 设置 → 检查更新, or download the APK below and install it over the current build."
-          } > release-notes.md
+          # 更新日志: one short, professional list per build, in both languages. Commit subjects are
+          # written `English || 中文` (either order); this splits them by script, drops the scope
+          # prefixes (`fix:`, `settings:` …) and the hashes, and folds duplicates.
+          git log --no-merges --pretty=%s -40 | grep -v '\[skip ci\]' | head -12 > /tmp/subjects.txt || true
+          python3 - "$NAME" "$CODE" <<'PY'
+          import io, re, sys
+
+          name, code = sys.argv[1], sys.argv[2]
+
+
+          def is_cjk(c):
+              return u'\u4e00' <= c <= u'\u9fff'
+
+
+          def cjk_ratio(t):
+              letters = [c for c in t if c.isalpha() or is_cjk(c)]
+              if not letters:
+                  return 0.0
+              return sum(1 for c in letters if is_cjk(c)) / len(letters)
+
+
+          def strip_noise(t):
+              t = re.sub(r'\(\s*[0-9a-f]{7,}\s*\)\s*$', '', t)          # the short commit hash
+              t = re.sub(r'^[\w /-]{2,18}[:：]\s*', '', t)              # an english scope prefix (fix:, chat: …)
+              t = re.sub(r'^(修复|新增|改进|优化|调整|界面|设置|升级|更新|编译修复|排查修复|文档|安全)[:：]\s*', '', t)
+              return ' '.join(t.split()).strip()
+
+
+          def polish_en(t):
+              t = strip_noise(t).strip(' .,;:')
+              if not t:
+                  return t
+              t = t[0].upper() + t[1:]
+              return t if t.endswith(('.', '!', '?')) else t + '.'
+
+
+          def polish_zh(t):
+              return strip_noise(t).rstrip('，,;；.。')
+
+
+          def cut(t, n):
+              if len(t) <= n:
+                  return t
+              head = t[:n].rsplit(' ', 1)[0]
+              return (head if len(head) > n // 2 else t[:n]) + ' …'
+
+
+          zh, en, seen = [], [], set()
+          for line in io.open('/tmp/subjects.txt', encoding='utf-8'):
+              line = line.strip()
+              if not line:
+                  continue
+              parts = [p.strip() for p in re.split(r'\|\||\s\|\s|\uFF5C|\|', line) if p.strip()]
+              if not parts:
+                  continue
+              best_zh = max(parts, key=cjk_ratio)
+              best_en = min(parts, key=cjk_ratio)
+              z = polish_zh(best_zh) if cjk_ratio(best_zh) >= 0.15 else ''
+              e = polish_en(best_en) if cjk_ratio(best_en) <= 0.35 else ''
+              if not z and not e:
+                  continue
+              key = (z or e).lower()[:60]
+              if key in seen:
+                  continue
+              seen.add(key)
+              if z:
+                  zh.append(u'· ' + cut(z, 110))
+              if e:
+                  en.append(u'· ' + cut(e, 110))
+
+          # A side that ends up empty (an all-English or all-Chinese history) shows the other side
+          # rather than an empty log.
+          if not zh:
+              zh = list(en)
+          if not en:
+              en = list(zh)
+
+          io.open('changelog.txt', 'w', encoding='utf-8').write(u'\n'.join(zh))
+          io.open('changelog-en.txt', 'w', encoding='utf-8').write(u'\n'.join(en))
+
+          def section(title, lines):
+              body = u'\n'.join(lines) if lines else u'· –'
+              return u'### ' + title + u'\n\n' + body + u'\n'
+
+          body = u'\n'.join([
+              u'DeepSeek Harness Studio — build %s (versionCode %s)' % (name, code),
+              u'',
+              section(u"What's new", en),
+              section(u'更新内容', zh),
+              u'### Install',
+              u'',
+              u'Open DSH Studio → Settings → Check for updates, or download the APK below and install it over the current build.',
+              u'',
+          ])
+          io.open('release-notes.md', 'w', encoding='utf-8').write(body)
+          print(body)
+          PY
+          PY
           echo "--- release notes ---"; cat release-notes.md
 
       - name: Make update.json (in-app updater manifest)
@@ -378,28 +459,8 @@ jobs:
             exit 0
           fi
           TAG="${{ steps.meta.outputs.tag }}"
-          # The changelog the phone shows in 关于 → 检查更新 / 设置 → 检查更新: user-facing commits only,
-          # newest first, duplicates collapsed (repeated pushes of the same change read as noise).
-          # 提交信息写成「中文说明 || English text」，这里拆成两份日志：中文版给中文滑块，英文版给 English。
-          # 没有分隔符时两边都用原文（单语提交也不会丢内容）。
-          git log --no-merges --pretty=%s -40 | grep -v '\[skip ci\]' | awk '!seen[$0]++' | head -8 > /tmp/subjects.txt || true
-          python3 - <<'PY'
-          import io
-          zh, en = [], []
-          for line in io.open('/tmp/subjects.txt', encoding='utf-8'):
-              line = line.strip()
-              if not line:
-                  continue
-              if '||' in line:
-                  a, b = line.split('||', 1)
-                  zh.append('· ' + a.strip())
-                  en.append('· ' + b.strip())
-              else:
-                  zh.append('· ' + line)
-                  en.append('· ' + line)
-          io.open('changelog.txt', 'w', encoding='utf-8').write('\n'.join(zh))
-          io.open('changelog-en.txt', 'w', encoding='utf-8').write('\n'.join(en))
-          PY
+          # The update log the app shows before downloading: the two lists written by the
+          # "Release metadata" step (changelog.txt = 中文, changelog-en.txt = English).
           python3 - "$TAG" <<'PY'
           import hashlib, json, os, sys, datetime
           changelog = ''
@@ -414,8 +475,8 @@ jobs:
           element = meta['elements'][0]
           data = open(apk, 'rb').read()
           name = os.path.basename(apk)
-          CHANGELOG_ZH = ('更新内容（%s）：\n' % element['versionName']) + changelog if changelog else 'DeepSeek Harness Studio（%s）' % element['versionName']
-          CHANGELOG_EN = ("What's new (%s):\n" % element['versionName']) + changelog_en if changelog_en else 'DeepSeek Harness Studio (%s)' % element['versionName']
+          CHANGELOG_ZH = ('更新内容 · %s\n\n' % element['versionName']) + changelog if changelog else 'DeepSeek Harness Studio · %s' % element['versionName']
+          CHANGELOG_EN = ("What's new · %s\n\n" % element['versionName']) + changelog_en if changelog_en else 'DeepSeek Harness Studio · %s' % element['versionName']
           manifest = {
               'format': 1,
               # The updater refuses a manifest naming another package, and ApkCheck re-checks the APK itself.

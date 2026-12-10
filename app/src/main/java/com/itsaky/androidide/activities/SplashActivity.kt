@@ -71,6 +71,21 @@ class SplashActivity : Activity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		io.github.jackwener.dsh.core.platform.DshLang.install(this)
+		// 首次进入: 选中文还是英文, once per install; every screen (and the update log) follows it.
+		if (io.github.jackwener.dsh.core.platform.LanguageSetup.needed(this)) {
+			io.github.jackwener.dsh.core.platform.LanguageSetup.show(this) { recreate() }
+			return
+		}
+		// 更新装好后不要自己弹出来: some ROMs re-open an app right after it updates itself. The engine
+		// still starts (the Application did that), only this window is kept out of the user's way.
+		if (io.github.jackwener.dsh.core.update.UpdateRestart.suppressThisLaunch(this)) {
+			finished = true
+			runCatching { io.github.jackwener.dsh.core.update.UpdateRestart.notifyReady(this) }
+			finishAffinity()
+			moveTaskToBack(true)
+			return
+		}
 		// A warm start is not a cold start: the launcher restarts this trampoline whenever the user taps
 		// the icon (the system resets the task to the launcher activity), and replaying the loading screen
 		// there threw the user back to the menu in the middle of a chat. If the main screen is still in

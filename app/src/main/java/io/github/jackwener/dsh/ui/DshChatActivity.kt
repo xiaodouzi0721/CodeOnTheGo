@@ -25,6 +25,7 @@ import com.itsaky.androidide.R
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.jackwener.dsh.core.data.SecretStore
 import io.github.jackwener.dsh.core.engine.EngineManager
+import io.github.jackwener.dsh.core.platform.DshLang
 import io.github.jackwener.dsh.core.session.Block
 import io.github.jackwener.dsh.core.session.Conversation
 import io.github.jackwener.dsh.core.session.Projector
@@ -62,10 +63,19 @@ open class DshChatActivity : AppCompatActivity() {
 	/** Per-turn stamps of what is on screen, and where the last turn's views start in [messages]. */
 	private var lastTurnStamps: List<String> = emptyList()
 	private var lastTurnStart = 0
+	/** The prompt dsh has not logged yet: its bubble shows at once, not when the answer starts. */
+	private var livePending: io.github.jackwener.dsh.core.session.PendingUser? = null
+	/** Images of the last prompt taken here: dsh logs how many, not the bytes, so the bubble's thumbnails come from here. */
+	private var lastSentImages: List<Pair<String, String>> = emptyList()
+	private var lastSentText: String = ""
+	/** Text blocks already shown in full: only a block that just arrived types itself out. */
+	private val revealedBlocks = HashSet<String>()
 	/** Forget what is on screen so the next state renders from scratch (after switching session). */
 	private fun resetRenderState() {
 		lastTurnStamps = emptyList()
 		lastTurnStart = 0
+		livePending = null
+		revealedBlocks.clear()
 		messages.removeAllViews()
 	}
 	/** The newest state's running flag; the send button becomes a stop button while a turn runs. */
@@ -83,7 +93,7 @@ open class DshChatActivity : AppCompatActivity() {
 			if (lastRunning && lastProgressAt > 0 && quietFor > STUCK_TURN_MS && !stuckNoticed) {
 				stuckNoticed = true
 				android.util.Log.w("DshChat", "turn has been running for ${quietFor / 1000}s with no new events")
-				addLine("已经 ${STUCK_TURN_MS / 60_000} 分钟没有新进展。如果看着像卡住了，可以点「停止」再重发。", assistant = true, dim = true)
+				addLine(DshLang.t("已经 ${STUCK_TURN_MS / 60_000} 分钟没有新进展。如果看着像卡住了，可以点「停止」再重发。", "No progress for ${STUCK_TURN_MS / 60_000} minutes. If it looks stuck, tap Stop and send again."), assistant = true, dim = true)
 			}
 			scroll.postDelayed(this, 60_000)
 		}
@@ -94,28 +104,42 @@ open class DshChatActivity : AppCompatActivity() {
 	private var thinkSteps = 0
 	private var thinkStartedAt = 0L
 	private var thinkFinishedAt = 0L
+	/** Which live row the clock belongs to: a redraw of the same turn keeps counting instead of restarting. */
+	private var thinkKey: String? = null
 
 	/** Ticks once a second while a turn runs, so the header is a heartbeat, not a frozen label. */
 	private val thinkTicker = object : Runnable {
 		override fun run() {
 			val header = thinkHeader ?: return
-			val elapsed = ((android.os.SystemClock.elapsedRealtime() - thinkStartedAt) / 1000).toInt()
-			header.text = buildString {
-				append("思考中 ").append(elapsed).append("s")
-				if (thinkSteps > 0) append(" · ").append(thinkSteps).append(" 步")
-				if (elapsed >= 90) append(" · 有点慢，可以点停止")
-			}
+			header.text = thinkLiveLabel()
 			if (lastRunning) scroll.postDelayed(this, 1_000)
 		}
 	}
 
-	/** Called when a turn starts or a fresh live header is drawn. */
-	private fun startThinkTimer(header: TextView?, steps: Int) {
+	private fun thinkSeconds(): Int = if (thinkStartedAt <= 0) 0 else ((android.os.SystemClock.elapsedRealtime() - thinkStartedAt) / 1000).toInt()
+
+	/** The live header: 思考中 12s · 3 步 (English: Thinking 12s · 3 steps). */
+	private fun thinkLiveLabel(): String {
+		val elapsed = thinkSeconds()
+		return buildString {
+			append(DshLang.t("思考中 ", "Thinking ")).append(elapsed).append('s')
+			if (thinkSteps > 0) append(" · ").append(thinkSteps).append(DshLang.t(" 步", " steps"))
+			if (elapsed >= 90) append(DshLang.t(" · 有点慢，可以点停止", " · taking a while — you can stop it"))
+		}
+	}
+
+	/** Called when a turn starts or a fresh live header is drawn. [key] identifies that turn's clock. */
+	private fun startThinkTimer(header: TextView?, steps: Int, key: String = "turn") {
 		if (header == null) return
 		thinkHeader = header
 		thinkSteps = steps
 		if (!lastRunning) return
-		thinkStartedAt = android.os.SystemClock.elapsedRealtime()
+		// The same turn redrawn (a new row, another block): keep the clock it already has.
+		if (thinkKey != key || thinkStartedAt <= 0) {
+			thinkKey = key
+			thinkStartedAt = android.os.SystemClock.elapsedRealtime()
+		}
+		header.text = thinkLiveLabel()
 		scroll.removeCallbacks(thinkTicker)
 		scroll.post(thinkTicker)
 	}
@@ -160,6 +184,7 @@ open class DshChatActivity : AppCompatActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		DshLang.install(this)
 		setContentView(R.layout.activity_dsh_chat)
 		// The chat draws its own surfaces: give the finished screen the bundled font and night colours.
 		DshPalette.apply(window.decorView)
@@ -280,7 +305,7 @@ open class DshChatActivity : AppCompatActivity() {
 		observing?.cancel()
 		observing = lifecycleScope.launch {
 			sessions.state(id).collect { live ->
-				render(Projector.conversation(live.events, live.running), live.running)
+				render(Projector.conversation(live.events, live.running), live.running, live.pendingUser)
 				addPendingCards(live)
 				refreshModelRow()
 				refreshPresetChip()
@@ -305,7 +330,7 @@ open class DshChatActivity : AppCompatActivity() {
 				putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true)
 			}
 			startActivityForResult(android.content.Intent.createChooser(intent, getString(R.string.dsh_chat_attach)), REQ_IMAGES)
-		}.onFailure { addLine("打不开相册：" + (it.message ?: ""), assistant = true, dim = true) }
+		}.onFailure { addLine(DshLang.t("打不开相册：", "Cannot open the gallery: ") + (it.message ?: ""), assistant = true, dim = true) }
 	}
 
 	override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -348,14 +373,14 @@ open class DshChatActivity : AppCompatActivity() {
 						bytes?.let { mime to android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }
 					}
 					if (image == null) {
-						addLine("读不到这张图片（$uri）", assistant = true, dim = true)
+						addLine(DshLang.t("读不到这张图片（$uri）", "Cannot read this image ($uri)"), assistant = true, dim = true)
 					} else if (pendingImages.size >= MAX_IMAGES) {
-						addLine("一条消息最多带 ${MAX_IMAGES} 张图片，这张没有加进去", assistant = true, dim = true)
+						addLine(DshLang.t("一条消息最多带 ${MAX_IMAGES} 张图片，这张没有加进去", "A message carries at most ${MAX_IMAGES} images; this one was not added"), assistant = true, dim = true)
 					} else {
 						pendingImages += image
 					}
 				} catch (e: Throwable) {
-					addLine("图片读取失败：" + (e.message ?: e.javaClass.simpleName), assistant = true, dim = true)
+					addLine(DshLang.t("图片读取失败：", "Could not read the image: ") + (e.message ?: e.javaClass.simpleName), assistant = true, dim = true)
 				}
 			}
 			// the thumbnails above the input are the confirmation; no extra line in the conversation
@@ -438,9 +463,10 @@ open class DshChatActivity : AppCompatActivity() {
 	}
 
 	/** Minimal markdown: **bold**, `code`, # headings, - bullets. Rendered with spans, no library. */
-	private fun addMarkdown(text: String) {
+	private fun addMarkdown(text: String, key: String = "", live: Boolean = false) {
+		val full = markdown(text)
 		val tv = TextView(this).apply {
-			this.text = markdown(text)
+			this.text = full
 			textSize = 14f
 			setTextIsSelectable(true)
 			setLineSpacing(0f, 1.18f)
@@ -453,6 +479,72 @@ open class DshChatActivity : AppCompatActivity() {
 			topMargin = 5
 			gravity = Gravity.START
 		})
+		// A block that just arrived types itself out, so an answer is read as it is written instead of
+		// landing as one wall of text. Blocks already on screen (a redraw) keep their full text.
+		if (live && key.isNotEmpty() && revealedBlocks.add(key)) reveal(tv, full)
+	}
+
+	/** Types [full] into [tv] over a few frames: the visible half of streaming, done in the client. */
+	private fun reveal(tv: TextView, full: CharSequence) {
+		val total = full.length
+		if (total <= 0) return
+		val step = (total / 20).coerceAtLeast(8)
+		var shown = 0
+		val tick = object : Runnable {
+			override fun run() {
+				shown = (shown + step).coerceAtMost(total)
+				runCatching { tv.text = full.subSequence(0, shown) }
+				if (shown < total) {
+					tv.postDelayed(this, 16)
+					scroll.post { runCatching { scroll.fullScroll(View.FOCUS_DOWN) } }
+				}
+			}
+		}
+		runCatching { tv.text = full.subSequence(0, 0) }
+		tv.post(tick)
+	}
+
+	/** The user's own message: a pale blue pill plus its thumbnails when it carried images. */
+	private fun addUserBubble(text: String, images: Int, files: Int, thumbs: List<String>) {
+		val label = buildString {
+			append(text)
+			if (images > 0 && thumbs.isEmpty()) {
+				if (isNotEmpty()) append(' ')
+				append(DshLang.t("图片 ×$images", if (images == 1) "1 image" else "$images images"))
+			}
+			if (files > 0) {
+				if (isNotEmpty()) append(' ')
+				append(DshLang.t("📎 文件 ×$files", "📎 " + (if (files == 1) "1 file" else "$files files")))
+			}
+		}
+		if (label.isNotBlank()) addLine(label, assistant = false)
+		if (thumbs.isEmpty()) return
+		val d = resources.displayMetrics.density
+		val row = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			setPadding(0, (5 * d).toInt(), (4 * d).toInt(), (2 * d).toInt())
+		}
+		val size = (88 * d).toInt()
+		thumbs.take(6).forEach { base64 ->
+			val thumb = android.widget.ImageView(this).apply {
+				scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+				clipToOutline = true
+				outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+				background = GradientDrawable().apply {
+					cornerRadius = 12f * d
+					setColor(0xFFF1F3F5.toInt())
+				}
+			}
+			row.addView(thumb, LinearLayout.LayoutParams(size, size).apply { marginStart = (8 * d).toInt() })
+			// decode off the main thread: these are the untouched originals, so they can be big
+			lifecycleScope.launch {
+				val bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { decodeThumbnail(base64, size * 2) }
+				if (bitmap != null) thumb.setImageBitmap(bitmap)
+			}
+		}
+		messages.addView(row, LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+		).apply { gravity = Gravity.END })
 	}
 
 	private fun markdown(text: String): android.text.SpannableStringBuilder {
@@ -783,14 +875,14 @@ open class DshChatActivity : AppCompatActivity() {
 				gravity = Gravity.CENTER_VERTICAL
 			}
 			row.addView(TextView(this).apply {
-				text = "排队中 · " + q.text.replace('\n', ' ')
+				text = DshLang.t("排队中 · ", "Queued · ") + q.text.replace('\n', ' ')
 				textSize = 11.5f
 				maxLines = 1
 				ellipsize = android.text.TextUtils.TruncateAt.END
 				setTextColor(0xFF5B6472.toInt())
 			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 			row.addView(TextView(this).apply {
-				text = "立即发送"
+				text = DshLang.t("立即发送", "Send now")
 				textSize = 12f
 				setTextColor(0xFF4D6BFE.toInt())
 				setPadding((10 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
@@ -1173,9 +1265,12 @@ open class DshChatActivity : AppCompatActivity() {
 		val images = pendingImages.toList()
 		pendingImages.clear()
 		refreshAttachStrip()
+		// dsh logs the count, not the bytes: the bubble's thumbnails come from this copy.
+		lastSentImages = images
+		lastSentText = text
 		lifecycleScope.launch {
 			runCatching { sessions.send(id, text, images) }
-				.onFailure { addLine("发送失败：" + (it.message ?: ""), assistant = true, dim = true) }
+				.onFailure { addLine(DshLang.t("发送失败：", "Send failed: ") + (it.message ?: ""), assistant = true, dim = true) }
 		}
 	}
 
@@ -1348,15 +1443,17 @@ open class DshChatActivity : AppCompatActivity() {
 
 	// ---- render -------------------------------------------------------------------------
 
-	private fun render(conversation: Conversation, running: Boolean) {
+	private fun render(conversation: Conversation, running: Boolean, pending: io.github.jackwener.dsh.core.session.PendingUser? = null) {
 		// the context meter and the todo dock follow the conversation even when the message list
 		// itself is unchanged (dsh logs todo writes without adding a block)
 		refreshContextRing(conversation.contextTokens)
 		refreshTodoDock(conversation, running)
+		livePending = pending
 		// Per-turn stamps instead of one big string: while a turn streams only its own stamp changes,
-		// so only that turn is rebuilt. Rebuilding every turn on every delta made long conversations
-		// stutter and jump while the answer arrived.
-		val stamps = conversation.turns.map { it.key + "|" + it.blocks.size }
+		// so only that turn is rebuilt. The stamp counts the characters of every block as well, so a
+		// text or reasoning block that keeps growing is redrawn as it arrives instead of at the end.
+		val stamps = conversation.turns.map { turn -> turn.key + "|" + turn.status.name + "|" + turn.blocks.size + "|" + turn.blocks.sumOf { blockChars(it) } } +
+			listOfNotNull(pending?.let { "u|" + it.text.length + "|" + it.images })
 		val runningChanged = running != lastRunning
 		if (!runningChanged && stamps == lastTurnStamps) return
 		lastRunning = running
@@ -1366,7 +1463,7 @@ open class DshChatActivity : AppCompatActivity() {
 		lastProgressAt = android.os.SystemClock.elapsedRealtime()
 		stuckNoticed = false
 		refreshSendButton()
-		greeting.visibility = if (conversation.turns.isEmpty()) View.VISIBLE else View.GONE
+		greeting.visibility = if (conversation.turns.isEmpty() && pending == null) View.VISIBLE else View.GONE
 		lastAssistantText = conversation.turns.asReversed().asSequence()
 			.flatMap { it.blocks.asReversed().asSequence() }
 			.filterIsInstance<Block.Text>()
@@ -1386,49 +1483,85 @@ open class DshChatActivity : AppCompatActivity() {
 				lastTurnStart = messages.childCount
 				renderTurn(conversation, index, running)
 			}
-			if (running && conversation.turns.isEmpty()) {
-				addLine(getString(R.string.dsh_thinking_now), assistant = true, dim = true)
+			// A conversation with no turn yet: the message the composer just took is the first thing on screen.
+			if (conversation.turns.isEmpty() && pending != null) {
+				addUserBubble(pending.text, pending.images, 0, thumbsFor(pending))
+				if (running) addThinkingRow("new")
 			}
 		}
 		lastTurnStamps = stamps
 		scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
 	}
 
+	/** Characters a block contributes to its turn's stamp: a growing text/reasoning block must redraw. */
+	private fun blockChars(b: Block): Int = when (b) {
+		is Block.Text -> b.text.length
+		is Block.Reasoning -> b.text.length
+		is Block.Tool -> (b.result?.length ?: 0) + b.state.name.length
+		else -> 0
+	}
+
+	/** Thumbnails for a pending prompt: the images this screen took, when the counts match. */
+	private fun thumbsFor(pending: io.github.jackwener.dsh.core.session.PendingUser): List<String> =
+		if (pending.images > 0 && pending.images == lastSentImages.size) lastSentImages.map { it.second } else emptyList()
+
 	/** Renders one turn (user bubble, process rows, texts, notices) at the end of [messages]. */
 	private fun renderTurn(conversation: Conversation, index: Int, running: Boolean) {
 		val turn = conversation.turns.getOrNull(index) ?: return
-		turn.user?.let { user ->
-			// upstream shows the attachments inside the user's message; the log only carries
-			// counts, so the bubble names them (an image-only message is a bubble too)
-			val label = buildString {
-				append(user.text)
-				if (user.images > 0) {
-					if (isNotEmpty()) append(' ')
-					append(getString(R.string.images_n, user.images))
-				}
-				if (user.files > 0) {
-					if (isNotEmpty()) append(' ')
-					append("📎 文件 ×" + user.files)
-				}
+		val live = running && index == conversation.turns.lastIndex
+		val pending = livePending
+		val user = turn.user
+		if (user != null) {
+			// upstream shows the attachments inside the user's message; the log only carries counts, so
+			// the bubble names them and, for a message this screen sent, shows its own thumbnails
+			val thumbs = when {
+				live && pending != null && pending.text == user.text && pending.images == user.images -> thumbsFor(pending)
+				lastSentText == user.text && user.images == lastSentImages.size -> lastSentImages.map { it.second }
+				else -> emptyList()
 			}
-			if (label.isNotBlank()) addLine(label, assistant = false)
+			addUserBubble(user.text, user.images, user.files, thumbs)
+		} else if (live && pending != null && pending.text.isNotBlank()) {
+			// dsh has not logged this turn's prompt yet: the composer's own copy keeps the bubble on screen.
+			addUserBubble(pending.text, pending.images, 0, thumbsFor(pending))
 		}
 		val process = turn.blocks.filter { it is Block.Reasoning || it is Block.Tool }
 		val texts = turn.blocks.filterIsInstance<Block.Text>()
 		val notices = turn.blocks.filter { it is Block.Notice || it is Block.Compaction }
-		if (process.isNotEmpty()) addProcessBlocks(index, process, running && index == conversation.turns.lastIndex)
-		texts.forEach { if (it.text.isNotBlank()) addMarkdown(it.text) }
+		if (process.isNotEmpty()) addProcessBlocks(index, process, live, turn.key)
+		texts.forEach { b -> if (b.text.isNotBlank()) addMarkdown(b.text, b.key, live) }
 		notices.forEach { b ->
 			when (b) {
 				is Block.Notice -> addLine(b.text, assistant = true, dim = true)
-				is Block.Compaction -> addLine("上下文已压缩", assistant = true, dim = true)
+				is Block.Compaction -> addLine(DshLang.t("上下文已压缩", "Context compacted"), assistant = true, dim = true)
 				else -> Unit
 			}
 		}
+		// The live turn has nothing to show yet: say 思考中 and keep the seconds moving, so the screen
+		// never looks frozen while the model works (rows take over as soon as they arrive).
+		if (live && process.isEmpty() && texts.none { it.text.isNotBlank() } && notices.isEmpty()) addThinkingRow(turn.key)
+	}
+
+	/** The live turn's placeholder: 💭 思考中 Ns, whose clock the ticker keeps running until the turn ends. */
+	private fun addThinkingRow(key: String) {
+		val row = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			minimumHeight = (32 * resources.displayMetrics.density).toInt()
+			setPadding(2, 0, 2, 0)
+		}
+		row.addView(TextView(this).apply { text = "💭"; textSize = 11f; setPadding(0, 0, 6, 0) })
+		val header = TextView(this).apply {
+			text = DshLang.t("思考中…", "Thinking…")
+			textSize = 12f
+			setTextColor(0xFF8A9099.toInt())
+		}
+		row.addView(header)
+		messages.addView(row)
+		startThinkTimer(header, 0, key)
 	}
 
 	/** Thinking row, as upstream: icon + 思考 + first-line preview, tap to expand the full text. */
-	private fun addReasoningRow(text: String, live: Boolean) {
+	private fun addReasoningRow(text: String, live: Boolean, key: String = "turn") {
 		val preview = text.lineSequence().map { it.trim().trimStart('#', '*', '-', ' ') }
 			.firstOrNull { it.isNotBlank() }.orEmpty()
 		val body = TextView(this).apply {
@@ -1464,7 +1597,7 @@ open class DshChatActivity : AppCompatActivity() {
 		messages.addView(row)
 		messages.addView(body)
 		// 只有正在跑的这一行才计时（历史行保持静态标签）。
-		if (live) startThinkTimer(header, 0)
+		if (live) startThinkTimer(header, 0, key)
 	}
 
 	/** Tool row, as upstream: icon + tool title + summary, tap to expand. */
@@ -1496,12 +1629,12 @@ open class DshChatActivity : AppCompatActivity() {
 	}
 
 	/** Tool calls collapse into a group only from two up, as upstream does. */
-	private fun addProcessBlocks(index: Int, blocks: List<Block>, live: Boolean) {
+	private fun addProcessBlocks(index: Int, blocks: List<Block>, live: Boolean, key: String = "turn") {
 		val tools = blocks.filterIsInstance<Block.Tool>()
 		if (tools.size < 2) {
 			blocks.forEach { b ->
 				when (b) {
-					is Block.Reasoning -> if (b.text.isNotBlank()) addReasoningRow(b.text, live)
+					is Block.Reasoning -> if (b.text.isNotBlank()) addReasoningRow(b.text, live, key)
 					is Block.Tool -> addToolRow(b.name, b.state)
 					else -> Unit
 				}
@@ -1538,13 +1671,13 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 		header.addView(TextView(this).apply { text = "▾"; textSize = 11f; setTextColor(0xFF8A9099.toInt()); setPadding(0, 0, 6, 0) })
 		val label = TextView(this).apply {
-			text = getString(if (live) R.string.dsh_thinking_now else R.string.dsh_think) + " · " + tools.size + " 步"
+			text = getString(if (live) R.string.dsh_thinking_now else R.string.dsh_think) + " · " + tools.size + DshLang.t(" 步", " steps")
 			textSize = 12f
 			setTextColor(0xFF8A9099.toInt())
 		}
 		header.addView(label)
 		// The live header is the heartbeat: it counts the seconds so "thinking" never looks like "stuck".
-		if (live) startThinkTimer(label, tools.size)
+		if (live) startThinkTimer(label, tools.size, key)
 		messages.addView(header)
 		messages.addView(body)
 	}

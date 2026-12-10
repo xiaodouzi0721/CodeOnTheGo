@@ -36,6 +36,12 @@ class MainActionsListAdapter
 		private val onClick: ((ActionItem, View) -> Unit)? = null,
 		private val onLongClick: ((ActionItem, View) -> Boolean)? = null,
 	) : RecyclerView.Adapter<MainActionsListAdapter.VH>() {
+		/**
+		 * Height of one row in pixels, set by the screen so the whole menu fits without scrolling
+		 * (0 = leave the layout's own 48 dp). It is a hint, never a reason to clip a row.
+		 */
+		var rowHeightPx: Int = 0
+
 		inner class VH(
 			val binding: LayoutMainActionItemBinding,
 		) : RecyclerView.ViewHolder(binding.root)
@@ -57,6 +63,9 @@ class MainActionsListAdapter
 			val binding = holder.binding
 
 			binding.root.apply {
+				if (rowHeightPx > 0 && layoutParams != null && layoutParams.height != rowHeightPx) {
+					layoutParams = layoutParams.apply { height = rowHeightPx }
+				}
 				val originalText = action.label
 				text = originalText
 				isEnabled = action.enabled

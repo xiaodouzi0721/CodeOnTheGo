@@ -210,6 +210,7 @@ class MainActivity : EdgeToEdgeIDEActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		io.github.jackwener.dsh.core.platform.DshLang.install(this)
 
 		maybeResumeChat(savedInstanceState)
 		alive = true

@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.RecyclerView
 import com.itsaky.androidide.R
 import com.itsaky.androidide.utils.BasicBuildInfo
 import com.itsaky.androidide.activities.editor.HelpActivity
@@ -125,6 +126,30 @@ class MainFragment : BaseFragment() {
 		val leftActions = if (binding!!.actionsRight != null) actions.take(3) else actions
 		binding!!.actions.adapter = MainActionsListAdapter(leftActions, onClick, onLongClick)
 		binding!!.actionsRight?.adapter = MainActionsListAdapter(actions.drop(3), onClick, onLongClick)
+		val mainList = binding!!.actions
+		mainList.post { fitActionList(mainList) }
+		binding!!.actionsRight?.let { right -> right.post { fitActionList(right) } }
+	}
+
+	/**
+	 * 菜单不滚动也不被裁切: the rows are measured against the space actually left on screen, so every
+	 * entry (关于 included) is fully visible on any phone. Scrolling stays available only when even
+	 * the minimum row height does not fit.
+	 */
+	private fun fitActionList(list: RecyclerView) {
+		val count = list.adapter?.itemCount ?: 0
+		if (count <= 0) return
+		val d = resources.displayMetrics.density
+		val gap = list.height - list.paddingTop - list.paddingBottom
+		if (gap <= 0) return
+		// layout_main_action_item keeps 2 dp above and below each row for the ripple: that is the button's height.
+		val perRow = gap / count - (4 * d).toInt()
+		val minHeight = (48 * d).toInt()
+		val maxHeight = (60 * d).toInt()
+		list.isNestedScrollingEnabled = perRow < minHeight
+		val adapter = list.adapter as? MainActionsListAdapter ?: return
+		adapter.rowHeightPx = perRow.coerceIn(minHeight, maxHeight)
+		adapter.notifyDataSetChanged()
 	}
 
 	private fun createActionData(): ActionData {

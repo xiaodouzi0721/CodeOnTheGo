@@ -389,6 +389,9 @@ class SessionStore @Inject constructor(
         // Steering a running session keeps it an engine run (no startingEngine): see hasEngineRuns.
         mutate(sessionId) { it.copy(running = true, exists = true, runStartedAt = it.runStartedAt.takeIf { _ -> live.running } ?: now,
             startingEngine = it.startingEngine || !live.running, waitingForNetwork = false, model = it.model ?: ownModel) }
+        // Show the user's own message at once: dsh logs its `user/message` only once the turn is under
+        // way, so waiting for it made the composer look like it had swallowed the message.
+        if (!appPrompt) mutate(sessionId) { it.withPendingUser(PendingUser(text, images.size)) }
         val target = engineOf(live.hostId)
         target.cancelIdleShutdown()
         if (live.hostId == null && ruleIdOfSession(sessionId) != null && engine.restarts.open && engine.state.value != EngineState.Ready) {

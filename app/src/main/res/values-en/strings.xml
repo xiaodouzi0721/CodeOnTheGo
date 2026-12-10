@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English wording for the strings this app adds on top of the IDE (app/src/main/res/values holds the
+  Chinese ones). The IDE's own strings are translated in the resources module, so a screen keeps its
+  language when this file lacks a key: Android then falls back to values/.
+-->
+<resources>
+
+    <!-- chat -->
+    <string name="dsh_ai_assistant">DeepSeek Harness</string>
+    <string name="dsh_chat_title">DeepSeek Harness</string>
+    <string name="dsh_chat_hint">Say something to the AI…</string>
+    <string name="dsh_chat_hint_official">Message, or hold to talk</string>
+    <string name="dsh_chat_send">Send</string>
+    <string name="dsh_chat_stop">Stop</string>
+    <string name="dsh_chat_new">New chat</string>
+    <string name="dsh_chat_sessions">Chats</string>
+    <string name="dsh_chat_untitled">Untitled chat</string>
+    <string name="dsh_chat_close">Close</string>
+    <string name="dsh_chat_running">The AI is working…</string>
+    <string name="dsh_chat_greeting">Hi! What shall we build today?</string>
+    <string name="dsh_chat_empty">Ask in English or Chinese. The engine runs on this phone; add a DeepSeek account or API key in Settings first.</string>
+    <string name="dsh_chat_settings">Settings</string>
+    <string name="dsh_chat_speak">Read the answer aloud</string>
+    <string name="dsh_chat_nothing_to_speak">There is no answer to read yet</string>
+    <string name="dsh_chat_tts_failed">Speech is unavailable (no text-to-speech engine on this device)</string>
+    <string name="dsh_chat_attach">Add images</string>
+    <string name="dsh_chat_image_sent">%1$d image(s) attached</string>
+    <string name="dsh_chat_delete_hint">Delete this chat?</string>
+    <string name="dsh_chat_deep_think">Think harder</string>
+    <string name="dsh_chat_web_search">Web search</string>
+    <string name="dsh_chat_reasoning_on">Deep thinking</string>
+    <string name="dsh_chat_reasoning_off">Thinking off</string>
+    <string name="dsh_chat_model_default">Choose model</string>
+    <string name="dsh_chat_model_pick">Choose model</string>
+    <string name="dsh_chat_key_title">DeepSeek API key</string>
+    <string name="dsh_chat_key_hint">sk-… (from platform.deepseek.com)</string>
+    <string name="dsh_chat_key_save">Save</string>
+    <string name="dsh_chat_key_cancel">Cancel</string>
+    <string name="dsh_chat_key_close">Close</string>
+    <string name="dsh_chat_key_saved">Saved — restarting the engine…</string>
+    <string name="dsh_chat_no_storage">Shared storage is not readable: allow All files access for DSH Studio in the system settings, otherwise the AI cannot see your projects.</string>
+    <string name="dsh_chat_subtitle">Local AI engine · works with your phone and projects</string>
+    <string name="dsh_chat_thinking">💭 Thinking (tap to expand)</string>
+    <string name="dsh_chat_thinking_open">💭 Thinking (tap to collapse)</string>
+
+    <!-- thinking / tools -->
+    <string name="dsh_think">Thinking</string>
+    <string name="dsh_thinking_now">Thinking…</string>
+    <string name="dsh_think_open">Collapse</string>
+
+    <!-- composer chips -->
+    <string name="dsh_preset_title">Permission</string>
+    <string name="dsh_preset_full">Full access</string>
+    <string name="dsh_preset_ask">Ask first</string>
+    <string name="dsh_preset_readonly">Read only</string>
+    <string name="dsh_mode_title">Mode</string>
+    <string name="dsh_menu_models">Model</string>
+    <string name="dsh_menu_effort">Thinking effort</string>
+    <string name="dsh_menu_model_hint">Applies to this chat; a switch during a run starts with the next message</string>
+    <string name="dsh_effort_title">Thinking effort for %1$s</string>
+    <string name="dsh_effort_off">No thinking</string>
+    <string name="dsh_effort_low">Light</string>
+    <string name="dsh_effort_high">Think (high)</string>
+    <string name="dsh_effort_max">Deep thinking (max)</string>
+    <string name="dsh_model_chat">deepseek-chat · general chat</string>
+    <string name="dsh_model_reasoner">deepseek-reasoner · deep reasoning</string>
+    <string name="dsh_model_flash">deepseek-flash · fast replies</string>
+
+    <!-- pending requests -->
+    <string name="dsh_approval_title">Confirmation needed</string>
+    <string name="dsh_approval_allow">Allow once</string>
+    <string name="dsh_approval_always">Always allow in this chat</string>
+    <string name="dsh_approval_reject">Reject</string>
+    <string name="dsh_permission_title">Permission request</string>
+    <string name="dsh_permission_allow">Allow</string>
+    <string name="dsh_permission_deny">Deny</string>
+    <string name="dsh_question_title">The AI asks</string>
+    <string name="dsh_wait_network">Network lost — waiting to reconnect</string>
+    <string name="dsh_wait_resume">Retry now</string>
+
+    <!-- voice / attachments -->
+    <string name="dsh_voice_hint">Voice input</string>
+    <string name="dsh_voice_failed">This device has no speech recognition service</string>
+    <string name="dsh_file_hint">Attach a file</string>
+    <string name="images_text_only_deepseek">%1$s cannot see images, so they will not be sent. Switch to DeepSeek-V4.1-Flash to let the model look at them.</string>
+
+    <!-- settings -->
+    <string name="dsh_settings_title">AI settings</string>
+    <string name="dsh_settings_key">DeepSeek API key</string>
+    <string name="dsh_settings_key_empty">Not set (tap to fill in)</string>
+    <string name="dsh_settings_engine">Engine status</string>
+    <string name="dsh_settings_restart">Restart the engine</string>
+    <string name="dsh_settings_restart_hint">Restarts by itself after a key change; you can also do it here</string>
+    <string name="dsh_settings_model">Model</string>
+    <string name="dsh_settings_model_empty">The engine has not reported any model yet (add an API key or sign in)</string>
+    <string name="dsh_settings_usage">Usage</string>
+    <string name="dsh_settings_workspace">Workspace</string>
+    <string name="dsh_settings_trajectory">Open the trajectory</string>
+    <string name="dsh_settings_remote">Remote mode</string>
+    <string name="dsh_settings_remote_hint">Run in dsh on a computer (needs a computer)</string>
+    <string name="dsh_settings_web_search">Web search</string>
+    <string name="dsh_settings_web_search_hint">Lets the AI search the web through the engine (on by default; the AI decides when to search)</string>
+    <string name="dsh_settings_update">Check for updates</string>
+    <string name="dsh_settings_update_hint">Opens the release page (the APK is downloaded there)</string>
+    <string name="dsh_settings_about">About DeepSeek Harness Studio</string>
+
+    <!-- account -->
+    <string name="dsh_account_title">DeepSeek account</string>
+    <string name="dsh_account_sign_in">Sign in to DeepSeek</string>
+    <string name="dsh_account_sign_out">Sign out</string>
+    <string name="dsh_account_hint">Sign in through the browser to use your account quota (an API key keeps working too)</string>
+    <string name="dsh_account_signed_in_as">Signed in as %1$s</string>
+    <string name="dsh_account_profile">Account</string>
+
+    <!-- trajectory -->
+    <string name="dsh_trajectory_title">Trajectory</string>
+    <string name="dsh_trajectory_empty">No tool call in this chat yet</string>
+
+    <!-- automation -->
+    <string name="dsh_automation_title">Automations</string>
+    <string name="dsh_automation_add">New</string>
+    <string name="dsh_automation_empty">No automation yet. Tap New to add one: at a given time, let the AI do something.</string>
+    <string name="dsh_automation_unnamed">Unnamed rule</string>
+    <string name="dsh_automation_invalid">The rule data cannot be read</string>
+    <string name="dsh_automation_delete">Delete</string>
+    <string name="dsh_automation_at">Every day at %1$s</string>
+    <string name="dsh_automation_time">Time</string>
+    <string name="dsh_automation_wifi">Wi-Fi changes</string>
+    <string name="dsh_automation_bt">Bluetooth changes</string>
+    <string name="dsh_automation_power">Power changes</string>
+    <string name="dsh_automation_name">Rule name</string>
+    <string name="dsh_automation_time_hint">Time HH:mm</string>
+    <string name="dsh_automation_prompt">What should the AI do</string>
+
+    <!-- extensions -->
+    <string name="dsh_extensions_title">Extensions</string>
+    <string name="dsh_extensions_empty">No extension yet. Tap New to add an MCP server; the AI can then call its tools.</string>
+    <string name="dsh_extensions_add">New</string>
+    <string name="dsh_extensions_name">Name</string>
+    <string name="dsh_extensions_url">MCP server URL (https://…)</string>
+    <string name="dsh_extensions_local">Local package</string>
+    <string name="dsh_extensions_on">Enabled</string>
+    <string name="dsh_extensions_off">Disabled</string>
+
+    <!-- notices -->
+    <string name="dsh_notice">DSH system message</string>
+    <string name="dsh_notice_crash">The engine stopped unexpectedly and has been restarted; DSH asked the agent to carry on where it stopped.</string>
+
+    <!-- task dock -->
+    <string name="todos">Tasks</string>
+    <string name="todos_all_done">All done</string>
+    <string name="todo_progress">%1$d done · %2$d in progress · %3$d pending</string>
+
+    <!-- updater notifications -->
+    <string name="upd_notif_title">DSH %1$s is available</string>
+    <string name="upd_notif_text">Tap to see what changed; download and install inside the app</string>
+    <string name="upd_download_title">Downloading update %1$s</string>
+    <string name="upd_download_text">%1$d%% downloaded (%2$d / %3$d MB)</string>
+
+</resources>

@@ -57,6 +57,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		io.github.jackwener.dsh.core.platform.DshLang.install(this)
 		binding.aboutVersion?.text = version
 		binding.aboutInfoContainer?.let { fillInfo(it) }
 		binding.aboutFeaturesContainer?.let { fillFeatures(it) }
@@ -101,11 +102,8 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 	private var updateCheck: TextView? = null
 	private var updateDownload: TextView? = null
 	private var notesScroll: android.widget.ScrollView? = null
-	private var notesLangRow: LinearLayout? = null
-	private var notesZhTab: TextView? = null
-	private var notesEnTab: TextView? = null
-	/** 更新日志 language (zh / en), picked with the two pills above the log. */
-	private var notesLang = "zh"
+	/** 更新日志 language: the app's own language, so no switch is needed above the log. */
+	private val notesLang: String get() = if (io.github.jackwener.dsh.core.platform.DshLang.isEnglish) "en" else "zh"
 	/** What the log currently shows, so the language pills can re-render without another check. */
 	private var notesBodyZh: String? = null
 	private var notesBodyEn: String? = null
@@ -124,7 +122,7 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		fun dp(v: Int) = (v * density).toInt()
 
 		container.addView(TextView(this).apply {
-			text = "版本与更新"
+			text = io.github.jackwener.dsh.core.platform.DshLang.t("版本与更新", "Version & updates")
 			textSize = 14.5f
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 			setTextColor(0xFF0B1F3A.toInt())
@@ -138,29 +136,15 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			setPadding(dp(12), 0, dp(12), dp(6))
 		})
 		updateStatus = TextView(this).apply {
-			text = "点「检查更新」看看有没有新版本"
+			text = io.github.jackwener.dsh.core.platform.DshLang.t("点「检查更新」看看有没有新版本", "Tap Check for updates to see if there is a newer build")
 			textSize = 12.5f
 			setTextColor(0xFF374151.toInt())
 			setPadding(dp(12), dp(2), dp(12), dp(6))
 		}
 		container.addView(updateStatus)
 
-		// 更新日志: a 中文 / English 滑块, and the whole changelog inside a scroll box instead of the
-		// first seven lines. [notesLang] is what the user picked; the button re-renders from it.
-		val langRow = LinearLayout(this).apply {
-			orientation = LinearLayout.HORIZONTAL
-			setPadding(dp(12), 0, dp(12), dp(6))
-			visibility = View.GONE
-		}
-		notesLangRow = langRow
-		val zhTab = pill("中文") { setNotesLang("zh") }
-		val enTab = pill("English") { setNotesLang("en") }
-		notesZhTab = zhTab
-		notesEnTab = enTab
-		langRow.addView(zhTab)
-		langRow.addView(TextView(this).apply { text = " "; textSize = 1f })
-		langRow.addView(enTab)
-		container.addView(langRow)
+		// 更新日志: the whole changelog in a scroll box, written in the app's own language (the switch
+		// that used to sit here is gone: the language is chosen on first start / in 偏好设置).
 
 		updateNotes = TextView(this).apply {
 			textSize = 11.5f
@@ -184,10 +168,10 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			orientation = LinearLayout.HORIZONTAL
 			setPadding(dp(10), 0, dp(10), dp(10))
 		}
-		updateCheck = pill("检查更新") { checkForUpdate() }
-		updateDownload = pill("下载") { runCatching { updater?.startDownload() } }
-		updateInstall = pill("安装") { installUpdate() }
-		updateSkip = pill("跳过此版本") { runCatching { updater?.skip() }; renderUpdate(null) }
+		updateCheck = pill(io.github.jackwener.dsh.core.platform.DshLang.t("检查更新", "Check for updates")) { checkForUpdate() }
+		updateDownload = pill(io.github.jackwener.dsh.core.platform.DshLang.t("下载", "Download")) { runCatching { updater?.startDownload() } }
+		updateInstall = pill(io.github.jackwener.dsh.core.platform.DshLang.t("安装", "Install")) { installUpdate() }
+		updateSkip = pill(io.github.jackwener.dsh.core.platform.DshLang.t("跳过此版本", "Skip this version")) { runCatching { updater?.skip() }; renderUpdate(null) }
 		listOfNotNull(updateCheck, updateDownload, updateInstall, updateSkip).forEach { buttons.addView(it) }
 		container.addView(buttons)
 
@@ -241,42 +225,24 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		runCatching { dsh.install(this, dsh.agentBusy()) }
 			.onFailure { toast("安装没有启动：" + (it.message ?: it.javaClass.simpleName)) }
 	}
-	/** 更新日志 language switch: two pills, one highlighted, the log re-rendered from what we already have. */
-	private fun setNotesLang(lang: String) {
-		notesLang = lang
-		paintLangTabs()
-		showNotes(notesBodyZh, notesBodyEn)
-	}
-
-	private fun paintLangTabs() {
-		listOf(notesZhTab to "zh", notesEnTab to "en").forEach { (tab, lang) ->
-			val on = notesLang == lang
-			tab?.setTextColor(if (on) 0xFFFFFFFF.toInt() else 0xFF4D6BFE.toInt())
-			tab?.background = android.graphics.drawable.GradientDrawable().apply {
-				cornerRadius = (30 * resources.displayMetrics.density)
-				setColor(if (on) 0xFF4D6BFE.toInt() else 0xFFF2F4F8.toInt())
-			}
-		}
-	}
-
-	/** Shows the full changelog (no 7-line trim) in the scroll box; the language pills appear with it. */
+	/**
+	 * Shows the full changelog (no 7-line trim) in the scroll box, in the app's own language. The
+	 * other language is the fallback when the release only shipped one.
+	 */
 	private fun showNotes(zh: String?, en: String?) {
 		notesBodyZh = zh
 		notesBodyEn = en
-		val body = (if (notesLang == "en") en else zh)?.takeIf { it.isNotBlank() }
+		val primary = if (notesLang == "en") en else zh
+		val fallback = if (notesLang == "en") zh else en
+		val body = primary?.takeIf { it.isNotBlank() } ?: fallback?.takeIf { it.isNotBlank() }
 		val scroll = notesScroll ?: return
 		if (body == null) {
 			scroll.visibility = View.GONE
-			notesLangRow?.visibility = View.GONE
 			return
 		}
 		updateNotes?.text = body
 		scroll.visibility = View.VISIBLE
 		scroll.scrollTo(0, 0)
-		// 只有两边内容真的不同才显示语言滑块：以前中文提交也让英文页存在，切过去还是中文，看着像坏了。
-		val differ = !en.isNullOrBlank() && !zh.isNullOrBlank() && en.trim() != zh.trim()
-		notesLangRow?.visibility = if (differ) View.VISIBLE else View.GONE
-		paintLangTabs()
 	}
 
 	private fun renderUpdate(st: io.github.jackwener.dsh.core.update.UpdateState?) {

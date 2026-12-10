@@ -210,6 +210,8 @@ class IDEApplication :
 		// That process must not boot the IDE (it would run the loaders for nothing).
 		if (!isMainProcess()) return
 		registerActivityLifecycleCallbacks(this)
+		// 语言: the DSH screens draw their own text, the IDE screens use resources — both follow the choice.
+		runCatching { io.github.jackwener.dsh.core.platform.DshLang.install(this) }
 
 		// @devs: looking to initialize a component at application startup?
 		// first, decide whether the component you want to initialize can be
