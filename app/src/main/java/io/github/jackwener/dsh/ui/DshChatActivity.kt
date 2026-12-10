@@ -1547,8 +1547,6 @@ open class DshChatActivity : AppCompatActivity() {
 		if (live) startThinkTimer(label, tools.size)
 		messages.addView(header)
 		messages.addView(body)
-		// 只有正在跑的这一行才计时（历史行保持静态标签）。
-		if (live) startThinkTimer(header, 0)
 	}
 
 	/** Assistant prose on the bare canvas; the user speaks in a pale blue pill. */
