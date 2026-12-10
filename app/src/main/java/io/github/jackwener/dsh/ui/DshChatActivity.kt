@@ -1430,11 +1430,13 @@ open class DshChatActivity : AppCompatActivity() {
 			setOnClickListener { body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
 		}
 		row.addView(TextView(this).apply { this.text = "💭"; textSize = 11f; setPadding(0, 0, 6, 0) })
-		row.addView(TextView(this).apply {
+		// 这个 label 就是计时器写入的位置：live 时每秒显示「思考中 Ns」，结束变「思考完成 · 用时 Ns」。
+		val header = TextView(this).apply {
 			this.text = getString(R.string.dsh_think)
 			textSize = 12f
 			setTextColor(0xFF8A9099.toInt())
-		})
+		}
+		row.addView(header)
 		if (preview.isNotBlank()) row.addView(TextView(this).apply {
 			this.text = "  · " + preview
 			textSize = 12f
@@ -1444,6 +1446,8 @@ open class DshChatActivity : AppCompatActivity() {
 		}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 		messages.addView(row)
 		messages.addView(body)
+		// 只有正在跑的这一行才计时（历史行保持静态标签）。
+		if (live) startThinkTimer(header, 0)
 	}
 
 	/** Tool row, as upstream: icon + tool title + summary, tap to expand. */
@@ -1526,6 +1530,8 @@ open class DshChatActivity : AppCompatActivity() {
 		if (live) startThinkTimer(label, tools.size)
 		messages.addView(header)
 		messages.addView(body)
+		// 只有正在跑的这一行才计时（历史行保持静态标签）。
+		if (live) startThinkTimer(header, 0)
 	}
 
 	/** Assistant prose on the bare canvas; the user speaks in a pale blue pill. */
