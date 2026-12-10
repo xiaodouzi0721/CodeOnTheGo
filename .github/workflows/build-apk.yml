@@ -446,7 +446,6 @@ jobs:
           io.open('release-notes.md', 'w', encoding='utf-8').write(body)
           print(body)
           PY
-          PY
           echo "--- release notes ---"; cat release-notes.md
 
       - name: Make update.json (in-app updater manifest)
