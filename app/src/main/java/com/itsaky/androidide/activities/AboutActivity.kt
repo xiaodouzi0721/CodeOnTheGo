@@ -168,6 +168,8 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 			setLineSpacing(dp(2).toFloat(), 1.1f)
 			setPadding(dp(12), dp(2), dp(12), dp(6))
 			setTextIsSelectable(true)
+			// 日志很长：让它自己能滚，弹窗不会被撑爆，也不怕外层不接手。
+			movementMethod = android.text.method.ScrollingMovementMethod()
 		}
 		notesScroll = android.widget.ScrollView(this).apply {
 			addView(updateNotes)
@@ -271,7 +273,9 @@ class AboutActivity : EdgeToEdgeIDEActivity() {
 		updateNotes?.text = body
 		scroll.visibility = View.VISIBLE
 		scroll.scrollTo(0, 0)
-		notesLangRow?.visibility = if (!en.isNullOrBlank() && !zh.isNullOrBlank()) View.VISIBLE else View.GONE
+		// 只有两边内容真的不同才显示语言滑块：以前中文提交也让英文页存在，切过去还是中文，看着像坏了。
+		val differ = !en.isNullOrBlank() && !zh.isNullOrBlank() && en.trim() != zh.trim()
+		notesLangRow?.visibility = if (differ) View.VISIBLE else View.GONE
 		paintLangTabs()
 	}
 
