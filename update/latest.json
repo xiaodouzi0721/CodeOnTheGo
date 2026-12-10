@@ -1,24 +1,24 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27020285,
-  "versionName": "C-d-1210-1233",
+  "versionCode": 27020321,
+  "versionName": "C-d-1210-1308",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
     "size": 185902041,
-    "sha256": "c96375aeb9acf2a92562edee05f57b1e3388bd163cb983a463ea5b6b6ffad77d",
+    "sha256": "ea1b04458d0851863ba261023b671cce51e0206dd82f31bdb954369c83029b8b",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1248/app-v8-debug.apk",
-      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1248/app-v8-debug.apk",
-      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1248/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1324/app-v8-debug.apk",
+      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1324/app-v8-debug.apk",
+      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-1324/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容（C-d-1210-1233）：\n· build fix: the timer call in the tool-group row got a LinearLayout where a TextView was expected (compile error at DshChatActivity:1551)\n· chat shows when the answer finished (完成 · 17:42 · 用时 23s under the last reply) | 聊天里每条回答结束会留一行「完成 · 时间 · 用时」\n· cold start always lands on the menu (the auto-resume that jumped back into the chat is gone), and the menu list has bottom padding so 关于 is not clipped | 冷启动一律进菜单、不再自动跳回聊天；菜单底部留白，关于不再被裁切\n· 思考计时接上：之前计时器代码在、但没接到「思考」那一行（没有任何调用点），现在 live 时每秒显示「思考中 Ns · N 步」，回合结束变「思考完成 · 用时 Ns」\n· 修 AI 实测暴露的模板三个坑：模板字符串首行换行导致 XML 声明非法（统一 trimIndent）；gradle.properties 指定 SDK 自带 aapt2（maven 的是 linux 版跑不了）；强制统一 kotlin-stdlib 版本（appcompat 1.7.0 带两套会类重复）\n· root 与权限接入：ide_run_app 有 su 时静默装包（不回退到系统弹窗）；每次启动把实时权限状态写进 AGENTS.md（root/Shizuku/无障碍/文件访问/通知/ADB），AI 明确知道自己能做什么、该不该试\n· 菜单新增「权限」：一屏显示 AI 助手所需权限的实际状态（所有文件访问、通知、后台白名单、无障碍、无线调试/ADB、Shizuku、root），每项带「去设置」直达；root 单独说明为什么列它；创建新项目改成两步（先名字再语言）\n· 创建新项目改成两步问（先名字→下一步→选语言，之前两个弹窗叠在一起）；更新日志按语言拆开：提交信息写成「中文",
-    "en": "What's new (C-d-1210-1233):\n· 编译修复：工具组那一行的计时调用传错了控件类型\n· chat shows when the answer finished (完成 · 17:42 · 用时 23s under the last reply) | 聊天里每条回答结束会留一行「完成 · 时间 · 用时」\n· cold start always lands on the menu (the auto-resume that jumped back into the chat is gone), and the menu list has bottom padding so 关于 is not clipped | 冷启动一律进菜单、不再自动跳回聊天；菜单底部留白，关于不再被裁切\n· 思考计时接上：之前计时器代码在、但没接到「思考」那一行（没有任何调用点），现在 live 时每秒显示「思考中 Ns · N 步」，回合结束变「思考完成 · 用时 Ns」\n· 修 AI 实测暴露的模板三个坑：模板字符串首行换行导致 XML 声明非法（统一 trimIndent）；gradle.properties 指定 SDK 自带 aapt2（maven 的是 linux 版跑不了）；强制统一 kotlin-stdlib 版本（appcompat 1.7.0 带两套会类重复）\n· root 与权限接入：ide_run_app 有 su 时静默装包（不回退到系统弹窗）；每次启动把实时权限状态写进 AGENTS.md（root/Shizuku/无障碍/文件访问/通知/ADB），AI 明确知道自己能做什么、该不该试\n· 菜单新增「权限」：一屏显示 AI 助手所需权限的实际状态（所有文件访问、通知、后台白名单、无障碍、无线调试/ADB、Shizuku、root），每项带「去设置」直达；root 单独说明为什么列它；创建新项目改成两步（先名字再语言）\n· English」就各归各的，English 滑块不再显示中文"
+    "zh": "更新内容（C-d-1210-1308）：\n· changelog: the 中文/English switch only appears when the two texts really differ (it used to show a broken switch), and the log box scrolls on its own\n· build fix: the timer call in the tool-group row got a LinearLayout where a TextView was expected (compile error at DshChatActivity:1551)\n· chat shows when the answer finished (完成 · 17:42 · 用时 23s under the last reply) | 聊天里每条回答结束会留一行「完成 · 时间 · 用时」\n· cold start always lands on the menu (the auto-resume that jumped back into the chat is gone), and the menu list has bottom padding so 关于 is not clipped | 冷启动一律进菜单、不再自动跳回聊天；菜单底部留白，关于不再被裁切\n· 思考计时接上：之前计时器代码在、但没接到「思考」那一行（没有任何调用点），现在 live 时每秒显示「思考中 Ns · N 步」，回合结束变「思考完成 · 用时 Ns」\n· 修 AI 实测暴露的模板三个坑：模板字符串首行换行导致 XML 声明非法（统一 trimIndent）；gradle.properties 指定 SDK 自带 aapt2（maven 的是 linux 版跑不了）；强制统一 kotlin-stdlib 版本（appcompat 1.7.0 带两套会类重复）\n· root 与权限接入：ide_run_app 有 su 时静默装包（不回退到系统弹窗）；每次启动把实时权限状态写进 AGENTS.md（root/Shizuku/无障碍/文件访问/通知/ADB），AI 明确知道自己能做什么、该不该试\n· 菜单新增「权限」：一屏显示 AI 助手所需权限的实际状态（所有文件访问、通知、后台白名单、无障碍、无线调试/ADB、Shizuku、root），每项带「去设置」直达；root 单独说明为什么列它；创建新项目改成两步（先名字再语言）",
+    "en": "What's new (C-d-1210-1308):\n· 更新日志：中英滑块只在内容真的不同时出现；日志框自己能滚动\n· 编译修复：工具组那一行的计时调用传错了控件类型\n· chat shows when the answer finished (完成 · 17:42 · 用时 23s under the last reply) | 聊天里每条回答结束会留一行「完成 · 时间 · 用时」\n· cold start always lands on the menu (the auto-resume that jumped back into the chat is gone), and the menu list has bottom padding so 关于 is not clipped | 冷启动一律进菜单、不再自动跳回聊天；菜单底部留白，关于不再被裁切\n· 思考计时接上：之前计时器代码在、但没接到「思考」那一行（没有任何调用点），现在 live 时每秒显示「思考中 Ns · N 步」，回合结束变「思考完成 · 用时 Ns」\n· 修 AI 实测暴露的模板三个坑：模板字符串首行换行导致 XML 声明非法（统一 trimIndent）；gradle.properties 指定 SDK 自带 aapt2（maven 的是 linux 版跑不了）；强制统一 kotlin-stdlib 版本（appcompat 1.7.0 带两套会类重复）\n· root 与权限接入：ide_run_app 有 su 时静默装包（不回退到系统弹窗）；每次启动把实时权限状态写进 AGENTS.md（root/Shizuku/无障碍/文件访问/通知/ADB），AI 明确知道自己能做什么、该不该试\n· 菜单新增「权限」：一屏显示 AI 助手所需权限的实际状态（所有文件访问、通知、后台白名单、无障碍、无线调试/ADB、Shizuku、root），每项带「去设置」直达；root 单独说明为什么列它；创建新项目改成两步（先名字再语言）"
   },
-  "publishedAt": "2026-12-10T12:48:04Z"
+  "publishedAt": "2026-12-10T13:24:16Z"
 }
