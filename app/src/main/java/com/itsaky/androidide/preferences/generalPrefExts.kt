@@ -121,7 +121,9 @@ class LocaleSelector(
 	override fun getEntries(preference: Preference): Array<PreferenceChoices.Entry> {
 		val context = preference.context
 		val currentLocale = GeneralPreferences.selectedLocale
-		val supportedLocales = LocaleProvider.SUPPORTED_LOCALES.keys.toList()
+		// 偏好设置 → 语言 只列这个 App 真正翻译过的语言：中文（values/ 与 values-zh-rCN）和英文
+		// (values-en + the IDE's own values/)。上游另外列了 11 种语言，那些屏幕会半中半英，反而让人以为切换失败。
+		val supportedLocales = LocaleProvider.SUPPORTED_LOCALES.keys.filter { it == "en" || it == "zh" }
 		return Array(supportedLocales.size + 1) { index ->
 			if (index == 0) {
 				PreferenceChoices.Entry(

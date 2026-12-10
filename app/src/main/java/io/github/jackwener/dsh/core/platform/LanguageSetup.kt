@@ -30,8 +30,15 @@ object LanguageSetup {
 	/** The very first start of this install: nothing on screen yet. */
 	fun needed(context: Context): Boolean = !prompted(context)
 
-	/** The language the app runs in now: "zh" / "en", or null when following the system. */
-	fun current(context: Context): String? = AppLanguage.current(context)?.let { java.util.Locale.forLanguageTag(it).language }
+	/**
+	 * The language the app runs in now: "zh" / "en", or null when following the system. Read from
+	 * AppCompat, the same store 偏好设置 → 通用 → 语言 writes (autoStoreLocales is on), so the two
+	 * switches can never disagree.
+	 */
+	fun current(context: Context): String? =
+		androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+			.takeIf { !it.isEmpty }
+			?.get(0)?.language
 
 	/** The picker's own labels, the same order as [AppLanguage.supported]. */
 	fun label(tag: String): String = when (java.util.Locale.forLanguageTag(tag).language) {
@@ -40,10 +47,16 @@ object LanguageSetup {
 		else -> java.util.Locale.forLanguageTag(tag).getDisplayName(java.util.Locale.getDefault())
 	}
 
-	/** Chooses [tag] (null = follow the system) and lets Android re-create the screens. */
+	/**
+	 * Chooses [tag] (null = follow the system). AppCompat stores it (autoStoreLocales) and re-creates
+	 * the screens itself; every resource — the IDE's own strings and the DSH screens through
+	 * [DshLang] — follows at once.
+	 */
 	fun choose(activity: Activity, tag: String?) {
 		activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) { putBoolean(KEY_ASKED, true) }
-		AppLanguage.set(activity, tag)
+		val locales = if (tag == null) androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+			else androidx.core.os.LocaleListCompat.forLanguageTags(tag)
+		androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(locales)
 	}
 
 	/** The first-start dialog. [onDone] runs after the choice (the caller re-creates itself). */
