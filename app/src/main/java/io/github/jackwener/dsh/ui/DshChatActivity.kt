@@ -131,6 +131,23 @@ open class DshChatActivity : AppCompatActivity() {
 			if (took > 0) append(" · 用时 ").append(took).append("s")
 			if (thinkSteps > 0) append(" · ").append(thinkSteps).append(" 步")
 		}
+		// 答案结束的位置留一行小字：完成时刻 + 这一轮总用时。用户问的「显示 AI 输出完成时间」就是它。
+		val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+		val stamp = TextView(this).apply {
+			text = buildString {
+				append("完成 · ").append(now)
+				if (took > 0) append(" · 用时 ").append(took).append("s")
+			}
+			textSize = 11f
+			setTextColor(0xFF9AA1AA.toInt())
+			setPadding((6 * resources.displayMetrics.density).toInt(), 2, 6, 8)
+		}
+		scroll.post {
+			runCatching {
+				messages.addView(stamp)
+				scroll.postDelayed({ runCatching { scroll.fullScroll(View.FOCUS_DOWN) } }, 30)
+			}
+		}
 	}
 	/** Picked images, raw and uncompressed: (mime, base64) as the engine takes them. */
 	private val pendingImages = mutableListOf<Pair<String, String>>()
