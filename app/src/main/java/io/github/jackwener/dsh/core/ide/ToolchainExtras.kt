@@ -47,10 +47,10 @@ object ToolchainExtras {
 	fun describe(context: Context): String = when {
 		isInstalled(context) -> {
 			val git = runCatching { GitVersion.of(binDir(context)) }.getOrNull()
-			"已安装（${git ?: "git / node"}）"
+			io.github.jackwener.dsh.core.platform.DshLang.t("已安装（${git ?: "git / node"}）", "Installed (${git ?: "git / node"})")
 		}
-		hasAsset(context) -> "待安装（内置了 ${sizeMb(context)} MB 的 git / node）"
-		else -> "这个构建没有内置（只影响 git / node）"
+		hasAsset(context) -> io.github.jackwener.dsh.core.platform.DshLang.t("待安装（内置了 ${sizeMb(context)} MB 的 git / node）", "Not unpacked yet (${sizeMb(context)} MB of git / node is bundled)")
+		else -> io.github.jackwener.dsh.core.platform.DshLang.t("这个构建没有内置（只影响 git / node）", "Not bundled in this build (only affects git / node)")
 	}
 
 	private fun sizeMb(context: Context): Long = runCatching {

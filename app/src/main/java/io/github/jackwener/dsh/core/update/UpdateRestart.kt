@@ -19,8 +19,11 @@ object UpdateRestart {
 	private const val PREFS = "app_update"
 	private const val KEY_LAST_CODE = "last_version_code"
 	private const val KEY_HIDDEN_AT = "hidden_at"
-	/** A launch this soon after the install is the ROM's own re-open, not the user tapping the icon. */
-	private const val WINDOW_MS = 120_000L
+	/**
+	 * A launch this soon after the install is the ROM's own re-open (measured at ~1.4 s), not the user
+	 * tapping the icon minutes later; the window stays short so a tap right after updating still works.
+	 */
+	private const val WINDOW_MS = 45_000L
 	private const val NOTIFICATION_ID = 0x51D0
 
 	private fun versionCode(context: Context): Long = runCatching {

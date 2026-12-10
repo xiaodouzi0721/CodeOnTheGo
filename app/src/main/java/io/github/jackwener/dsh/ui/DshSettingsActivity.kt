@@ -373,7 +373,7 @@ class DshSettingsActivity : AppCompatActivity() {
 					!st.signedIn -> DshLang.t("余额 —", "Balance —")
 					bal is io.github.jackwener.dsh.core.account.Loaded.Ready -> {
 						val text = bal.value.wallets.joinToString("  ") { formatBalanceOf(it) }.ifBlank { "0.00" }
-						"余额 $text"
+						DshLang.t("余额 ", "Balance ") + text
 					}
 					bal is io.github.jackwener.dsh.core.account.Loaded.Failed -> DshLang.t("余额 读取失败", "Balance unavailable")
 					else -> DshLang.t("余额 读取中…", "Balance loading…")
@@ -578,9 +578,9 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	/** The engine state in words (it is an enum, and "Stopped" next to Chinese rows reads wrong). */
 	private fun engineLabel(): String = when (engine.state.value.toString()) {
-		"Ready" -> "运行中"
-		"Stopped" -> "已停止（打开聊天会自动启动）"
-		"Starting" -> "启动中…"
+		"Ready" -> DshLang.t("运行中", "Running")
+		"Stopped" -> DshLang.t("已停止（打开聊天会自动启动）", "Stopped (opening the chat starts it)")
+		"Starting" -> DshLang.t("启动中…", "Starting…")
 		else -> engine.state.value.toString()
 	}
 
