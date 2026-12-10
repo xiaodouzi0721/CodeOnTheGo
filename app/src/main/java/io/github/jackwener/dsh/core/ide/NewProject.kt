@@ -57,7 +57,8 @@ object NewProject {
 	private fun write(dir: File, rel: String, text: String) {
 		val f = File(dir, rel)
 		f.parentFile?.mkdirs()
-		f.writeText(text)
+		// 模板字符串以换行开头，直接写下去会让 XML 声明不在第一行（AAPT 直接报非法），统一 trimIndent。
+		f.writeText(text.trimIndent())
 	}
 
 	private fun androidSdk(): File = File("/data/data/com.itsaky.androidide.dshstudio/files/home/android-sdk")
@@ -93,6 +94,8 @@ plugins {
 org.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8
 android.useAndroidX=true
 android.nonTransitiveRClass=true
+# 这台机器上 aapt2 只能用 SDK 自带的原生版（maven 下的是 linux ELF，跑不起来）
+android.aapt2FromMavenOverride=/data/data/com.itsaky.androidide.dshstudio/files/home/android-sdk/build-tools/36.0.0/aapt2
 """
 
 	private const val APP_BUILD = """
@@ -114,7 +117,19 @@ android {
     }
 }
 
-dependencies { implementation("androidx.appcompat:appcompat:1.7.0") }
+// appcompat 1.7.0 会带进来两套 kotlin-stdlib（1.8.22 + jdk7/jdk8 1.6.21），类重复直接编译失败，
+// 这里强制统一到同一个版本（实测过：不锁这个版本，新工程第一次构建就挂）。
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}
+
+configurations.all {
+    resolutionStrategy {
+        force("org.jetbrains.kotlin:kotlin-stdlib:1.9.24")
+        force("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.24")
+        force("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24")
+    }
+}
 """
 
 	private const val MANIFEST = """
