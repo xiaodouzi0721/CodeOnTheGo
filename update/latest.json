@@ -1,24 +1,24 @@
 {
   "format": 1,
   "packageName": "com.itsaky.androidide.dshstudio",
-  "versionCode": 27018856,
-  "versionName": "C-d-1209-1244",
+  "versionCode": 27020036,
+  "versionName": "C-d-1210-0823",
   "minSdk": 28,
   "apk": {
     "name": "app-v8-debug.apk",
-    "size": 185873369,
-    "sha256": "9482f188836e06edc3cb862695511dfd715eb37c965f57c9e68e9d46feb4fe32",
+    "size": 185897945,
+    "sha256": "f96bfcc889834a81e4b8c3c9464d949dad1b7e831e9cc631b0a19b82de48c196",
     "urls": [
-      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1259/app-v8-debug.apk",
-      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1259/app-v8-debug.apk",
-      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.09-1259/app-v8-debug.apk",
+      "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-0839/app-v8-debug.apk",
+      "https://ghfast.top/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-0839/app-v8-debug.apk",
+      "https://gh-proxy.com/https://github.com/xiaodouzi0721/CodeOnTheGo/releases/download/v2026.12.10-0839/app-v8-debug.apk",
       "https://github.com/xiaodouzi0721/CodeOnTheGo/releases/latest/download/app-v8-debug.apk"
     ]
   },
   "signerSha256": "8584832a1704a3613596d8c920eff184f582bef178ad2d8d1f476f1a5263a020",
   "notes": {
-    "zh": "更新内容（C-d-1209-1244）：\n· 创建新项目改成两步问（先名字→下一步→选语言，之前两个弹窗叠在一起）；更新日志按语言拆开：提交信息写成「中文\n· 编译修复：上一版误删了 NewProject.projectsRoot()，补回来\n· 欢迎页/主界面的「创建新项目」现在直接弹我们的对话框（输入名字 + 选 Java/Kotlin 生成可离线构建的工程），不再进那个模板为空的空白页；对话框抽成 NewProjectDialog 供主界面和 AI 设置共用\n· 排查修复：新建项目在写盘前先确认「所有文件访问」权限，缺权限时给出明确提示（不再是含糊的 EACCES）\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取\n· 新建工程 + 上下文压缩：ide_new_project 直接写一个能离线构建的工程（AGP 8.7.3 + 本地 Gradle 9.1，Java/Kotlin 两种），绕开模板为空的向导；引擎 patch 里启用 compaction（90% 自动压、保留 6 条）和 /compact 命令\n· 启动页：停留改成\"自检全部结束后再停 2 秒\"（失败项 3 秒），之前的写法在自检慢时会把停留时间吞掉",
-    "en": "What's new (C-d-1209-1244):\n· English」就各归各的，English 滑块不再显示中文\n· 编译修复：上一版误删了 NewProject.projectsRoot()，补回来\n· 欢迎页/主界面的「创建新项目」现在直接弹我们的对话框（输入名字 + 选 Java/Kotlin 生成可离线构建的工程），不再进那个模板为空的空白页；对话框抽成 NewProjectDialog 供主界面和 AI 设置共用\n· 排查修复：新建项目在写盘前先确认「所有文件访问」权限，缺权限时给出明确提示（不再是含糊的 EACCES）\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取\n· 新建工程 + 上下文压缩：ide_new_project 直接写一个能离线构建的工程（AGP 8.7.3 + 本地 Gradle 9.1，Java/Kotlin 两种），绕开模板为空的向导；引擎 patch 里启用 compaction（90% 自动压、保留 6 条）和 /compact 命令\n· 启动页：停留改成\"自检全部结束后再停 2 秒\"（失败项 3 秒），之前的写法在自检慢时会把停留时间吞掉"
+    "zh": "更新内容（C-d-1210-0823）：\n· root 与权限接入：ide_run_app 有 su 时静默装包（不回退到系统弹窗）；每次启动把实时权限状态写进 AGENTS.md（root/Shizuku/无障碍/文件访问/通知/ADB），AI 明确知道自己能做什么、该不该试\n· 菜单新增「权限」：一屏显示 AI 助手所需权限的实际状态（所有文件访问、通知、后台白名单、无障碍、无线调试/ADB、Shizuku、root），每项带「去设置」直达；root 单独说明为什么列它；创建新项目改成两步（先名字再语言）\n· 创建新项目改成两步问（先名字→下一步→选语言，之前两个弹窗叠在一起）；更新日志按语言拆开：提交信息写成「中文\n· 编译修复：上一版误删了 NewProject.projectsRoot()，补回来\n· 欢迎页/主界面的「创建新项目」现在直接弹我们的对话框（输入名字 + 选 Java/Kotlin 生成可离线构建的工程），不再进那个模板为空的空白页；对话框抽成 NewProjectDialog 供主界面和 AI 设置共用\n· 排查修复：新建项目在写盘前先确认「所有文件访问」权限，缺权限时给出明确提示（不再是含糊的 EACCES）\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取",
+    "en": "What's new (C-d-1210-0823):\n· root 与权限接入：ide_run_app 有 su 时静默装包（不回退到系统弹窗）；每次启动把实时权限状态写进 AGENTS.md（root/Shizuku/无障碍/文件访问/通知/ADB），AI 明确知道自己能做什么、该不该试\n· 菜单新增「权限」：一屏显示 AI 助手所需权限的实际状态（所有文件访问、通知、后台白名单、无障碍、无线调试/ADB、Shizuku、root），每项带「去设置」直达；root 单独说明为什么列它；创建新项目改成两步（先名字再语言）\n· English」就各归各的，English 滑块不再显示中文\n· 编译修复：上一版误删了 NewProject.projectsRoot()，补回来\n· 欢迎页/主界面的「创建新项目」现在直接弹我们的对话框（输入名字 + 选 Java/Kotlin 生成可离线构建的工程），不再进那个模板为空的空白页；对话框抽成 NewProjectDialog 供主界面和 AI 设置共用\n· 排查修复：新建项目在写盘前先确认「所有文件访问」权限，缺权限时给出明确提示（不再是含糊的 EACCES）\n· 编译修复：补 kotlinx.coroutines.delay 与 java.io.File 两个 import（fail-fast 编译 10 分钟就抓到了）\n· 界面补齐：设置里「新建项目」（Java/Kotlin 离线工程）和「上下文自动压缩」（关/80/90/95，默认 90），聊天页上下文面板加「立即压缩上下文」按钮（发 /compact），压缩配置改由设置读取"
   },
-  "publishedAt": "2026-12-09T12:59:24Z"
+  "publishedAt": "2026-12-10T08:39:10Z"
 }
