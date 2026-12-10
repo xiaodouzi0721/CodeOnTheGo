@@ -12,6 +12,7 @@ import com.itsaky.androidide.actions.main.DonateAction
 import com.itsaky.androidide.actions.main.DocsAction
 import com.itsaky.androidide.actions.main.OpenProjectAction
 import com.itsaky.androidide.actions.main.OpenTerminalAction
+import com.itsaky.androidide.actions.main.PermissionsAction
 import com.itsaky.androidide.actions.main.PreferencesAction
 
 /**
@@ -30,6 +31,7 @@ object MainScreenActions {
         registry.registerAction(DeleteProjectAction(context))
         registry.registerAction(OpenTerminalAction(context))
         registry.registerAction(PreferencesAction(context))
+        registry.registerAction(PermissionsAction(context))
         registry.registerAction(AboutAppAction(context))
     }
 

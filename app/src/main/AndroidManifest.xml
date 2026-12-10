@@ -469,6 +469,11 @@
             android:exported="false"
             android:label="@string/dsh_settings_title"
             android:theme="@style/Theme.Dsh.Chat" />
+        <activity
+            android:name="io.github.jackwener.dsh.ui.PermissionsActivity"
+            android:exported="false"
+            android:label="权限"
+            android:theme="@style/Theme.Dsh.Chat" />
 
         <activity
             android:name="io.github.jackwener.dsh.ui.DshChatActivity"
