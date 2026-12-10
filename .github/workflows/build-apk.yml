@@ -352,7 +352,7 @@ jobs:
           # 更新日志: one short, professional list per build, in both languages. Commit subjects are
           # written `English || 中文` (either order); this splits them by script, drops the scope
           # prefixes (`fix:`, `settings:` …) and the hashes, and folds duplicates.
-          git log --no-merges --pretty=%s -40 | grep -v '\[skip ci\]' | head -12 > /tmp/subjects.txt || true
+          git log --no-merges --pretty=%s -40 | grep -v '\[skip ci\]' | head -8 > /tmp/subjects.txt || true
           python3 - "$NAME" "$CODE" <<'PY'
           import io, re, sys
 
@@ -390,10 +390,16 @@ jobs:
 
 
           def cut(t, n):
+              """Keeps the entry readable: a whole clause if there is one, never half a sentence."""
               if len(t) <= n:
                   return t
+              for stop in (u'。', u'；', u'，', ';', ',', u'、'):
+                  at = t.rfind(stop, 0, n)
+                  if at > n // 3:
+                      text = t[:at].rstrip()
+                      return text + (u'。' if stop in (u'。', u'；') else '')
               head = t[:n].rsplit(' ', 1)[0]
-              return (head if len(head) > n // 2 else t[:n]) + ' …'
+              return (head if len(head) > n // 2 else t[:n]) + u' …'
 
 
           zh, en, seen = [], [], set()
@@ -415,9 +421,9 @@ jobs:
                   continue
               seen.add(key)
               if z:
-                  zh.append(u'· ' + cut(z, 110))
+                  zh.append(u'· ' + cut(z, 200))
               if e:
-                  en.append(u'· ' + cut(e, 110))
+                  en.append(u'· ' + cut(e, 200))
 
           # A side that ends up empty (an all-English or all-Chinese history) shows the other side
           # rather than an empty log.
