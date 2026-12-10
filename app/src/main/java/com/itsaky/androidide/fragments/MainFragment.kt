@@ -137,9 +137,13 @@ class MainFragment : BaseFragment() {
 	 * the minimum row height does not fit.
 	 */
 	private fun fitActionList(list: RecyclerView) {
+		// post() can run after the screen is gone (navigating away, or a language change re-creating
+		// MainActivity): the fragment then has no context and `resources` throws (a real crash seen on
+		// 2026-12-10). Take the metrics from the view instead, and skip when the fragment is detached.
+		if (!isAdded) return
+		val d = list.context?.resources?.displayMetrics?.density ?: return
 		val count = list.adapter?.itemCount ?: 0
 		if (count <= 0) return
-		val d = resources.displayMetrics.density
 		val gap = list.height - list.paddingTop - list.paddingBottom
 		if (gap <= 0) return
 		// layout_main_action_item keeps 2 dp above and below each row for the ripple: that is the button's height.

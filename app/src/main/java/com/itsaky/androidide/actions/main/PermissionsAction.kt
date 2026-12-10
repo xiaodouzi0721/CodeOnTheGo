@@ -21,7 +21,8 @@ class PermissionsAction(context: Context) : ActionItem {
 		const val ID = "ide.main.permissions"
 	}
 
-	override var label: String = "权限"
+	override var label: String =
+		io.github.jackwener.dsh.core.platform.DshLang.t("权限", "Permissions")
 	override var visible: Boolean = true
 	override var enabled: Boolean = true
 	override var icon: Drawable? = ContextCompat.getDrawable(context, R.drawable.ic_settings)
