@@ -33,6 +33,16 @@ object UpdateRestart {
 	}.getOrDefault(0L)
 
 	/**
+	 * True when this install went through an update rather than a first install: the package existed
+	 * well before its lastUpdateTime. That is what makes the very first update (the one that brings
+	 * this code in) suppress the ROM's re-open too — no earlier version could have left a marker.
+	 */
+	private fun isUpdate(context: Context): Boolean = runCatching {
+		val info = context.packageManager.getPackageInfo(context.packageName, 0)
+		info.lastUpdateTime - info.firstInstallTime > 60_000L
+	}.getOrDefault(false)
+
+	/**
 	 * True once per install: the app was just updated and this is its first screen since. The next
 	 * launch (the user's own tap) is never suppressed.
 	 */
@@ -43,8 +53,9 @@ object UpdateRestart {
 		val at = updatedAt(context)
 		val justUpdated = at > 0 && System.currentTimeMillis() - at in 0..WINDOW_MS
 		prefs.edit { putLong(KEY_LAST_CODE, code) }
-		// 0 = first run of a fresh install (nothing to hide); same code = not an update at all.
-		if (last == 0L || last == code || !justUpdated) return false
+		// A fresh install (no earlier build) is the user opening what they just installed: never hidden.
+		if (!isUpdate(context) || !justUpdated) return false
+		if (last != 0L && last == code) return false
 		if (prefs.getLong(KEY_HIDDEN_AT, 0L) >= at) return false
 		prefs.edit { putLong(KEY_HIDDEN_AT, System.currentTimeMillis()) }
 		return true

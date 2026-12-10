@@ -60,7 +60,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		val langRow = row(DshLang.t("语言", "Language"), languageLabel(), null)
 		langRow.setOnClickListener { pickLanguage() }
 		// ---- 连接 ------------------------------------------------------------------------------
-		section("连接")
+		section(DshLang.t("连接", "Connection"))
 		// SecretStore reads and decrypts through AndroidKeyStore: never on the main thread. The row is
 		// created with a placeholder and filled once the value arrives.
 		val keyRow = row(getString(R.string.dsh_settings_key), getString(R.string.dsh_settings_key_empty)) { editKey() }
@@ -72,8 +72,8 @@ class DshSettingsActivity : AppCompatActivity() {
 		// 引擎 state is informational, but tapping it offers the two things people actually want:重启 or 关闭。
 		val engineRow = row(getString(R.string.dsh_settings_engine), engineLabel(), null)
 		engineRow.setOnClickListener {
-			val actions = listOf("重启引擎", "关闭引擎")
-			io.github.jackwener.dsh.ui.DshDialogs.choose(this, "AI 引擎 · " + engineLabel(), actions) { index ->
+			val actions = listOf(DshLang.t("重启引擎", "Restart the engine"), DshLang.t("关闭引擎", "Stop the engine"))
+			io.github.jackwener.dsh.ui.DshDialogs.choose(this, DshLang.t("AI 引擎 · ", "AI engine · ") + engineLabel(), actions) { index ->
 				when (index) {
 					0 -> lifecycleScope.launch {
 						runCatching { engine.stop() }
@@ -97,10 +97,10 @@ class DshSettingsActivity : AppCompatActivity() {
 		}
 
 		// ---- 模型 ------------------------------------------------------------------------------
-		section("模型")
+		section(DshLang.t("模型", "Model"))
 		// The detail line is a placeholder, not "": row() only creates the second TextView when the text
 		// is non-blank, and these two rows are filled once the engine/settings state is read.
-		val modelRow = row(getString(R.string.dsh_settings_model), "读取中…") { showModelPicker() }
+		val modelRow = row(getString(R.string.dsh_settings_model), DshLang.t("读取中…", "Reading…")) { showModelPicker() }
 		lifecycleScope.launch {
 			val st = runCatching { settings.current() }.getOrNull()
 			val route = runCatching { engine.currentRoute }.getOrNull()
@@ -112,22 +112,22 @@ class DshSettingsActivity : AppCompatActivity() {
 			}
 			if (!isFinishing) rowDetail(modelRow)?.text = label
 		}
-		val webRow = row(getString(R.string.dsh_settings_web_search), "读取中…", null)
+		val webRow = row(getString(R.string.dsh_settings_web_search), DshLang.t("读取中…", "Reading…"), null)
 		lifecycleScope.launch {
 			runCatching { settings.current() }.getOrNull()?.let { st ->
 				if (!isFinishing) rowDetail(webRow)?.text =
-					if (st.webSearch) "已开启" else "已关闭"
+					if (st.webSearch) DshLang.t("已开启", "On") else DshLang.t("已关闭", "Off")
 			}
 		}
 		webRow.setOnClickListener { toggleWebSearch() }
 		row(getString(R.string.dsh_settings_usage), usageLabel()) { showUsage() }
 
 		// ---- 能力 ------------------------------------------------------------------------------
-		section("能力")
+		section(DshLang.t("能力", "Capabilities"))
 		// 额外工具 (git / node): the CI-built asset is unpacked into <files>/usr-extra on demand. The row
 		// says what this build can do instead of pretending the tools are always there.
 		var toolsRow: LinearLayout? = null
-		toolsRow = row("额外工具（git）", io.github.jackwener.dsh.core.ide.ToolchainExtras.describe(this)) {
+		toolsRow = row(DshLang.t("额外工具（git）", "Extra toolchain (git)"), io.github.jackwener.dsh.core.ide.ToolchainExtras.describe(this)) {
 			val label = toolsRow ?: return@row
 			if (!io.github.jackwener.dsh.core.ide.ToolchainExtras.hasAsset(this)) {
 				DshDialogs.show(
@@ -156,18 +156,18 @@ class DshSettingsActivity : AppCompatActivity() {
 			}
 		}
 		// 新建工程：和主界面那个入口共用同一个对话框（以前这里有一份重复实现，改一处忘另一处）。
-		row("新建项目", "Java / Kotlin 的 Empty Activity，离线可构建") {
+		row(DshLang.t("新建项目", "New project"), DshLang.t("Java / Kotlin 的 Empty Activity，离线可构建", "A Java / Kotlin Empty Activity that builds offline")) {
 			io.github.jackwener.dsh.ui.NewProjectDialog.show(this)
 		}
 		// 上下文自动压缩（引擎 compaction 插件的开关与阈值）
 		var compactRow: LinearLayout? = null
 		compactRow = row(
-			"上下文自动压缩",
+			DshLang.t("上下文自动压缩", "Automatic context compaction"),
 			io.github.jackwener.dsh.core.ide.CompactionSetting.summary(this),
 		) {
 			val label = compactRow ?: return@row
-			val opts = listOf("关闭", "80% 时压缩", "90% 时压缩（推荐）", "95% 时压缩")
-			DshDialogs.choose(this, "上下文快满时", opts) { i ->
+			val opts = listOf(DshLang.t("关闭", "Off"), DshLang.t("80% 时压缩", "At 80%"), DshLang.t("90% 时压缩（推荐）", "At 90% (recommended)"), DshLang.t("95% 时压缩", "At 95%"))
+			DshDialogs.choose(this, DshLang.t("上下文快满时", "When the context fills up"), opts) { i ->
 				val setting = io.github.jackwener.dsh.core.ide.CompactionSetting
 				if (i == 0) setting.setEnabled(this, false) else {
 					setting.setEnabled(this, true)
@@ -176,22 +176,22 @@ class DshSettingsActivity : AppCompatActivity() {
 				rowDetail(label)?.text = setting.summary(this)
 			}
 		}
-		row("自动化", "到点/到家/连上 Wi-Fi 时让 AI 做一件事") {
+		row(DshLang.t("自动化", "Automations"), DshLang.t("到点/到家/连上 Wi-Fi 时让 AI 做一件事", "Let the AI do something at a time, on arrival or on Wi-Fi")) {
 			startActivity(android.content.Intent(this, DshAutomationActivity::class.java))
 		}
-		row("扩展（MCP 服务器）", "让 AI 调用别的服务的工具") {
+		row(DshLang.t("扩展（MCP 服务器）", "Extensions (MCP servers)"), DshLang.t("让 AI 调用别的服务的工具", "Let the AI call tools of other services")) {
 			startActivity(android.content.Intent(this, DshExtensionsActivity::class.java))
 		}
 
 		// ---- 更新与其它 ------------------------------------------------------------------------
-		section("更新与其它")
+		section(DshLang.t("更新与其它", "Updates and more"))
 		// 检查更新 goes through the in-app updater (download, SHA-256 + signer check, then install).
 		// It used to open the GitHub release page, which meant a manual APK download every time.
 		// Tapping the row must react at once: the check can take a few seconds (several sources) and a
 		// row that does nothing meanwhile reads as "broken".
 		var pending: LinearLayout? = null
-		pending = row(getString(R.string.dsh_settings_update), "点这里检查并安装更新") {
-			pending?.let { rowDetail(it)?.text = "正在检查更新…" }
+		pending = row(getString(R.string.dsh_settings_update), DshLang.t("点这里检查并安装更新", "Tap to check for and install an update")) {
+			pending?.let { rowDetail(it)?.text = DshLang.t("正在检查更新…", "Checking…") }
 			updater.checkNow()
 		}
 		val updateRow = requireNotNull(pending)
@@ -210,18 +210,18 @@ class DshSettingsActivity : AppCompatActivity() {
 				}
 				val text = when (val r = last?.result) {
 					null -> null
-					io.github.jackwener.dsh.core.update.CheckResult.UpToDate -> "已是最新版本 · $at"
-					is io.github.jackwener.dsh.core.update.CheckResult.Found -> "发现新版本 ${r.versionName} · $at"
+					io.github.jackwener.dsh.core.update.CheckResult.UpToDate -> DshLang.t("已是最新版本 · $at", "You are on the latest version · $at")
+					is io.github.jackwener.dsh.core.update.CheckResult.Found -> DshLang.t("发现新版本 ${r.versionName} · $at", "New version ${r.versionName} · $at")
 					is io.github.jackwener.dsh.core.update.CheckResult.Unsupported -> "${r.versionName} 需要 Android API ${r.minSdk}+"
-					is io.github.jackwener.dsh.core.update.CheckResult.Skipped -> "${r.versionName} 已跳过"
-					is io.github.jackwener.dsh.core.update.CheckResult.Failed -> "检查失败：${r.detail}"
+					is io.github.jackwener.dsh.core.update.CheckResult.Skipped -> DshLang.t("${r.versionName} 已跳过", "${r.versionName} skipped")
+					is io.github.jackwener.dsh.core.update.CheckResult.Failed -> DshLang.t("检查失败：", "Check failed: ") + "${r.detail}"
 				}
 				if (text != null && updateDialog?.isShowing != true) {
 					rowDetail(updateRow)?.text = text
 				}
 			}
 		}
-		row(getString(R.string.dsh_settings_trajectory), "看看这一轮 AI 都做了什么") {
+		row(getString(R.string.dsh_settings_trajectory), DshLang.t("看看这一轮 AI 都做了什么", "See what the AI did in this run")) {
 			startActivity(android.content.Intent(this, DshTrajectoryActivity::class.java))
 		}
 		val workspaceRow = row(getString(R.string.dsh_settings_workspace), workspaceLabel(), null)
@@ -229,12 +229,12 @@ class DshSettingsActivity : AppCompatActivity() {
 			val path = workspaceLabel()
 			io.github.jackwener.dsh.ui.DshDialogs.show(
 				this,
-				"工作区",
+				DshLang.t("工作区", "Workspace"),
 				"AI 的 bash/read/write 能直接访问这里：\n\n$path\n\n工程目录是 /sdcard/CodeOnTheGoProjects。",
 			)
 		}
 		// 远程模式 has no implementation yet: say so instead of pretending the row opens something.
-		val remoteRow = row(getString(R.string.dsh_settings_remote), "暂未实现（需要电脑端运行 dsh）", null)
+		val remoteRow = row(getString(R.string.dsh_settings_remote), DshLang.t("暂未实现（需要电脑端运行 dsh）", "Not implemented yet (needs dsh on a computer)"), null)
 		remoteRow.setOnClickListener {
 			io.github.jackwener.dsh.ui.DshDialogs.show(
 				this,
@@ -245,7 +245,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		}
 		// 构建环境自检/修复: the Gradle distribution and the toolchain, checked the same way the splash does.
 		var doctorRow: LinearLayout? = null
-		doctorRow = row("构建环境", "检查 Gradle 与开发工具链") {
+		doctorRow = row(DshLang.t("构建环境", "Build environment"), DshLang.t("检查 Gradle 与开发工具链", "Check Gradle and the toolchain")) {
 			doctorRow?.let { runToolchainRepair(it) }
 		}
 		row(getString(R.string.dsh_settings_about), getString(R.string.app_full_name)) {
@@ -317,13 +317,13 @@ class DshSettingsActivity : AppCompatActivity() {
 		head.addView(avatar, LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginEnd = dp(12) })
 		val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 		val nameView = TextView(this).apply {
-			text = "点这里登录 / 切换账号"
+			text = DshLang.t("点这里登录 / 切换账号", "Tap to sign in or switch account")
 			textSize = 17f
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 			setTextColor(0xFF111418.toInt())
 		}
 		val statusView = TextView(this).apply {
-			text = "登录后可用账号额度，不需要填 API Key"
+			text = DshLang.t("登录后可用账号额度，不需要填 API Key", "Signed in, your account quota is used — no API key needed")
 			textSize = 12f
 			setTextColor(0xFF6B7280.toInt())
 			setPadding(0, dp(2), 0, 0)
@@ -341,7 +341,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		head.setOnClickListener { openAccount() }
 
 		val balanceView = TextView(this).apply {
-			text = "余额 读取中…"
+			text = DshLang.t("余额 读取中…", "Balance loading…")
 			textSize = 20f
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 			setTextColor(0xFF0B1F3A.toInt())
@@ -349,7 +349,7 @@ class DshSettingsActivity : AppCompatActivity() {
 		}
 		card.addView(balanceView)
 		val hint = TextView(this).apply {
-			text = "点卡片看用量 / 充值 / 退出登录"
+			text = DshLang.t("点卡片看用量 / 充值 / 退出登录", "Tap the card for usage, top-up or sign out")
 			textSize = 11.5f
 			setTextColor(0xFF8A9099.toInt())
 			setPadding(0, dp(2), 0, 0)
@@ -363,20 +363,20 @@ class DshSettingsActivity : AppCompatActivity() {
 		lifecycleScope.launch {
 			account.state.collect { st ->
 				val profile = st.displayProfile
-				nameView.text = profile?.name ?: if (st.signedIn) "DeepSeek 账号" else "点这里登录 / 切换账号"
+				nameView.text = profile?.name ?: if (st.signedIn) DshLang.t("DeepSeek 账号", "DeepSeek account") else DshLang.t("点这里登录 / 切换账号", "Tap to sign in or switch account")
 				statusView.text = when {
-					st.signedIn -> (profile?.contact ?: "已登录") + " · 可用账号额度"
-					else -> "登录后可用账号额度，不需要填 API Key"
+					st.signedIn -> (profile?.contact ?: DshLang.t("已登录", "signed in")) + DshLang.t(" · 可用账号额度", " · account quota")
+					else -> DshLang.t("登录后可用账号额度，不需要填 API Key", "Signed in, your account quota is used — no API key needed")
 				}
 				val bal = st.balance
 				balanceView.text = when {
-					!st.signedIn -> "余额 —"
+					!st.signedIn -> DshLang.t("余额 —", "Balance —")
 					bal is io.github.jackwener.dsh.core.account.Loaded.Ready -> {
 						val text = bal.value.wallets.joinToString("  ") { formatBalanceOf(it) }.ifBlank { "0.00" }
 						"余额 $text"
 					}
-					bal is io.github.jackwener.dsh.core.account.Loaded.Failed -> "余额 读取失败"
-					else -> "余额 读取中…"
+					bal is io.github.jackwener.dsh.core.account.Loaded.Failed -> DshLang.t("余额 读取失败", "Balance unavailable")
+					else -> DshLang.t("余额 读取中…", "Balance loading…")
 				}
 			}
 		}
@@ -472,17 +472,17 @@ class DshSettingsActivity : AppCompatActivity() {
 
 	/** One line for the row: what the updater is doing right now. */
 	private fun updateDetail(st: UpdateState): String = when (st) {
-		UpdateState.None -> "点这里检查并安装更新"
-		is UpdateState.Available -> "发现新版本 ${st.m.versionName}，点这里下载"
+		UpdateState.None -> DshLang.t("点这里检查并安装更新", "Tap to check for and install an update")
+		is UpdateState.Available -> DshLang.t("发现新版本 ${st.m.versionName}，点这里下载", "New version ${st.m.versionName} — tap to download")
 		is UpdateState.Downloading -> {
 			val pct = if (st.total > 0) st.done * 100 / st.total else 0
 			"正在下载 ${st.m.versionName}… $pct%"
 		}
-		is UpdateState.Verifying -> "正在校验 ${st.m.versionName}…"
-		is UpdateState.Ready -> "${st.m.versionName} 已下载，点这里安装"
-		is UpdateState.AwaitingUnknownSources -> "允许「安装未知应用」后会自动继续"
-		is UpdateState.Installing -> "正在安装…"
-		is UpdateState.Failed -> "上次失败，点这里重试"
+		is UpdateState.Verifying -> DshLang.t("正在校验 ${st.m.versionName}…", "Verifying ${st.m.versionName}…")
+		is UpdateState.Ready -> DshLang.t("${st.m.versionName} 已下载，点这里安装", "${st.m.versionName} downloaded — tap to install")
+		is UpdateState.AwaitingUnknownSources -> DshLang.t("允许「安装未知应用」后会自动继续", "It continues once installing unknown apps is allowed")
+		is UpdateState.Installing -> DshLang.t("正在安装…", "Installing…")
+		is UpdateState.Failed -> DshLang.t("上次失败，点这里重试", "The last attempt failed — tap to retry")
 	}
 
 	private fun renderUpdateState(st: UpdateState, row: LinearLayout) {
@@ -699,7 +699,7 @@ class DshSettingsActivity : AppCompatActivity() {
 			orientation = LinearLayout.VERTICAL
 			setPadding(20, 6, 20, 6)
 		}
-		val loading = detailLine("读取中…")
+		val loading = detailLine(DshLang.t("读取中…", "Reading…"))
 		rows.addView(loading)
 		val scroll = android.widget.ScrollView(this).apply { addView(rows) }
 		DshDialogs.show(this, getString(R.string.dsh_settings_usage), content = scroll)

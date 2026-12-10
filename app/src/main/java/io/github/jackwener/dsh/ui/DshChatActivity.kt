@@ -151,16 +151,16 @@ open class DshChatActivity : AppCompatActivity() {
 		val took = if (thinkStartedAt > 0) ((android.os.SystemClock.elapsedRealtime() - thinkStartedAt) / 1000).toInt() else 0
 		thinkFinishedAt = android.os.SystemClock.elapsedRealtime()
 		header.text = buildString {
-			append("思考完成")
-			if (took > 0) append(" · 用时 ").append(took).append("s")
-			if (thinkSteps > 0) append(" · ").append(thinkSteps).append(" 步")
+			append(DshLang.t("思考完成", "Thought"))
+			if (took > 0) append(DshLang.t(" · 用时 ", " for ")).append(took).append("s")
+			if (thinkSteps > 0) append(" · ").append(thinkSteps).append(DshLang.t(" 步", " steps"))
 		}
 		// 答案结束的位置留一行小字：完成时刻 + 这一轮总用时。用户问的「显示 AI 输出完成时间」就是它。
 		val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
 		val stamp = TextView(this).apply {
 			text = buildString {
-				append("完成 · ").append(now)
-				if (took > 0) append(" · 用时 ").append(took).append("s")
+				append(DshLang.t("完成 · ", "Done · ")).append(now)
+				if (took > 0) append(DshLang.t(" · 用时 ", " for ")).append(took).append("s")
 			}
 			textSize = 11f
 			setTextColor(0xFF9AA1AA.toInt())
@@ -400,7 +400,7 @@ open class DshChatActivity : AppCompatActivity() {
 			val n = input.read(buffer)
 			if (n <= 0) break
 			total += n
-			if (total > cap) throw java.io.IOException("图片超过 ${cap / (1024 * 1024)} MB，太大了")
+			if (total > cap) throw java.io.IOException(DshLang.t("图片超过 ${cap / (1024 * 1024)} MB，太大了", "the image is larger than ${cap / (1024 * 1024)} MB"))
 			out.write(buffer, 0, n)
 		}
 		return out.toByteArray()
@@ -622,8 +622,8 @@ open class DshChatActivity : AppCompatActivity() {
 		if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
 			DshDialogs.show(
 				this,
-				"没有语音识别服务",
-				"这台手机没有可用的语音识别服务（系统里缺语音转写组件）。可以用键盘输入，或者在系统设置里给「语音识别」配一个服务商。",
+				DshLang.t("没有语音识别服务", "No speech recognition service"),
+				DshLang.t("这台手机没有可用的语音识别服务（系统里缺语音转写组件）。可以用键盘输入，或者在系统设置里给「语音识别」配一个服务商。", "This phone has no speech recognition service. Type with the keyboard, or install a recognizer in the system settings."),
 			)
 			return
 		}
@@ -633,22 +633,22 @@ open class DshChatActivity : AppCompatActivity() {
 		}
 		val created = runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(this) }.getOrNull()
 		if (created == null) {
-			DshDialogs.show(this, "语音输入打不开", "系统语音识别服务无法启动。可以重启手机后再试，或用键盘输入。")
+			DshDialogs.show(this, DshLang.t("语音输入打不开", "Voice input does not start"), DshLang.t("系统语音识别服务无法启动。可以重启手机后再试，或用键盘输入。", "The system speech service cannot start. Restart the phone and try again, or use the keyboard."))
 			return
 		}
 		recognizer = created
 		created.setRecognitionListener(object : android.speech.RecognitionListener {
-			override fun onReadyForSpeech(params: android.os.Bundle?) { voiceStatus("正在听…") }
-			override fun onBeginningOfSpeech() { voiceStatus("正在听…") }
+			override fun onReadyForSpeech(params: android.os.Bundle?) { voiceStatus(DshLang.t("正在听…", "Listening…")) }
+			override fun onBeginningOfSpeech() { voiceStatus(DshLang.t("正在听…", "Listening…")) }
 			override fun onRmsChanged(rmsdB: Float) = Unit
 			override fun onBufferReceived(buffer: ByteArray?) = Unit
-			override fun onEndOfSpeech() { voiceStatus("正在识别…") }
+			override fun onEndOfSpeech() { voiceStatus(DshLang.t("正在识别…", "Recognising…")) }
 			override fun onPartialResults(partialResults: android.os.Bundle?) { showHeard(partialResults, partial = true) }
 			override fun onResults(results: android.os.Bundle?) {
 				val text = showHeard(results, partial = false)
 				stopVoice()
 				if (text.isNullOrBlank()) {
-					voiceStatus("没有听清，点麦克风再试")
+					voiceStatus(DshLang.t("没有听清，点麦克风再试", "Did not catch that — tap the microphone again"))
 				}
 			}
 			override fun onError(error: Int) {
@@ -669,7 +669,7 @@ open class DshChatActivity : AppCompatActivity() {
 		runCatching { created.startListening(intent) }
 			.onFailure {
 				stopVoice()
-				voiceStatus("语音输入启动失败：" + (it.message ?: it.javaClass.simpleName))
+				voiceStatus(DshLang.t("语音输入启动失败：", "Voice input failed to start: ") + (it.message ?: it.javaClass.simpleName))
 			}
 	}
 
@@ -697,17 +697,17 @@ open class DshChatActivity : AppCompatActivity() {
 	private fun voiceErrorText(error: Int): String = when (error) {
 		android.speech.SpeechRecognizer.ERROR_NETWORK,
 		android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
-		-> "语音识别需要联网，而且这台手机的识别服务连不上（错误 $error）。可以在系统设置里换一个语音服务，或直接用键盘。"
-		android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "没有麦克风权限，去系统设置里给本应用开启录音权限。"
-		android.speech.SpeechRecognizer.ERROR_AUDIO -> "录音失败，麦克风可能被别的应用占用了。"
-		android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "没有听清，再说一次。"
-		android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "没有听到声音，再说一次。"
-		android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "语音识别正忙，稍后再试。"
-		android.speech.SpeechRecognizer.ERROR_CLIENT -> "语音识别客户端出错，再试一次。"
+		-> DshLang.t("语音识别需要联网，而且这台手机的识别服务连不上（错误 $error）。可以在系统设置里换一个语音服务，或直接用键盘。", "Speech recognition needs the network and this phone's service is unreachable (error $error). Choose another speech service in the system settings, or use the keyboard.")
+		android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> DshLang.t("没有麦克风权限，去系统设置里给本应用开启录音权限。", "No microphone permission: allow recording for this app in the system settings.")
+		android.speech.SpeechRecognizer.ERROR_AUDIO -> DshLang.t("录音失败，麦克风可能被别的应用占用了。", "Recording failed — another app may be using the microphone.")
+		android.speech.SpeechRecognizer.ERROR_NO_MATCH -> DshLang.t("没有听清，再说一次。", "Did not catch that — say it again.")
+		android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> DshLang.t("没有听到声音，再说一次。", "Heard nothing — say it again.")
+		android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> DshLang.t("语音识别正忙，稍后再试。", "Speech recognition is busy — try again in a moment.")
+		android.speech.SpeechRecognizer.ERROR_CLIENT -> DshLang.t("语音识别客户端出错，再试一次。", "The speech client failed — try again.")
 		android.speech.SpeechRecognizer.ERROR_SERVER,
 		android.speech.SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
-		-> "语音服务出错了（错误 $error），稍后再试。"
-		else -> "语音识别出错（错误 $error）。"
+		-> DshLang.t("语音服务出错了（错误 $error），稍后再试。", "The speech service failed (error $error) — try again later.")
+		else -> DshLang.t("语音识别出错（错误 $error）。", "Speech recognition failed (error $error).")
 	}
 
 	/** Stops listening and releases the recognizer (also from onDestroy). */
@@ -748,7 +748,7 @@ open class DshChatActivity : AppCompatActivity() {
 				if (text != null && text.none { it.code == 0 } && bytes.size <= MAX_FILE_BYTES) {
 					input.setText(input.text.toString() + "\n\n[文件 $name]\n" + text)
 				} else {
-					addLine("「$name」太大了或不是文本文件（${bytes.size} 字节），暂时只能附加 200KB 以内的文本", assistant = true, dim = true)
+					addLine(DshLang.t("「$name」太大了或不是文本文件（${bytes.size} 字节），暂时只能附加 200KB 以内的文本", "$name is too large or not a text file (${bytes.size} bytes); only text under 200 KB can be attached"), assistant = true, dim = true)
 				}
 			}
 		}
@@ -813,11 +813,11 @@ open class DshChatActivity : AppCompatActivity() {
 			setPadding((10 * d).toInt(), (top * d).toInt(), (10 * d).toInt(), (2 * d).toInt())
 		})
 		val pct = ((contextTokens.toDouble() / window.toDouble()).coerceIn(0.0, 1.0) * 100).toInt()
-		line("上下文已用 $pct%", 12.5f, 0xFF111418.toInt(), top = 8)
+		line(DshLang.t("上下文已用 $pct%", "Context used $pct%"), 12.5f, 0xFF111418.toInt(), top = 8)
 		line("~${tokenText(contextTokens)} / ${tokenText(window)} tokens", 12f, 0xFF6B7280.toInt())
 		// 立即压缩：/compact 由引擎的 dsh-command-compact 插件处理。
 		val compactPill = TextView(this).apply {
-			text = "立即压缩上下文"
+			text = DshLang.t("立即压缩上下文", "Compact now")
 			textSize = 12.5f
 			setTextColor(0xFF4D6BFE.toInt())
 			setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
@@ -825,13 +825,13 @@ open class DshChatActivity : AppCompatActivity() {
 				val id = sessionId ?: return@setOnClickListener
 				lifecycleScope.launch {
 					runCatching { sessions.send(id, "/compact", emptyList()) }
-						.onFailure { addLine("压缩失败：" + (it.message ?: ""), assistant = true, dim = true) }
+						.onFailure { addLine(DshLang.t("压缩失败：", "Compaction failed: ") + (it.message ?: ""), assistant = true, dim = true) }
 				}
 				contextPopup?.dismiss()
 			}
 		}
 		card.addView(compactPill)
-		line("每次请求后更新；压缩后自动回落", 11.5f, 0xFF9AA1AA.toInt(), top = 8)
+		line(DshLang.t("每次请求后更新；压缩后自动回落", "Updated after every request; drops again after a compaction"), 11.5f, 0xFF9AA1AA.toInt(), top = 8)
 
 		val width = (200 * d).toInt()
 		card.measure(
@@ -989,10 +989,10 @@ open class DshChatActivity : AppCompatActivity() {
 
 	/** Built-in modes ship with an empty name, so the id is named here in Chinese. */
 	private fun modeLabel(mode: io.github.jackwener.dsh.core.model.SessionMode): String = when (mode.id) {
-		io.github.jackwener.dsh.core.model.SessionModes.DEFAULT_ID -> "默认"
-		io.github.jackwener.dsh.core.model.SessionModes.PHONE_ID -> "手机"
-		io.github.jackwener.dsh.core.model.SessionModes.CODE_ID -> "编程"
-		io.github.jackwener.dsh.core.model.SessionModes.CHAT_ID -> "只聊"
+		io.github.jackwener.dsh.core.model.SessionModes.DEFAULT_ID -> DshLang.t("默认", "Default")
+		io.github.jackwener.dsh.core.model.SessionModes.PHONE_ID -> DshLang.t("手机", "Phone")
+		io.github.jackwener.dsh.core.model.SessionModes.CODE_ID -> DshLang.t("编程", "Code")
+		io.github.jackwener.dsh.core.model.SessionModes.CHAT_ID -> DshLang.t("只聊", "Chat only")
 		else -> mode.name.ifBlank { mode.id }
 	}
 
@@ -1177,7 +1177,7 @@ open class DshChatActivity : AppCompatActivity() {
 			}
 		}
 		box.addView(TextView(this).apply {
-			text = "AI 想修改 ${proposal.displayPath}"
+			text = DshLang.t("AI 想修改 ${proposal.displayPath}", "The AI wants to change ${proposal.displayPath}")
 			textSize = 13f
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 			setTextColor(0xFF7A5300.toInt())
@@ -1185,7 +1185,7 @@ open class DshChatActivity : AppCompatActivity() {
 		box.addView(TextView(this).apply {
 			text = buildString {
 				proposal.summary?.takeIf { it.isNotBlank() }?.let { append(it).append('\n') }
-				append("+").append(proposal.added).append(" / -").append(proposal.removed).append(" 行")
+				append("+").append(proposal.added).append(" / -").append(proposal.removed).append(DshLang.t(" 行", " lines"))
 			}
 			textSize = 11.5f
 			setTextColor(0xFF7A5300.toInt())
@@ -1195,7 +1195,7 @@ open class DshChatActivity : AppCompatActivity() {
 		val diff = io.github.jackwener.dsh.core.ide.EditProposals.diff(proposal)
 		if (diff.isNotBlank()) {
 			box.addView(TextView(this).apply {
-				text = "查看逐行改动"
+				text = DshLang.t("查看逐行改动", "Show the diff")
 				textSize = 12f
 				setTextColor(0xFF4D6BFE.toInt())
 				setPadding(0, 0, 0, 4)
@@ -1210,7 +1210,7 @@ open class DshChatActivity : AppCompatActivity() {
 						tv.setTextIsSelectable(true)
 					} else {
 						tv.tag = null
-						tv.text = "查看逐行改动"
+						tv.text = DshLang.t("查看逐行改动", "Show the diff")
 						tv.setTextColor(0xFF4D6BFE.toInt())
 						tv.setBackgroundColor(0x00000000)
 						tv.setPadding(0, 0, 0, 4)
@@ -1219,12 +1219,12 @@ open class DshChatActivity : AppCompatActivity() {
 			})
 		}
 		val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-		row.addView(pill("应用") {
+		row.addView(pill(DshLang.t("应用", "Apply")) {
 			val result = io.github.jackwener.dsh.core.ide.EditProposals.accept(proposal.id)
-			result.onSuccess { addLine("已应用到 ${proposal.displayPath}（原文件备份为 .dsh-bak）", assistant = true, dim = true) }
-				.onFailure { addLine("应用失败：${it.message}", assistant = true, dim = true) }
+			result.onSuccess { addLine(DshLang.t("已应用到 ${proposal.displayPath}（原文件备份为 .dsh-bak）", "Applied to ${proposal.displayPath} (the original is kept as .dsh-bak)"), assistant = true, dim = true) }
+				.onFailure { addLine(DshLang.t("应用失败：", "Apply failed: ") + "${it.message}", assistant = true, dim = true) }
 		})
-		row.addView(pill("放弃") { io.github.jackwener.dsh.core.ide.EditProposals.reject(proposal.id) })
+		row.addView(pill(DshLang.t("放弃", "Discard")) { io.github.jackwener.dsh.core.ide.EditProposals.reject(proposal.id) })
 		box.addView(row)
 		messages.addView(box, LinearLayout.LayoutParams(
 			ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1776,7 +1776,7 @@ open class DshChatActivity : AppCompatActivity() {
 				setPadding(28, 18, 28, 10)
 			})
 			card.addView(TextView(this@DshChatActivity).apply {
-				text = "长按某一条可以删除"
+				text = DshLang.t("长按某一条可以删除", "Long-press a row to delete it")
 				textSize = 11.5f
 				setTextColor(0xFF8A9099.toInt())
 				setPadding(28, 0, 28, 8)
