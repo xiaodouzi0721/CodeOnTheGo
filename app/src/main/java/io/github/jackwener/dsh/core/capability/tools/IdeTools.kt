@@ -588,7 +588,13 @@ class IdeTools @Inject constructor(@ApplicationContext private val context: Cont
 					.filter { it.isFile && it.name.endsWith(".apk") && it.path.contains("/build/outputs/") }
 					.maxByOrNull { it.lastModified() }
 					?: return@withContext ToolResult.error("no_apk", "没找到构建产物：先构建一次（ide_build）")
-				val badging = runShell("/system/bin/sh", "-c", "pm install -r -d '${apk.path}' 2>&1 | tail -2")
+				// root 优先：有 su 就静默装（用户不用点系统弹窗），否则退回普通 pm install。
+				val install = if (io.github.jackwener.dsh.core.ide.PermissionState.root()) {
+					runShell("/system/bin/sh", "-c", "su -c \"pm install -r -d '${apk.path}'\" 2>&1 | tail -2")
+				} else {
+					runShell("/system/bin/sh", "-c", "pm install -r -d '${apk.path}' 2>&1 | tail -2")
+				}
+				val badging = install
 				val aapt = File(context.filesDir, "home/android-sdk/build-tools").listFiles()?.sortedBy { it.name }?.lastOrNull()
 					?.let { File(it, "aapt2") }?.takeIf { it.exists() }
 				val badgingInfo = aapt?.let {

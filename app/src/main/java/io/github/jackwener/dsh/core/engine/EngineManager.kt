@@ -611,10 +611,12 @@ class EngineManager @Inject constructor(
     private fun writeGlobalInstructions() {
         val dir = File(context.filesDir, "dsh-home").apply { mkdirs() }
         val f = File(dir, "AGENTS.md")
+        // 权限状态每次启动都会变，所以整块（固定说明 + 实时权限）一起重写，只在内容变化时落盘。
+        val text = IDE_CONTEXT + "\n" + io.github.jackwener.dsh.core.ide.PermissionState.describe(context) + "\n"
         val existing = if (f.isFile) runCatching { f.readText() }.getOrNull() else null
         if (existing != null && !existing.startsWith(IDE_CONTEXT_MARKER)) return
-        if (existing == IDE_CONTEXT) return
-        runCatching { f.writeText(IDE_CONTEXT) }.onFailure { Log.w(TAG, "could not write ${f.path}", it) }
+        if (existing == text) return
+        runCatching { f.writeText(text) }.onFailure { Log.w(TAG, "could not write ${f.path}", it) }
     }
 
     private fun environment(apiKey: String?, providerKeys: Map<String, String>, extraNodeOptions: String) = Bundle().apply {
